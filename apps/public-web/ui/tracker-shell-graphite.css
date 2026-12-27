@@ -1,0 +1,149 @@
+/* Scope the Graphite shell overrides strictly to the home landing so account,
+   download, legal and tool routes retain their standard parchment shell. */
+html:has(.tracker-home),
+body:has(.tracker-home) {
+  background: #0b0e14;
+  color: #f1f5ff;
+  color-scheme: dark;
+}
+
+body:has(.tracker-home) .arena-sidebar { display: none; }
+
+body:has(.tracker-home) :is(.arena-mobile-topbar, .arena-mobile-tabbar) {
+  background: #10141d;
+  border-image: none;
+  border-color: #253044;
+  border-bottom-width: 1px;
+  color: #f2f6ff;
+  box-shadow: none;
+}
+
+body:has(.tracker-home) :is(.arena-mobile-brand, .arena-mobile-tabbar__item, .arena-mobile-nav-toggle) {
+  color: #dbe6fa;
+  font-family: var(--font-body);
+  font-weight: 700;
+  background: none;
+  border-color: #313e56;
+  text-shadow: none;
+}
+
+body:has(.tracker-home) .arena-mobile-brand { color: #f2f6ff; }
+body:has(.tracker-home) .arena-mobile-brand span { color: inherit; }
+body:has(.tracker-home) .arena-mobile-nav-toggle { color: #f2f6ff; }
+
+body:has(.tracker-home) .arena-mobile-tabbar__item[aria-current="page"],
+body:has(.tracker-home) .arena-mobile-tabbar__item[aria-expanded="true"] {
+  color: #78abff;
+}
+
+body:has(.tracker-home) .arena-mobile-tabbar__item:focus-visible,
+body:has(.tracker-home) .arena-mobile-nav-toggle:focus-visible,
+body:has(.tracker-home) .arena-mobile-brand:focus-visible {
+  outline: 2px solid #78abff;
+  outline-offset: 2px;
+}
+
+/* Mobile drawer in Graphite instead of red leather parchment. */
+body:has(.tracker-home) .arena-mobile-menu.arena-mobile-menu {
+  background: #0f141e;
+  background-image: none;
+  border-image: none;
+  border-right: 1px solid #263247;
+  color: #f1f5ff;
+  box-shadow: 16px 0 40px rgb(2 6 14 / 0.72);
+}
+
+body:has(.tracker-home) .arena-mobile-menu-profile {
+  background: #172030;
+  background-image: none;
+  border: 1px solid #2d3c57;
+  border-radius: 10px;
+  color: #f1f5ff;
+  box-shadow: none;
+}
+
+body:has(.tracker-home) .arena-mobile-menu-profile:hover {
+  background: #1d293e;
+  border-color: #4b6ea8;
+}
+
+body:has(.tracker-home) .arena-mobile-menu .hp-nav-link {
+  color: #d6e2f7;
+  text-shadow: none;
+}
+
+body:has(.tracker-home) .arena-mobile-menu .hp-nav-link:is([aria-current='page'], [data-nav-pressed]) {
+  color: #f5f8ff;
+}
+
+body:has(.tracker-home) .arena-mobile-menu .hp-nav-link::before {
+  background: rgb(92 149 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(120 171 255 / 0.28);
+}
+
+body:has(.tracker-home) .arena-mobile-menu .hp-nav-link::after {
+  background: #649fff;
+  box-shadow: 0 0 12px rgb(100 159 255 / 0.55);
+}
+
+body:has(.tracker-home) .arena-mobile-menu-stats { color: #d6e2f7; }
+body:has(.tracker-home) .arena-mobile-menu-stats svg { color: #78abff; }
+body:has(.tracker-home) :is(.arena-mobile-menu-profile, .arena-mobile-menu-stats, .arena-mobile-menu .hp-nav-link):focus-visible {
+  outline: 2px solid #78abff;
+  outline-offset: 2px;
+}
+
+/* Graphite support prompt so the delayed widget never flashes red leather on the dark landing. */
+.arena-app-home:has(.tracker-home) .support-prompt {
+  border-color: #2e3d57;
+  background: linear-gradient(145deg, rgb(18 24 36 / 0.98), rgb(13 18 28 / 0.98));
+  color: #eff5ff;
+  box-shadow: 0 18px 40px rgb(2 6 14 / 0.55);
+}
+
+.arena-app-home:has(.tracker-home) .support-prompt__trigger { color: #eff5ff; }
+.arena-app-home:has(.tracker-home) .support-prompt__dismiss { color: #9db0ce; background: rgb(255 255 255 / 0.06); }
+.arena-app-home:has(.tracker-home) .support-prompt__copy strong { font-family: var(--font-body); color: #f1f5ff; }
+.arena-app-home:has(.tracker-home) .support-prompt__copy span { color: #a8b9d4; }
+.arena-app-home:has(.tracker-home) .support-prompt__button { background: #70a4ff; color: #071325; }
+.arena-app-home:has(.tracker-home) :is(.support-prompt__close, .support-prompt__qr) { border-color: #2e3d57; }
+
+.arena-app-home:has(.tracker-home).bg-wood,
+.arena-app-home:has(.tracker-home) :is(.arena-workspace, .arena-main, .arena-footer),
+html[data-nav-compact] .arena-app-home:has(.tracker-home) .arena-workspace.arena-workspace {
+  margin-left: 0;
+  background: #0b0e14;
+  color: #eff4ff;
+}
+
+.arena-app-home:has(.tracker-home) .arena-main {
+  background:
+    radial-gradient(ellipse 70% 42% at 72% 10%, rgb(37 99 235 / 0.19), transparent 62%),
+    radial-gradient(ellipse 45% 30% at 15% 42%, rgb(56 189 248 / 0.06), transparent 65%),
+    #0b0e14;
+  padding: 0;
+}
+
+.arena-app-home:has(.tracker-home) .arena-content.arena-content-open {
+  padding: 0 clamp(16px, 4.5vw, 72px);
+  max-width: 1440px;
+}
+
+.arena-app-home:has(.tracker-home) .arena-footer {
+  margin-top: 48px;
+  border-image: none;
+  border-top: 1px solid #1e2738;
+  background: #090c11;
+}
+
+.arena-app-home:has(.tracker-home) .arena-footer__columns {
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+.arena-app-home:has(.tracker-home) .arena-footer__heading { font-family: var(--font-body); color: #e6efff; }
+.arena-app-home:has(.tracker-home) .arena-footer__link { color: #b2c3df; }
+.arena-app-home:has(.tracker-home) .arena-footer__link:hover { color: #78abff; }
+.arena-app-home:has(.tracker-home) .arena-footer__legal { border-color: #1e2738; }
+.arena-app-home:has(.tracker-home) .arena-footer__legal p { color: #8fa2c0; }

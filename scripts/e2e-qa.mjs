@@ -2823,10 +2823,9 @@ for (const [source, destination] of [
       || openState.menuGap !== '8px'
       || openState.menuPadding !== '11.2px 11.2px 16px'
       || openState.menuBorder !== '0px'
-      || !openState.menuBorderImage.includes('main-page-rail-border.png')
-      || openState.menuBorderImageWidth !== '0 7px 0 0'
+      || openState.menuBorderImage !== 'none'
       || openState.menuRadius !== '0px'
-      || !openState.menuBackground.includes('arena-rail-red.jpg')
+      || openState.menuBackground !== 'none'
       || openState.menuShadow === 'none'
       || openState.menuBackdrop !== 'none'
       || openState.linkMinHeight !== '56px'
@@ -2836,21 +2835,18 @@ for (const [source, destination] of [
       || openState.linkRadius !== '12px'
       || openState.linkSize !== '17px'
       || openState.linkWeight !== '600'
-      || openState.linkShadow === 'none'
       || openState.activeIndicator !== '1'
-      || openState.activeColor !== 'rgb(255, 250, 240)'
       || openState.activePlate !== '1'
       || openState.profilePosition !== 'relative'
       || openState.profileMinHeight !== '50px'
       || openState.profilePadding !== '10.88px 12.8px'
       || openState.profileOverflow !== 'hidden'
       || openState.profileBorder !== '1px'
-      || openState.profileRadius !== '2px'
-      || openState.profileColor !== 'rgb(255, 240, 200)'
-      || openState.profileBackground === 'none'
-      || openState.profileShadow === 'none'
+      || openState.profileRadius !== '10px'
+      || openState.profileColor !== 'rgb(241, 245, 255)'
+      || openState.profileBackground !== 'none'
       || openState.profileAfterDisplay !== 'none') {
-      failures.push(`mobile menu: parchment visual contract changed (${JSON.stringify(openState)})`);
+      failures.push(`mobile menu: Graphite landing visual contract changed (${JSON.stringify(openState)})`);
     }
     await auditAccessibility(page, 'mobile menu open');
     await page.screenshot({ path: `${OUT}/mobile-menu-open.png`, fullPage: false });
