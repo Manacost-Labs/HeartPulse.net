@@ -68,6 +68,8 @@ if [[ "$*" == *" --head "* ]]; then
     printf 'X-Proxy-Cache: %s\\r\\n' "$edge_cache"
   fi
   printf '\\r\\n'
+elif [[ "$url" == https://hearthpulse.net/standard/cards/ ]]; then
+  printf 301
 elif [[ "$url" == */api/subscription/status ]]; then
   printf 404
 elif [[ -n "\${FAKE_FAIL_FANOUT:-}" && "$url" == https://hearthpulse.net/articles/ ]]; then

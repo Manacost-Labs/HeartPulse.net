@@ -279,7 +279,7 @@
       "entitlement": null,
       "pathParameters": {
         "streamerSlug": {
-          "pattern": "^[a-z0-9_]{1,40}$"
+          "pattern": "^[A-Za-z0-9_]{1,40}$"
         }
       },
       "redirectTarget": "https://hs-manacost.ru/streamers/:streamerSlug/"

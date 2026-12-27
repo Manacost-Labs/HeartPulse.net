@@ -60,12 +60,15 @@ const MOVED_PAGES = [
   ['/standard/assemble', ASSEMBLE],
   ['/standard', M + '/hearthstone-top-decks/'],
   ['/standard/decks/mage', M + '/hearthstone-top-decks/mag/'],
+  ['/standard/cards/standard/blizzard%3A12345', M + '/library/12345/'],
+  ['/standard/cards/wild/blizzard:12345', M + '/library/12345/'],
   ['/standard/cards/standard/BE_044', M + '/library/BE_044/'],
   ['/standard/archetypes/wild/foo-bar', M + '/archetypes/wild/foo-bar/'],
   ['/standard/fun-decks', M + '/fun-decks/'],
   ['/cosmetics/heroes', M + '/cosmetics/heroes/'],
   ['/leaderboards', M + '/leaderboards/'],
   ['/streamers/test_1', M + '/streamers/test_1/'],
+  ['/streamers/Thijs', M + '/streamers/thijs/'],
 ];
 
 test('leaderboard links keep board and rank without passing account or free-text data', () => {

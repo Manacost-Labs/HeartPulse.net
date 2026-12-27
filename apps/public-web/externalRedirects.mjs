@@ -114,7 +114,9 @@ export const EXTERNAL_PAGE_REDIRECTS = Object.freeze([
   { from: '/streamers', to: `${MANACOST}/streamers/` },
   { from: '/cosmetics', to: `${MANACOST}/cosmetics/` },
   { from: '/reports/meta/:date', to: `${MANACOST}/category/meta-game/`, params: { date: /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/ } },
-  { from: '/streamers/:streamerSlug', to: `${MANACOST}/streamers/:streamerSlug/`, params: { streamerSlug: /^[a-z0-9_]{1,40}$/ } },
+  { from: '/streamers/:streamerSlug', base: `${MANACOST}/streamers/:streamerSlug/`,
+    to: ({ streamerSlug }) => `${MANACOST}/streamers/${streamerSlug.toLowerCase()}/`,
+    params: { streamerSlug: /^[A-Za-z0-9_]{1,40}$/ } },
   { from: '/cosmetics/:kind', to: `${MANACOST}/cosmetics/:kind/`, params: { kind: KIND } },
   { from: '/cosmetics/:kind/:cardId', to: `${MANACOST}/cosmetics/:kind/:cardId/`, params: { kind: KIND, cardId: /^[A-Za-z0-9_-]{1,100}$/ } },
   { from: '/standard/decks/:classKey', to: ({ classKey }) => MANACOST + '/hearthstone-top-decks/' + DECK_CLASSES[classKey] + '/', base: `${MANACOST}/hearthstone-top-decks/`, params: { classKey: new RegExp('^(?:' + Object.keys(DECK_CLASSES).join('|') + ')$') } },
@@ -125,7 +127,9 @@ export const EXTERNAL_PAGE_REDIRECTS = Object.freeze([
   { from: '/standard/cards/:format', to: byFormat('library'), base: `${MANACOST}/library/`, params: { format: FORMAT } },
   { from: '/standard/meta/:format/:archetypeSlug', to: archetypePage, base: `${MANACOST}/archetypes/`, params: ARCHETYPE },
   { from: '/standard/archetypes/:format/:archetypeSlug', to: archetypePage, base: `${MANACOST}/archetypes/`, params: ARCHETYPE },
-  { from: '/standard/cards/:format/:cardId', to: `${MANACOST}/library/:cardId/`, params: { format: FORMAT, cardId: /^(?:[A-Za-z0-9_]{2,80}|blizzard(?::|%3[Aa])[1-9][0-9]{0,18})$/ } },
+  { from: '/standard/cards/:format/:cardId', base: `${MANACOST}/library/:cardId/`,
+    to: ({ cardId }) => `${MANACOST}/library/${cardId.replace(/^blizzard(?::|%3[Aa])/, '')}/`,
+    params: { format: FORMAT, cardId: /^(?:[A-Za-z0-9_]{2,80}|blizzard(?::|%3[Aa])[1-9][0-9]{0,18})$/ } },
   // «Сборка» lives on hs-manacost.ru: Standard by default, `?format=wild`, and the chosen card.
   {
     from: '/standard/assemble',

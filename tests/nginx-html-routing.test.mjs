@@ -1364,6 +1364,8 @@ http {
       ['/standard/vicious-gold/', 'https://hs-manacost.ru/vs-radar/'],
       ['/reports/meta/2026-11-23', 'https://hs-manacost.ru/category/meta-game/'],
       ['/cosmetics/heroes/HERO_01', 'https://hs-manacost.ru/cosmetics/heroes/HERO_01/'],
+      ['/streamers/Thijs/', 'https://hs-manacost.ru/streamers/thijs/'],
+      ['/standard/cards/wild/blizzard%3a12345/', 'https://hs-manacost.ru/library/12345/'],
       ['/streamers/test_1', 'https://hs-manacost.ru/streamers/test_1/'],
       ['/leaderboards', 'https://hs-manacost.ru/leaderboards/'],
       ['/standard/assemble', 'https://hs-manacost.ru/standard/assemble/'],
