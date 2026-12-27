@@ -35,11 +35,15 @@ export function PublicPageShell({ children, activeTab, pathname, access, navigat
   /** No effect: every page preloads the parchment only from 768px. Kept until the call sites drop it. */
   parchmentPreload?: 'always' | 'tablet-up';
 }) {
-  // The parchment behind the workspace is the largest paint of most pages, and
-  // as a CSS background it is found only after every stylesheet. During server
-  // rendering React sends this high-priority hint in the Link response header,
-  // ahead of the CSS. Phones paint an inline copy, so `media` skips them.
-  preload(PARCHMENT_TEXTURE_URL, { as: 'image', fetchPriority: 'high', media: PARCHMENT_TABLET_UP });
+  const isGraphiteHome = pathname === '/' && activeTab === 'home' && !account && !editorial;
+  // Parchment and wood-rail textures are painted on every surface except the
+  // dark Graphite landing (`/`). Skipping them on `/` keeps high-priority HTTP/2
+  // slots free for the landing hero image and critical chunks.
+  if (!isGraphiteHome) {
+    preload(PARCHMENT_TEXTURE_URL, { as: 'image', fetchPriority: 'high', media: PARCHMENT_TABLET_UP });
+    preload('/wallpaper/arena-rail-red.jpg', { as: 'image' });
+    preload('/wallpaper/main-page-rail-border.png', { as: 'image' });
+  }
   const reportUpdatedAt = useContext(PublicNavigationContext);
   useEffect(() => { reportUpdatedAt?.(updatedAtLabel); }, [reportUpdatedAt, updatedAtLabel]);
   return <div className={`min-h-screen bg-wood text-[#3d2a1e] font-body arena-app-shell ${surfaceClasses(activeTab, editorial, account)}`}>

@@ -2,14 +2,27 @@ import './tracker-shell-graphite.css';
 import './tracker-preview.css';
 import './tracker-sections.css';
 import './tracker-animations.css';
+import { preload } from 'react-dom';
 import { ArrowUpRight, Check, ShieldCheck } from 'lucide-react';
 import { TRACKER_COPY, type LandingLang } from './trackerLandingContent';
 import { TrackerOddsDemo, TrackerThemeDemo } from './TrackerInteractiveDemos';
 import { TrackerShowcase, TrackerSpotlightShot } from './TrackerShowcase';
 
+const HERO_PREVIEW_SRC = '/main_assets/app/graphite-standard-v2-800.webp';
+const HERO_PREVIEW_SRCSET = `${HERO_PREVIEW_SRC} 800w, /main_assets/app/graphite-standard-v2.webp 1590w`;
+const HERO_PREVIEW_SIZES = '(max-width: 768px) 92vw, (max-width: 1200px) 52vw, 720px';
+
 export function TrackerPreview({ lang }: { lang: LandingLang }) {
   const copy = TRACKER_COPY[lang];
   const ru = lang === 'ru';
+  if (ru) {
+    preload(HERO_PREVIEW_SRC, {
+      as: 'image',
+      fetchPriority: 'high',
+      imageSrcSet: HERO_PREVIEW_SRCSET,
+      imageSizes: HERO_PREVIEW_SIZES,
+    });
+  }
 
   return (
     <div className="tracker-flow">

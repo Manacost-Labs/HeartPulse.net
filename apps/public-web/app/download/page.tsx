@@ -1,3 +1,5 @@
+import '@/src/route-parchment.css';
+import './download.css';
 import type { Metadata } from 'next';
 import { TrackerLanding } from '@/apps/public-web/ui/TrackerLanding';
 import { SharedPageShell } from '@/apps/public-web/ui/SharedPageShell';

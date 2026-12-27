@@ -1,34 +1,19 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { lazy } from 'react';
-import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
 import type { ReactNode } from 'react';
-import { AccountPlanCardSlot, LoginCardSkeleton } from '@/src/modules/identity/public';
-import '@/src/shared/ui/LoadingSurface.css';
-import '@/src/modules/identity/ui/LoginCardSkeleton.css';
+import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
 import { usePublicAccess } from './usePublicAccess';
 import { navigate } from './navigation';
 
-const ReaderAccountRoute = dynamic(() => import('@/src/modules/browserIdentity/public'), {
-  ssr: false,
-  loading: () => <LoginCardSkeleton />,
-});
-
-// The Valyro plan card lives outside the identity module (modules may not
-// import src/vendor); it loads only when a subscriber's plan is on screen.
-const AccountBillingPlanCard = lazy(() => import('@/src/features/AccountBillingPlanCard'));
+const HomeAccountView = dynamic(() => import('./HomeAccountView'), { ssr: false });
 
 export function HomePageClient({ login = false, children }: { login?: boolean; children?: ReactNode }) {
   const access = usePublicAccess();
   return <PublicPageShell activeTab="home" pathname={login ? '/profile/' : '/'} account={login}
     access={access} navigate={navigate}>
     {login ? <div style={{ minHeight: '100svh' }}>
-      <AccountPlanCardSlot.Provider value={AccountBillingPlanCard}>
-        <ReaderAccountRoute connect={false} user={access.user}
-          checking={access.checking || access.provisional} onChange={access.onAuthChange} />
-      </AccountPlanCardSlot.Provider>
-    </div>
-      : children}
+      <HomeAccountView user={access.user} checking={access.checking || access.provisional} onAuthChange={access.onAuthChange} />
+    </div> : children}
   </PublicPageShell>;
 }

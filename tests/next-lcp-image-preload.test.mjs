@@ -28,7 +28,7 @@ after(async () => { await runtime?.close(); });
 
 test('image hints fetch each width only the parchment and banner files it paints', async () => {
   // Phones paint the parchment inline from tokens.css, so no page fetches the file below 768px.
-  for (const path of ['/', '/faq/', '/articles/', '/terms/']) {
+  for (const path of ['/faq/', '/articles/', '/terms/', '/?login']) {
     const { hints } = await imageHints(runtime.origin, path);
     const parchment = hintsFor(hints, PARCHMENT);
     assert.ok(parchment.length >= 1, `${path} preloads the parchment for wider screens`);
@@ -36,6 +36,19 @@ test('image hints fetch each width only the parchment and banner files it paints
       assert.ok(isHigh(hint), `${path} keeps the wider-screen parchment hint at high priority`);
       assert.match(hint.text, TABLET_UP, `${path} must not fetch the parchment file on phones`);
     }
+    assert.ok(hintsFor(hints, '/wallpaper/arena-rail-red.jpg').length >= 1, `${path} preloads red rail texture`);
+    assert.ok(hintsFor(hints, '/wallpaper/main-page-rail-border.png').length >= 1, `${path} preloads rail border texture`);
+  }
+  // Graphite home (`/`) does not paint parchment or red-rail textures; it preloads its own hero shot.
+  {
+    const { hints } = await imageHints(runtime.origin, '/');
+    assert.equal(hintsFor(hints, PARCHMENT).length, 0, '/ must not preload unused parchment');
+    assert.equal(hintsFor(hints, '/wallpaper/arena-rail-red.jpg').length, 0, '/ must not preload unused red rail');
+    assert.equal(hintsFor(hints, '/wallpaper/main-page-rail-border.png').length, 0, '/ must not preload unused rail border');
+    const hero = hints.filter(hint => hint.text.includes('/main_assets/app/graphite-standard-v2-800.webp'));
+    assert.ok(hero.length >= 1, '/ preloads its responsive Graphite hero screenshot');
+    assert.ok(hero.every(isHigh), '/ preloads the Graphite hero screenshot at high priority');
+    assert.ok(hero.some(hint => /imagesrcset=/i.test(hint.text) && /imagesizes=/i.test(hint.text)), '/ hero preload includes responsive imageSrcSet and imageSizes');
   }
   // Pages whose measured LCP is the banner preload the file each width paints.
   for (const path of ['/articles/']) {

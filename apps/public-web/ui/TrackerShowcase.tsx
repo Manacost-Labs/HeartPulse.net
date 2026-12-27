@@ -8,6 +8,13 @@ import { TrackerLightbox } from './TrackerLightbox';
 
 const SWIPE_THRESHOLD_PX = 42;
 const SWIPE_AXIS_RATIO = 1.2;
+const HERO_SIZES = '(max-width: 768px) 92vw, (max-width: 1200px) 52vw, 720px';
+
+const responsiveSrcSet = (screen: TrackerScreen) => (
+  screen.previewSrc && screen.previewWidth
+    ? `${screen.previewSrc} ${screen.previewWidth}w, ${screen.src} ${screen.width}w`
+    : undefined
+);
 
 /** Interactive Graphite presentation showcase with 3D desktop tilt, mobile touch swipe, ARIA tablist and lightbox. */
 export function TrackerShowcase({ lang, screens, ui }: {
@@ -15,12 +22,16 @@ export function TrackerShowcase({ lang, screens, ui }: {
   screens: TrackerScreen[];
   ui: TrackerCopy['ui'];
 }) {
-  const [active, setActive] = useState(0);
-  const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  const [slide, setSlide] = useState<{ active: number; visitedMask: number; direction: 'next' | 'prev' }>({
+    active: 0,
+    visitedMask: 1,
+    direction: 'next',
+  });
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const frameRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const { active, visitedMask, direction } = slide;
   const current = screens[active] ?? screens[0];
 
   const resetTilt = useCallback(() => {
@@ -31,13 +42,22 @@ export function TrackerShowcase({ lang, screens, ui }: {
 
   const selectSlide = useCallback((nextIndex: number, explicitDir?: 'next' | 'prev') => {
     const normalized = (nextIndex + screens.length) % screens.length;
-    setDirection(explicitDir ?? (normalized >= active ? 'next' : 'prev'));
-    setActive(normalized);
-  }, [active, screens.length]);
+    setSlide(prev => ({
+      active: normalized,
+      visitedMask: prev.visitedMask | (1 << normalized),
+      direction: explicitDir ?? (normalized >= prev.active ? 'next' : 'prev'),
+    }));
+  }, [screens.length]);
 
   const stepSlide = useCallback((delta: number) => {
-    setDirection(delta >= 0 ? 'next' : 'prev');
-    setActive(prev => (prev + delta + screens.length) % screens.length);
+    setSlide(prev => {
+      const next = (prev.active + delta + screens.length) % screens.length;
+      return {
+        active: next,
+        visitedMask: prev.visitedMask | (1 << next),
+        direction: delta >= 0 ? 'next' : 'prev',
+      };
+    });
   }, [screens.length]);
 
   const openLightbox = (index: number) => {
@@ -140,14 +160,19 @@ export function TrackerShowcase({ lang, screens, ui }: {
                 onClick={() => openLightbox(index)}
                 aria-label={`${ui.zoomLabel}: ${screen.label}`}
               >
-                <img
-                  src={screen.src}
-                  width={screen.width}
-                  height={screen.height}
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={index === 0 ? 'high' : undefined}
-                  alt={screen.caption}
-                />
+                {(visitedMask & (1 << index)) !== 0 && (
+                  <img
+                    src={screen.src}
+                    srcSet={responsiveSrcSet(screen)}
+                    sizes={screen.previewSrc ? HERO_SIZES : undefined}
+                    width={screen.width}
+                    height={screen.height}
+                    loading={lang === 'ru' && index === 0 ? 'eager' : 'lazy'}
+                    decoding={lang === 'ru' && index === 0 ? 'sync' : 'async'}
+                    fetchPriority={lang === 'ru' && index === 0 ? 'high' : undefined}
+                    alt={screen.caption}
+                  />
+                )}
               </button>
             </div>
           ))}
@@ -203,7 +228,17 @@ export function TrackerSpotlightShot({ shot, ui, panoramic = false }: {
         onClick={() => setOpen(true)}
         aria-label={`${ui.zoomLabel}: ${shot.label}`}
       >
-        <img src={shot.src} width={shot.width} height={shot.height} loading="lazy" alt={shot.caption} />
+        <img
+          src={shot.src}
+          srcSet={responsiveSrcSet(shot)}
+          sizes={shot.previewSrc ? (panoramic ? '(max-width: 768px) 94vw, 1120px' : '(max-width: 768px) 94vw, 640px') : undefined}
+          width={shot.width}
+          height={shot.height}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
+          alt={shot.caption}
+        />
         <span className="tracker-shot-trigger__hint" aria-hidden="true">
           <Maximize2 size={14} />
           {ui.zoomLabel}
