@@ -5,8 +5,7 @@ import { startQaNextRuntime } from '../scripts/qa/nextRuntime.mjs';
 import { registeredInlineScriptHashes } from '../apps/public-web/contentSecurityPolicy.mjs';
 import { isFrameworkScript, startCspEnforcingProxy } from './helpers/cspEnforcingProxy.mjs';
 
-// The pages of #686: home, meta, an archetype, a card, Vicious Syndicate Gold,
-// and fun decks (with a kept deck view); the Battlegrounds tier list moved to hs-manacost.ru.
+// Keep both the tracker landing and the retained desktop tools under the enforcing policy.
 const PAGES = ['/', '/standard/deck-builder/', '/gallery/', '/faq/', '/guides-archive/'];
 const VIEWER_TAG = 'QaViewerSessionTag0001';
 
@@ -70,9 +69,15 @@ test('every key page runs its inline scripts and hydrates under an enforcing CSP
     try {
       assert.equal(response.status(), 200, `${path}: status`);
       assert.match(response.headers()['content-security-policy'], /^script-src 'self' 'sha256-/, `${path}: the policy is enforced`);
-      // The compact rail's toggle answers a click only once React has hydrated the page.
-      await page.click('button[aria-label="Развернуть меню"]');
-      await page.waitForSelector('button[aria-label="Свернуть меню"][aria-pressed="false"]', { timeout: 10_000 });
+      // Exercise React on each page. The landing only shows its menu on narrow screens.
+      if (path === '/') {
+        await page.setViewport({ width: 390, height: 844 });
+        await page.click('button[aria-label="Открыть меню"]');
+        await page.waitForSelector('button[aria-label="Закрыть меню"][aria-expanded="true"]', { visible: true, timeout: 10_000 });
+      } else {
+        await page.click('button[aria-label="Развернуть меню"]');
+        await page.waitForSelector('button[aria-label="Свернуть меню"][aria-pressed="false"]', { visible: true, timeout: 10_000 });
+      }
       const state = await page.evaluate(() => ({ violations: window.__violations, marks: window.__marks,
         config: window.__ARENA_RUNTIME_CONFIG__ }));
       assert.deepEqual(state.violations, [], `${path}: no CSP violations`);
