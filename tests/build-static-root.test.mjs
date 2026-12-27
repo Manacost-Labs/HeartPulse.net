@@ -118,7 +118,8 @@ test('llms.txt tells a crawler what each section offers, from where, and what ne
 
     // Every link points to a real canonical page, with the trailing slash, or to a sitemap that exists.
     const sitemapSegments = locations(readFileSync(join(outDir, 'sitemap.xml'), 'utf8'));
-    const links = [...llms.matchAll(/https:\/\/hearthpulse\.net\/[^\s)]*/g)].map(match => match[0]);
+    const urls = [...llms.matchAll(/https?:\/\/[^\s)]+/g)].map(match => new URL(match[0]));
+    const links = urls.filter(url => url.origin === origin).map(url => url.href);
     assert.ok(links.length >= 9, 'llms.txt links to the sections');
     for (const link of links) {
       assert.ok(link.startsWith(`${origin}/`), `${link} must use the canonical origin`);
@@ -146,9 +147,13 @@ test('llms.txt tells a crawler what each section offers, from where, and what ne
       assert.equal(/открыт|без подписки/i.test(entry), section.open, `${section.urls[0]}: free access mention`);
     }
 
-    assert.doesNotMatch(llms, /hearthpulse\.net\/(standard|cosmetics|streamers|leaderboards)\//);
+    const moved = new Set(['standard', 'cosmetics', 'streamers', 'leaderboards']);
+    for (const link of links) {
+      assert.ok(!moved.has(new URL(link).pathname.split('/')[1]), `${link} must point to Manacost`);
+    }
+    const manacost = urls.filter(url => url.origin === 'https://hs-manacost.ru').map(url => url.pathname);
     for (const section of ['meta', 'cosmetics', 'leaderboards', 'streamers', 'fun-decks']) {
-      assert.ok(llms.includes(`https://hs-manacost.ru/${section}/`));
+      assert.ok(manacost.includes(`/${section}/`));
     }
 
     // Promises of the old file that the anonymous HTML does not keep.
