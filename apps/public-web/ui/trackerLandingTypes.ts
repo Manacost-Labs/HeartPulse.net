@@ -3,6 +3,8 @@ export type LandingLang = 'ru' | 'en';
 export type TrackerScreen = {
   id: string;
   src: string;
+  previewSrc?: string;
+  previewWidth?: number;
   width: number;
   height: number;
   label: string;

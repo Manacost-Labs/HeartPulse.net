@@ -15,6 +15,21 @@
   padding-bottom: 16px;
 }
 
+.tracker-home .app-landing__lang-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tracker-home .app-landing__copy--en,
+.tracker-home:has(#app-landing-en:checked) .app-landing__copy--ru {
+  display: none;
+}
+
+.tracker-home:has(#app-landing-en:checked) .app-landing__copy--en {
+  display: block;
+}
+
 .tracker-home .tracker-lang-en { display: none; }
 .tracker-home:has(#app-landing-en:checked) .tracker-lang-ru { display: none; }
 .tracker-home:has(#app-landing-en:checked) .tracker-lang-en { display: inline; }
@@ -22,6 +37,7 @@
 
 /* Header bar */
 .tracker-home .app-landing__langs {
+  display: flex;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -78,6 +94,7 @@
   color: var(--hp-muted);
   font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
   transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
 }
 .app-landing.tracker-home:has(#app-landing-ru:checked) label[for='app-landing-ru'],

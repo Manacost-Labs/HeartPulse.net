@@ -23,6 +23,8 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     {
       id: 'standard',
       src: '/main_assets/app/graphite-standard-v2.webp',
+      previewSrc: '/main_assets/app/graphite-standard-v2-800.webp',
+      previewWidth: 800,
       width: 1590,
       height: 1060,
       label: 'Standard',
@@ -75,6 +77,8 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     shot: {
       id: 'overlay-mulligan-spot',
       src: '/main_assets/app/graphite-overlay-mulligan-v2.webp',
+      previewSrc: '/main_assets/app/graphite-overlay-mulligan-v2-960.webp',
+      previewWidth: 960,
       width: 1920,
       height: 1080,
       label: 'Graphite mulligan and deck overlay',
@@ -100,6 +104,8 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     shot: {
       id: 'overlay-bg-spot',
       src: '/main_assets/app/graphite-overlay-bg-v2.webp',
+      previewSrc: '/main_assets/app/graphite-overlay-bg-v2-960.webp',
+      previewWidth: 960,
       width: 1920,
       height: 1080,
       label: 'Graphite Battlegrounds overlay',

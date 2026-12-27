@@ -1,7 +1,5 @@
-import '@/src/route-parchment.css';
 import { TrackerPresentationMotion } from './TrackerPresentationMotion';
 import { TrackerPreview } from './TrackerPreview';
-import '@/apps/public-web/app/download/download.css';
 import { APP_RELEASES_URL, type AppDownload, type AppDownloads } from '@/apps/public-web/lib/appDownloads';
 
 type Copy = {
