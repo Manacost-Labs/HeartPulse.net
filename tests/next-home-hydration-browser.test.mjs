@@ -17,8 +17,9 @@ test('tracker hydrates without statistics, retains direct tools and opens the ac
       assert.match(await response.text(), /Январь 2027/);
       await page.waitForSelector('.app-landing__copy--ru h1', { visible: true });
       assert.equal(await page.$(".global-search__input"), null);
+      await page.waitForSelector('.tracker-choice img[src$="graphite-standard.webp"]', { visible: true, timeout: 3500 });
       await page.click('label[for="preview-ru-settings"]');
-      await page.waitForFunction(() => document.querySelector(".app-landing__copy--ru img[src$='tavern-settings.webp']")?.naturalWidth === 1260);
+      await page.waitForFunction(() => document.querySelector(".app-landing__copy--ru img[src$='graphite-settings.webp']")?.naturalWidth === 1260);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.equal(await page.$('a:is([href^="/standard/"],[href^="/gallery"],[href^="/cosmetics"],[href^="/leaderboards"],[href^="/streamers"])'), null);
       await page.click('label[for="app-landing-en"]');

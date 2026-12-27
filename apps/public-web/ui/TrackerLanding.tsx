@@ -52,10 +52,13 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
   const { version, downloads } = release ?? { version: null, downloads: [] };
   const link = (platform: AppDownload['platform']) => downloads.find(item => item.platform === platform)?.url ?? APP_RELEASES_URL;
   return (
-    <div className="app-landing">
+    <div className={release ? 'app-landing' : 'app-landing tracker-home'}>
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-ru" defaultChecked />
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-en" />
       <nav className="app-landing__langs" aria-label="Язык / Language">
+        {!release && <a className="tracker-brand" href="/" aria-current="page">
+          <img src="/hearthpulse-logo.webp" width={34} height={37} alt="" />HearthPulse
+        </a>}
         <label htmlFor="app-landing-ru" lang="ru">Русский</label>
         <label htmlFor="app-landing-en" lang="en">English</label>
       </nav>

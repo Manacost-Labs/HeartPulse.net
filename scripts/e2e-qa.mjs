@@ -2671,15 +2671,15 @@ for (const [source, destination] of [
     await page.waitForSelector('.app-landing__copy--en', { visible: true });
     await page.click('label[for="app-landing-ru"]');
     await page.waitForSelector('.app-landing__copy--ru', { visible: true });
+    await page.screenshot({ path: `${OUT}/tracker-home.png`, fullPage: true });
+    await page.click('.app-landing__copy--ru .tracker-profile');
+    await page.waitForSelector('.account-dashboard', { visible: true, timeout: 15000 });
     const toggle = '.arena-sidebar-compact-toggle';
     const initial = await page.$eval(toggle, button => button.getAttribute('aria-pressed'));
     for (const pressed of [initial === 'true' ? 'false' : 'true', initial]) {
       await page.click(toggle);
       await page.waitForSelector(`${toggle}[aria-pressed="${pressed}"]`, { timeout: 5000 });
     }
-    await page.screenshot({ path: `${OUT}/tracker-home.png`, fullPage: true });
-    await page.click('.arena-sidebar-profile');
-    await page.waitForSelector('.account-dashboard', { visible: true, timeout: 15000 });
     if (runtimeErrors.length) failures.push(`tracker: ${runtimeErrors.join(' | ')}`);
   } catch (error) {
     failures.push(`tracker: ${error.message}`);
@@ -2815,20 +2815,10 @@ for (const [source, destination] of [
     if (openState.toggleSize.width < 44 || openState.toggleSize.height < 44) failures.push(`mobile menu: toggle target is ${openState.toggleSize.width}×${openState.toggleSize.height}`);
     if (openState.undersizedControls) failures.push(`mobile menu: ${openState.undersizedControls} visible controls are smaller than 44×44`);
     if (openState.topbarMinHeight !== '61px'
-      || openState.topbarBorder !== '10px'
-      || !openState.topbarBorderImage.includes('main-page-rail-border.png')
-      || openState.topbarBorderImageWidth !== '0 0 10px'
-      || openState.topbarColor !== 'rgb(255, 241, 202)'
-      || !openState.topbarBackground.includes('arena-rail-red.jpg')
-      || openState.topbarShadow === 'none'
-      || openState.topbarBackdrop !== 'none'
-      || openState.brandColor !== 'rgb(255, 240, 196)'
-      || openState.brandSize !== '18.88px'
-      || openState.toggleBorder !== 'rgb(241, 210, 126)'
-      || openState.toggleRadius !== '4px'
-      || openState.toggleColor !== 'rgb(255, 239, 199)'
-      || openState.toggleBackground !== 'rgba(45, 4, 7, 0.62)'
-      || openState.toggleShadow === 'none'
+      || openState.topbarBorder !== '1px'
+      || openState.topbarBackground !== 'none'
+      || openState.brandColor !== 'rgb(242, 246, 255)'
+      || openState.toggleColor !== 'rgb(242, 246, 255)'
       || openState.menuTop !== '61px'
       || openState.menuGap !== '8px'
       || openState.menuPadding !== '11.2px 11.2px 16px'
