@@ -1,4 +1,5 @@
 import '@/src/route-parchment.css';
+import { TrackerPresentationMotion } from './TrackerPresentationMotion';
 import { TrackerPreview } from './TrackerPreview';
 import '@/apps/public-web/app/download/download.css';
 import { APP_RELEASES_URL, type AppDownload, type AppDownloads } from '@/apps/public-web/lib/appDownloads';
@@ -53,6 +54,7 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
   const link = (platform: AppDownload['platform']) => downloads.find(item => item.platform === platform)?.url ?? APP_RELEASES_URL;
   return (
     <div className={release ? 'app-landing' : 'app-landing tracker-home'}>
+      {!release && <TrackerPresentationMotion />}
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-ru" defaultChecked />
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-en" />
       <nav className="app-landing__langs" aria-label={release ? 'Язык / Language' : 'Язык и навигация / Language and navigation'}>

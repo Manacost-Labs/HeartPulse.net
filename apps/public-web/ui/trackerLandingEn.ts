@@ -17,6 +17,7 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     prevLabel: 'Previous screen',
     nextLabel: 'Next screen',
     windowStatus: 'HearthPulse · Graphite v0.16',
+    swipeHint: 'Swipe left / right',
   },
   screens: [
     {
@@ -63,7 +64,7 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     { title: 'Profile & 3D replays', detail: 'Match history, public profiles and shareable replays without BattleTags.' },
   ],
   overlay: {
-    eyebrow: 'In-game overlay',
+    eyebrow: '01 · In-game overlay',
     title: 'Sharp decisions from turn one',
     lead: 'Evaluate every card in your opening hand for your exact list, then track remaining cards, draw probabilities, opponent hand history and active secrets without leaving the board.',
     points: [
@@ -82,7 +83,7 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     },
   },
   battlegrounds: {
-    eyebrow: 'Battlegrounds · Solo & Duos',
+    eyebrow: '02 · Battlegrounds · Solo & Duos',
     title: 'Combat odds, hero tiers and lobby memory',
     lead: 'Run combat odds before every fight with win, tie, loss and lethal probabilities, while the lobby table remembers each opponent’s last seen warband.',
     points: [
@@ -90,15 +91,12 @@ export const TRACKER_COPY_EN: TrackerCopy = {
       'Damage range, lethal risk and instant access to library and builds.',
       'Separate Solo and Duos tracking plus your partner’s board view.',
     ],
-    odds: {
-      label: 'Graphite combat odds simulator',
-      win: '8%',
-      winNote: 'Deal 6',
-      tie: 'Tie 36%',
-      loss: '56%',
-      lossNote: 'Take 6–9',
-      lethal: 'Lethal 48%',
-    },
+    oddsLabel: 'Graphite combat odds simulator',
+    oddsScenarios: [
+      { id: 'lethal', tab: 'Lethal risk', win: '8%', winNote: 'Deal 6', tie: 'Tie 36%', loss: '56%', lossNote: 'Take 6–9', lethal: 'Lethal 48%' },
+      { id: 'favored', tab: 'Favored', win: '84%', winNote: 'Deal 11–15', tie: 'Tie 11%', loss: '5%', lossNote: 'Take 3–6' },
+      { id: 'even', tab: 'Close fight', win: '44%', winNote: 'Deal 5–8', tie: 'Tie 28%', loss: '28%', lossNote: 'Take 4–7' },
+    ],
     shot: {
       id: 'overlay-bg-spot',
       src: '/main_assets/app/graphite-overlay-bg-v2.webp',
@@ -110,7 +108,7 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     },
   },
   featuresHeading: {
-    eyebrow: 'Built for everyday play',
+    eyebrow: '03 · Built for everyday play',
     title: 'Everything you need — nothing in the way',
     lead: 'From turn-by-turn 3D replays to local dust math and 13 visual themes.',
   },
@@ -132,7 +130,7 @@ export const TRACKER_COPY_EN: TrackerCopy = {
     { id: 'shadow', name: 'Shadow' },
   ],
   ecosystem: {
-    eyebrow: 'Launch · January 2027',
+    eyebrow: '04 · Launch · January 2027',
     title: 'Your HearthPulse profile is already live',
     lead: 'Personal matches, 3D replays, public profiles and tracker device linking stay on HearthPulse. Community meta tiers, decks, streamers, cosmetics and leaderboards now live on Manacost.',
     profileCta: 'Open my profile',

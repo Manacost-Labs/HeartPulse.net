@@ -70,7 +70,6 @@
   font-variant-numeric: tabular-nums;
 }
 .tracker-odds__row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font-size: 18px; }
-.tracker-odds__bar { display: grid; grid-template-columns: 8fr 36fr 56fr; height: 8px; border-radius: 999px; overflow: hidden; background: #1e2738; }
 .tracker-odds__seg--win { background: #3ddc84; }
 .tracker-odds__seg--tie { background: #7b8ba6; }
 .tracker-odds__seg--loss { background: #f25f5c; }
@@ -106,7 +105,6 @@
   font-weight: 600;
 }
 .tracker-swatch i { width: 8px; height: 8px; border-radius: 50%; display: block; }
-.tracker-swatch--active { box-shadow: 0 0 0 1px var(--hp-accent); }
 .tracker-swatch[data-theme='graphite'] { background: #121722; border-color: #35507d; }
 .tracker-swatch[data-theme='graphite'] i { background: #649fff; }
 .tracker-swatch[data-theme='tavern'] { background: #251a13; border-color: #5c4128; }
