@@ -7280,12 +7280,12 @@ const staticSitemapArtifact = loadStaticSitemapArtifact(staticSitemapCandidates,
   onMissing: message => console.warn(`[entity-sitemap] ${message}; development server will continue without sitemap routes`),
 });
 if (staticSitemapArtifact) {
+  const { loadGuidesArchive, minimumGuideCount, onSegmentPublished } = createEntitySitemapRuntimeOptions(
+    constructedCardDataService.loadCards, process.env,
+    { loadCosmeticsCatalog: (kind, query) => cosmeticsDataService.loadCatalog(kind, query), getGuidesDatabase: oldGuidesDatabase },
+  );
   app.use(createEntitySitemapRouter({
-    ...createEntitySitemapRuntimeOptions(constructedCardDataService.loadCards, process.env, {
-      // Called per refresh, after start-up has created the service below.
-      loadCosmeticsCatalog: (kind, query) => cosmeticsDataService.loadCatalog(kind, query),
-      getGuidesDatabase: oldGuidesDatabase,
-    }, { loadCatalogs: format => loadArchetypeCatalogWindows(constructedArchetypeCatalogCache.load, format) }, { list: () => metaReportSnapshots.list(), get: date => metaReportSnapshots.get(date) }), // the report snapshots start below; the segment reads them per refresh
+    loadGuidesArchive, minimumGuideCount, onSegmentPublished,
     staticUrls: staticSitemapArtifact.urls, staticFingerprints: staticSitemapArtifact.fingerprints,
     staticLastModifiedMs: staticSitemapArtifact.modifiedAt,
     stateDirectory: DATA_DIR,

@@ -14,7 +14,7 @@ export const EXPECTED_STATIC_SITEMAP_URL_COUNT = Object.values(publicSeoRegistry
   .filter(page => page?.sitemap === true)
   .length;
 const DEFAULT_BASE_URL = 'https://hearthpulse.net';
-const DEFAULT_ROUTES = ['/', '/standard/meta/', '/standard/matchups/'];
+const DEFAULT_ROUTES = ['/', '/faq/', '/privacy/'];
 const REQUIRED_DATASETS = [
   'winrates',
   'tierlist',
@@ -85,35 +85,6 @@ const MONITOR_PROFILES = new Set(['full', 'release', 'freshness']);
 const DEFAULT_SAMPLE_COUNT = 3;
 const ENTITY_SITEMAP_SEGMENTS = [
   {
-    key: 'standard',
-    path: '/sitemaps/standard-cards.xml',
-    label: 'standard card sitemap',
-    minimumUrls: 500,
-    pathPattern: /^\/standard\/cards\/standard\/(?:[A-Za-z0-9_]{2,80}|blizzard%3A[1-9][0-9]{0,18})\/$/,
-    identityFromPath: pathname => decodeURIComponent(pathname.split('/').filter(Boolean).at(-1)),
-    identityFragment: 'card',
-  },
-  {
-    key: 'wild',
-    path: '/sitemaps/wild-cards.xml',
-    label: 'wild card sitemap',
-    minimumUrls: 500,
-    pathPattern: /^\/standard\/cards\/wild\/(?:[A-Za-z0-9_]{2,80}|blizzard%3A[1-9][0-9]{0,18})\/$/,
-    identityFromPath: pathname => decodeURIComponent(pathname.split('/').filter(Boolean).at(-1)),
-    identityFragment: 'card',
-  },
-  // Editorial detail pages: a sample must be an indexable canonical page, but
-  // these pages carry no card-style JSON-LD identifier (identityFragment null).
-  {
-    key: 'cosmetics',
-    path: '/sitemaps/cosmetics.xml',
-    label: 'cosmetics sitemap',
-    minimumUrls: 500,
-    pathPattern: /^\/cosmetics\/(?:heroes|coins|pets)\/[A-Za-z0-9_-]{1,100}\/$/,
-    identityFromPath: pathname => pathname.split('/').filter(Boolean).at(-1),
-    identityFragment: null,
-  },
-  {
     key: 'guidesArchive',
     path: '/sitemaps/guides-archive.xml',
     label: 'guides archive sitemap',
@@ -121,48 +92,6 @@ const ENTITY_SITEMAP_SEGMENTS = [
     pathPattern: /^\/guides-archive\/[A-Za-z0-9][A-Za-z0-9._~-]{0,159}\/$/,
     identityFromPath: pathname => pathname.split('/').filter(Boolean).at(-1),
     identityFragment: null,
-  },
-  // Standard and Wild (#637) archetypes that pass the indexing rule (`isIndexableArchetype`,
-  // about 78 + 48 today; the floor equals the server's `SITEMAP_ARCHETYPES_MIN`). A
-  // page is Next.js-rendered, its JSON-LD is the ItemPage/Dataset graph of the
-  // page itself (no entity identifier), and the list moves with the period, so
-  // five URLs are sampled.
-  {
-    key: 'archetypes',
-    path: '/sitemaps/archetypes.xml',
-    label: 'archetype sitemap',
-    minimumUrls: 30,
-    pathPattern: /^\/standard\/archetypes\/(?:standard|wild)\/[a-z0-9-]{1,90}\/$/,
-    identityFromPath: pathname => pathname.split('/').filter(Boolean).at(-1),
-    identityFragment: null,
-    pageJsonLd: true,
-    sampleCount: 5,
-  },
-  // Deck class pages above the content threshold (`isIndexableDeckClass`, #650): at most 11, so one URL is
-  // enough (the server's `SITEMAP_DECKS_MIN`). The JSON-LD is the CollectionPage graph of the page itself.
-  {
-    key: 'decks',
-    path: '/sitemaps/decks.xml',
-    label: 'deck class sitemap',
-    minimumUrls: 1,
-    pathPattern: /^\/standard\/decks\/[a-z]{2,20}\/$/,
-    identityFromPath: pathname => pathname.split('/').filter(Boolean).at(-1),
-    identityFragment: null,
-    pageJsonLd: true,
-  },
-  // Weekly meta reports the page itself marks indexable (no patch younger than 72 hours at the snapshot, #612) and the
-  // archive from two reports on: one URL is enough for the floor. Two are sampled, the first and the last entry (the
-  // oldest report and, from two reports on, the archive). Each page prints its own JSON-LD graph.
-  {
-    key: 'metaReports',
-    path: '/sitemaps/meta-reports.xml',
-    label: 'meta report sitemap',
-    minimumUrls: 1,
-    pathPattern: /^\/reports\/meta\/(?:\d{4}-\d{2}-\d{2}\/)?$/,
-    identityFromPath: pathname => pathname.split('/').filter(Boolean).at(-1),
-    identityFragment: null,
-    pageJsonLd: true,
-    sampleCount: 2,
   },
 ];
 
@@ -741,7 +670,7 @@ async function checkSeoCrawl(baseUrl, fetchImpl, timeoutMs, signal, sitemapWarnM
 
   const entityCounts = {};
   const sitemapSources = {};
-  let firstStandardCanonical = '';
+  let firstGuideCanonical = '';
   let sampledDetails = 0;
   for (const segment of ENTITY_SITEMAP_SEGMENTS) {
     const segmentStartedAt = Date.now();
@@ -809,12 +738,12 @@ async function checkSeoCrawl(baseUrl, fetchImpl, timeoutMs, signal, sitemapWarnM
     }
     entityCounts[segment.key] = locations.length;
     sitemapSources[segment.key] = sitemapSource;
-    if (segment.key === 'standard') firstStandardCanonical = locations[0];
+    if (segment.key === 'guidesArchive') firstGuideCanonical = locations[0];
     sampledDetails += sampleIndices.length;
   }
 
-  ensure(firstStandardCanonical, 'standard card sitemap has no canonical URL for redirect sampling');
-  const canonical = firstStandardCanonical;
+  ensure(firstGuideCanonical, 'guide sitemap has no canonical URL for redirect sampling');
+  const canonical = firstGuideCanonical;
   const withoutSlash = canonical.slice(0, -1);
   const { response: redirectResponse } = await fetchBoundedText(
     new URL(withoutSlash),
@@ -828,51 +757,23 @@ async function checkSeoCrawl(baseUrl, fetchImpl, timeoutMs, signal, sitemapWarnM
   const redirectLocation = redirectResponse.headers.get('location') || '';
   ensure(new URL(redirectLocation, withoutSlash).href === canonical, 'canonical redirect does not resolve in one hop');
 
-  const unknownCanonical = `${origin}/standard/cards/standard/MANACOST_MONITOR_ABSENT_CARD/`;
+  const unknownCanonical = `${origin}/hearthpulse-monitor-absent-page/`;
   const { response: unknownResponse, body: unknownHtml } = await fetchBoundedText(
-    new URL(unknownCanonical),
-    fetchImpl,
-    timeoutMs,
-    MAX_ENTITY_HTML_BYTES,
-    'unknown card HTML',
-    signal,
+    new URL(unknownCanonical), fetchImpl, timeoutMs, MAX_ENTITY_HTML_BYTES, 'unknown page HTML', signal,
   );
-  // A last-known-good catalog cannot prove that a card is absent. The
-  // documented answer is then a retryable 503, which is healthy for a release.
-  const unknownCard = unknownResponse.status === 503 ? 'unverifiable' : 'absent';
-  if (unknownCard === 'unverifiable') {
-    const { response: catalogResponse } = await fetchBoundedText(
-      new URL('/api/constructed-cards?format=standard&perPage=1', origin),
-      fetchImpl,
-      timeoutMs,
-      MAX_CONSTRUCTED_JSON_BYTES,
-      'unknown card catalog state',
-      signal,
-    );
-    const catalogCache = catalogResponse.headers.get('x-data-cache') || 'none';
-    ensure(catalogResponse.status === 200 && catalogCache === 'LKG',
-      `unknown card HTML: HTTP 503 while the card catalog answers HTTP ${catalogResponse.status} with X-Data-Cache ${catalogCache}`);
-    ensure(/^[1-9][0-9]{0,3}$/.test(unknownResponse.headers.get('retry-after') || ''),
-      'unknown card HTML: retryable 503 has no Retry-After');
-  } else {
-    ensure(unknownResponse.status === 404, `unknown card HTML: HTTP ${unknownResponse.status}`);
-  }
-  ensure(/noindex/i.test(unknownResponse.headers.get('x-robots-tag') || ''),
-    'unknown card HTML: noindex response header is missing');
-  ensure(privatePayloadMarker(unknownHtml) === null, 'unknown card HTML contains private payload fields');
+  ensure(unknownResponse.status === 404, `unknown page HTML: HTTP ${unknownResponse.status}`);
+  ensure(privatePayloadMarker(unknownHtml) === null, 'unknown page HTML contains private payload fields');
   ensure(htmlAttributeValues(unknownHtml, 'meta', 'name', 'robots').some(value => /noindex/i.test(value)),
-    'unknown card HTML: noindex metadata is missing');
+    'unknown page HTML: noindex metadata is missing');
   ensure(!/<link\b[^>]*\brel=["']canonical["']/i.test(unknownHtml),
-    'unknown card HTML must not expose a canonical URL');
+    'unknown page HTML must not expose a canonical URL');
 
   return {
     status: 200,
     durationMs: Date.now() - startedAt,
     staticUrls: staticLocations.length,
-    standardUrls: entityCounts.standard,
     entityUrls: entityCounts,
     sampledDetails,
-    unknownCard,
     sitemapSources,
     warnings,
   };

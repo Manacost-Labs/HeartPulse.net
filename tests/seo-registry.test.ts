@@ -6,7 +6,6 @@ import { TABS } from '../src/app/routing/navigationRoutes';
 import {
   publicSeoPages,
   renderSeoTemplate,
-  seoPageText,
   seoPageForExactPath,
   seoPageForNavigationRoute,
 } from '../src/seo/registry';
@@ -19,7 +18,7 @@ import { assertSeoDataTemplate, renderSeoDataTemplate } from '../src/seo/dataTem
 import { standardMetaPeriodLabel } from '../src/features/standardMetaFilterModel';
 import { seoDataDate } from '../apps/public-web/lib/seoDataDate';
 import {
-  archetypeCatalogSeoValues, archetypeDetailSeoText, standardMatchupsSeoValues, standardMetaSeoValues,
+  archetypeDetailSeoText,
 } from '../apps/public-web/lib/seoDataValues';
 import { publicArchetypeCatalog } from '../apps/public-web/lib/publicArchetypeCatalogTeaserData';
 import { publicArchetypeTeaser } from '../apps/public-web/lib/publicArchetypeTeaserData';
@@ -40,9 +39,10 @@ assert.equal(
   navigationPages.length,
   'navigation route IDs must be unique',
 );
-assert.equal(navigationPages.length, TABS.length, 'every navigation route needs one default SEO page');
+const localTabs = TABS.filter(tab => !routeInventory.routes.some(r => r.pattern === tab.path && r.kind === 'external-redirect'));
+assert.equal(navigationPages.length, localTabs.length, 'every local navigation route needs one default SEO page');
 
-for (const route of TABS) {
+for (const route of localTabs) {
   const page = seoPageForNavigationRoute(route.id);
   assert.equal(page.pathname, route.path, `${route.id} must use its route root as default metadata`);
 }
@@ -75,7 +75,7 @@ for (const page of pages) {
 }
 
 for (const pathname of [
-  '/standard/matchups',
+  '/',
   '/gallery',
 ]) {
   assert.equal(
@@ -90,26 +90,11 @@ assert.throws(() => seoPageForNavigationRoute('not-a-route'), /Missing SEO metad
 assert.equal(renderSeoTemplate('Сезон {year}', 2030), 'Сезон 2030');
 assert.throws(() => renderSeoTemplate('{month}', 2030), /Unsupported SEO template token/);
 
-const intentContracts = [
-  {
-    pathname: '/standard/meta',
-    title: /^Мета Hearthstone, \d{4}: колоды и винрейты \| HearthPulse$/,
-    description: /Данные HSGuru\.$/,
-  },
-  {
-    pathname: '/standard/archetypes',
-    title: /^Архетипы Hearthstone: винрейт, \d{4} \| HearthPulse$/,
-    description: /Данные HSGuru\.$/,
-  },
-];
-
-for (const contract of intentContracts) {
-  const page = seoPageForExactPath(contract.pathname);
-  assert.ok(page, `${contract.pathname} must have SEO metadata`);
-  assert.match(page.title, contract.title, `${contract.pathname} title must own its search intent`);
-  assert.match(page.description, contract.description, `${contract.pathname} description must explain its intent`);
+for (const route of routeInventory.routes.filter(route => route.kind === 'external-redirect')) {
+  assert.equal(seoPageForExactPath(route.pattern), null);
+  assert.equal(route.sitemap, false);
 }
-
+assert.match(seoPageForExactPath('/')!.title, /трекер/);
 // One brand in every public title: the canonical domain is hearthpulse.net.
 const seoPagesSource = readFileSync('config/public-seo-pages.json', 'utf8');
 assert.doesNotMatch(seoPagesSource, /\| Manacost Stats"/, 'public page titles end with | HearthPulse');
@@ -174,98 +159,7 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
   assert.equal(seoDataDate('not a date', NOW), null);
   assert.equal(seoDataDate(null, NOW), null);
 
-  const META = '/standard/meta';
-  const CATALOG = '/standard/archetypes';
-  const staticPage = (path: string) => seoPageForExactPath(path)!;
-  const metaRow = (archetypeLabel: string, winrate: number | null, games: number | null) => ({
-    id: archetypeLabel, slug: archetypeLabel, archetype: archetypeLabel, archetypeLabel, translated: true, classKey: null,
-    winrate, popularity: 5, games, turns: 8, durationMinutes: 7, climbingSpeed: 1,
-  });
-  const metaSeed = (updatedAt: string | null, items: ReturnType<typeof metaRow>[]) => ({
-    period: 'patch_36.6.3' as const,
-    data: {
-      format: 'standard' as const, formatLabel: 'Стандарт', rank: 'diamond_legend' as const, rankLabel: 'Алмаз — Легенда',
-      period: 'patch_36.6.3' as const, availablePeriods: ['patch_36.6.3' as const], currentPeriod: 'patch_36.6.3' as const,
-      currentPatchPeriod: 'patch_36.6.3' as const, coin: 'any_player' as const, minGames: 100 as const, source: 'hsguru',
-      sourceUrl: 'https://www.hsguru.com/meta', translationSource: '', updatedAt, items,
-    },
-  });
-  const metaText = async (seed: ReturnType<typeof metaSeed> | null, now = NOW) =>
-    seoPageText(staticPage(META), standardMetaSeoValues(seed, now));
-  const FRESH = '2026-10-28T23:00:00.000Z';
-  const TOP_ROWS = [metaRow('Зоолок', 61, 14800), metaRow('Граб\'Зи К\'тун Шаман', 58.2, 5400), metaRow('Н\'зот Чернокнижник', 57.4, 258)];
-
-  // Meta: month in the title, full date, leader and source in the description.
-  assert.deepEqual(await metaText(metaSeed(FRESH, TOP_ROWS)), {
-    title: 'Мета Hearthstone, октябрь 2026: колоды и винрейты',
-    description: 'Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61,0% побед. Винрейт и популярность архетипов. Данные HSGuru.',
-  });
-  // Only a row with at least 1000 games is a leader; a noisy first row does not shadow it.
-  assert.equal((await metaText(metaSeed(FRESH, [metaRow('Шум', 70, 999), TOP_ROWS[1], TOP_ROWS[2]]))).description,
-    'Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Лидер — Граб\'Зи К\'тун Шаман, 58,2% побед. Винрейт и популярность архетипов. Данные HSGuru.');
-  assert.equal((await metaText(metaSeed(FRESH, [metaRow('Шум', 70, 999), metaRow('Пусто', null, null)]))).description,
-    'Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Винрейт и популярность архетипов. Данные HSGuru.',
-    'without a row of 1000 games there is no leader');
-  // A long archetype name costs the closing sentence, never the date or the source.
-  const longLeader = 'Колода-завоеватель с очень длинным названием архетипа';
-  assert.equal((await metaText(metaSeed(FRESH, [metaRow(longLeader, 61, 14800)]))).description,
-    `Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Лидер — ${longLeader}, 61,0% побед. Данные HSGuru.`);
-  // Older than a week: no month in the title, «обновлено» in the description.
-  const stale = await metaText(metaSeed('2026-10-20T10:00:00.000Z', TOP_ROWS));
-  assert.equal(stale.title, staticPage(META).title, 'stale data leaves the month out of the title');
-  assert.equal(stale.description,
-    'Мета Хартстоуна (хс), обновлено 20 октября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61,0% побед. Винрейт и популярность архетипов. Данные HSGuru.');
-  // Without a teaser or a date: the registry's static text, no date and no numbers.
-  for (const seed of [null, metaSeed(null, TOP_ROWS), metaSeed('сломано', TOP_ROWS)]) {
-    assert.deepEqual(await metaText(seed), { title: staticPage(META).title, description: staticPage(META).description });
-  }
-  // Limits in every month, with the longest leader: title 60, description 160, one «(хс)», the source and the date stay.
-  for (let month = 1; month <= 12; month += 1) {
-    const stamp = `2026-${String(month).padStart(2, '0')}-15T10:00:00.000Z`;
-    const text = await metaText(metaSeed(stamp, [metaRow(longLeader, 61.25, 14800)]), Date.parse(stamp) + 3600_000);
-    assert.ok(text.title.length <= 60, `title of month ${month}: ${text.title.length}`);
-    assert.ok(text.description.length <= 160, `description of month ${month}: ${text.description.length}`);
-    assert.ok(text.title.includes('Hearthstone') && !text.title.includes('HSGuru'), `title of month ${month}`);
-    assert.ok(text.description.includes(' на 15 ') && text.description.endsWith('Данные HSGuru.'), `description of month ${month}`);
-    assert.equal(text.description.split('(хс)').length - 1, 1, `one «(хс)» in month ${month}`);
-  }
-  for (const text of [staticPage(META), staticPage(CATALOG)]) {
-    assert.ok(text.title.length <= 60 && text.description.length <= 160, `${text.pathname} static text fits`);
-    assert.equal(text.description.split('(хс)').length - 1, 1);
-  }
-
-  // Catalog: month in the title, date and size in the description.
-  const catalogOf = (count: number, updatedAt: string | null = FRESH, format: 'standard' | 'wild' = 'standard') =>
-    publicArchetypeCatalog({
-      format, formatLabel: format === 'standard' ? 'Стандарт' : 'Вольный', patch: '36.6.3', period: 'patch_36.6.3',
-      minimumGames: 50, updatedAt,
-      items: Array.from({ length: count }, (_, index) => ({
-        slug: `a-${index}`, format, classKey: 'mage', archetype: `A ${index}`, archetypeLabel: `А ${index}`, translated: true,
-        games: 100, winrate: 50, popularity: 1, turns: 8, durationMinutes: 7, climbingSpeed: 1, deckCount: 1, sourceUrl: '',
-      })),
-    }, format);
-  const catalogText = async (catalog: ReturnType<typeof catalogOf>, now = NOW) =>
-    seoPageText(staticPage(CATALOG), archetypeCatalogSeoValues(catalog, now));
-  assert.deepEqual(await catalogText(catalogOf(193)), {
-    title: 'Архетипы Hearthstone: винрейт, октябрь 2026 | HearthPulse',
-    description: 'Архетипы колод Хартстоуна (хс) на 29 октября 2026: 193 архетипа Стандарта — винрейт, популярность и число игр. Данные HSGuru.',
-  });
-  for (const [count, phrase] of [[1, '1 архетип Стандарта'], [2, '2 архетипа Стандарта'], [5, '5 архетипов Стандарта'],
-    [11, '11 архетипов Стандарта'], [21, '21 архетип Стандарта']] as const) {
-    assert.ok((await catalogText(catalogOf(count))).description.includes(phrase), phrase);
-  }
-  assert.ok((await catalogText(catalogOf(40, FRESH, 'wild'))).description.includes('40 архетипов Вольного формата'));
-  assert.equal((await catalogText(catalogOf(193, '2026-10-20T10:00:00.000Z'))).description,
-    'Архетипы колод Хартстоуна (хс), обновлено 20 октября 2026: 193 архетипа Стандарта — винрейт, популярность и число игр. Данные HSGuru.');
-  assert.equal((await catalogText(catalogOf(193, '2026-10-20T10:00:00.000Z'))).title, staticPage(CATALOG).title);
-  const empty = await catalogText(catalogOf(0));
-  assert.equal(empty.title, 'Архетипы Hearthstone: винрейт, октябрь 2026 | HearthPulse', 'an empty catalog still has a date');
-  assert.equal(empty.description, staticPage(CATALOG).description, 'an empty catalog promises no count');
-  assert.deepEqual(await catalogText(null as never), { title: staticPage(CATALOG).title, description: staticPage(CATALOG).description });
-  for (const text of [await catalogText(catalogOf(193)), await catalogText(catalogOf(193, '2026-10-20T10:00:00.000Z'))]) {
-    assert.doesNotMatch(text.description, /код/i, 'deck codes are paid: the snippet does not promise them');
-  }
-
+  const FRESH = '2026-10-28T23:00:00Z';
   // Archetype page: formula in code, not in the registry.
   const detailOf = (overrides: Record<string, unknown> = {}, itemOverrides: Record<string, unknown> = {}) => publicArchetypeTeaser({
     format: 'standard', formatLabel: 'Стандарт', patch: '36.6.3', minimumGames: 50, updatedAt: FRESH,
@@ -450,39 +344,7 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
     dateModified: '2026-10-29T11:00:03.937811+00:00', sourceUrl: 'https://www.hsguru.com/archetype/Pure%20Paladin',
   };
   const graph = await archetypeStructuredDataGraph(graphFacts);
-  const URL_OF = 'https://hearthpulse.net/standard/archetypes/standard/pure-paladin/';
-  assert.deepEqual(graph?.['@graph'].map(node => node['@type']), ['Organization', 'BreadcrumbList', 'ItemPage', 'Dataset']);
-  const [organization, breadcrumb, page, dataset] = graph!['@graph'];
-  assert.equal(organization['@id'], 'https://hearthpulse.net/#org');
-  assert.deepEqual(breadcrumb, {
-    '@type': 'BreadcrumbList', '@id': `${URL_OF}#breadcrumb`,
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Архетипы', item: 'https://hearthpulse.net/standard/archetypes/' },
-      { '@type': 'ListItem', position: 2, name: 'Чистый Паладин', item: URL_OF },
-    ],
-  });
-  assert.deepEqual(page, {
-    '@type': 'ItemPage', '@id': `${URL_OF}#page`, url: URL_OF, name: 'Чистый Паладин — колода Hearthstone, октябрь 2026',
-    description: graphFacts.description, inLanguage: 'ru', dateModified: '2026-10-29T11:00:03.937Z',
-    isPartOf: { '@type': 'WebSite', '@id': 'https://hearthpulse.net/#website', name: 'HearthPulse', url: 'https://hearthpulse.net/' },
-    mainEntity: { '@id': `${URL_OF}#dataset` }, breadcrumb: { '@id': `${URL_OF}#breadcrumb` },
-  });
-  assert.deepEqual(dataset.variableMeasured, [
-    { '@type': 'PropertyValue', name: 'Винрейт', unitText: '%', value: 51.2 },
-    { '@type': 'PropertyValue', name: 'Популярность', unitText: '%', value: 1.7 },
-    { '@type': 'PropertyValue', name: 'Число игр', value: 53208 },
-  ]);
-  assert.deepEqual(dataset.isBasedOn, { '@type': 'Dataset', name: 'HSGuru: Pure Paladin', url: 'https://www.hsguru.com/archetype/Pure%20Paladin' });
-  assert.equal(dataset.dateModified, '2026-10-29T11:00:03.937Z', 'the date of the data, as the page prints it');
-  assert.deepEqual(dataset.publisher, { '@id': 'https://hearthpulse.net/#org' });
-  assert.equal('creator' in dataset, false, 'the site is not the creator of data it derives from HSGuru');
-  assert.equal('license' in dataset, false);
-  assert.doesNotMatch(JSON.stringify(graph), /deckCode|builds|history|analysis|AAE/i);
-  // A metric the source lacks is left out, not written as null; no date and no source address, none written.
-  const sparse = await archetypeStructuredDataGraph({ ...graphFacts, winrate: null, popularity: null, dateModified: null, sourceUrl: null });
-  assert.deepEqual(sparse!['@graph'][3].variableMeasured, [{ '@type': 'PropertyValue', name: 'Число игр', value: 53208 }]);
-  assert.equal(JSON.stringify(sparse).includes('dateModified'), false);
-  assert.equal(JSON.stringify(sparse).includes('isBasedOn'), false);
+  assert.equal(graph, null, 'archetype detail pages moved off-site');
   // The old family is noindex: no graph.
   assert.equal(await archetypeStructuredDataGraph({ ...graphFacts, family: 'meta' }), null);
 }
@@ -596,35 +458,6 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
     'Подробный гайд по колоде Охотника на демонов для начинающих игроков', 'a long title loses the brand');
 }
 
-// ── Standard matchups and patch notes: date, size of the matrix, version and release date (#540) ──
-{
-  const NOW = Date.parse('2026-11-20T09:00:00Z');
-  const text = (path: string, values: ReturnType<typeof standardMatchupsSeoValues>) => seoPageText(seoPageForExactPath(path)!, values);
-  const staticText = (path: string) => {
-    const page = seoPageForExactPath(path)!;
-    return { title: page.title, description: page.description };
-  };
-  const archetype = (index: number) => ({
-    name: `A${index}`, label: `А${index}`, slug: `a-${index}`, classKey: null, popularity: '1.0%', games: 1000, winrate: 50,
-  });
-  const matchups = (archetypes: number, updatedAt: string | null = '2026-11-20T08:10:02.597Z', format: 'standard' | 'wild' = 'standard') => ({
-    format, formatLabel: 'Стандарт', rankLabel: 'Все ранги', period: null, minGames: 25, totalGames: 21_093_412,
-    sourceUrl: 'https://www.hsguru.com/matchups', updatedAt,
-    archetypes: Array.from({ length: archetypes }, (_, index) => archetype(index)), pairs: [], truncated: false,
-  });
-  assert.deepEqual(text('/standard/matchups', standardMatchupsSeoValues(matchups(42), NOW)), {
-    title: 'Матчапы Hearthstone: винрейты колод, ноябрь 2026',
-    description: 'Матрица матчапов Стандарта Hearthstone (хс) на 20 ноября 2026: винрейт популярных архетипов против каждого. Все ранги, данные HSGuru.',
-  });
-  assert.deepEqual(text('/standard/matchups', standardMatchupsSeoValues(matchups(0), NOW)), staticText('/standard/matchups'));
-  assert.deepEqual(text('/standard/matchups', standardMatchupsSeoValues(matchups(42, null), NOW)), staticText('/standard/matchups'));
-  assert.deepEqual(text('/standard/matchups', standardMatchupsSeoValues(matchups(42, undefined, 'wild'), NOW)), staticText('/standard/matchups'),
-    'the Standard page never titles a Wild slice');
-  assert.equal(text('/standard/matchups', standardMatchupsSeoValues(matchups(42, '2026-11-01T08:00:00Z'), NOW)).title,
-    staticText('/standard/matchups').title, 'stale data leaves the month out');
-
-}
-
 // Deck pages (#309): the hub's registry templates and the class formula in code; the month goes first when a
 // class name makes the title longer than 60 characters, and the leader when the description is too long.
 {
@@ -650,10 +483,6 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
     description: 'Колоды Паладина в Hearthstone (хс). Коды колод и составы, Стандарт. Данные HSGuru.',
   });
   assert.equal(deckClass('necromancer'), null);
-  assert.deepEqual(seoPageText(seoPageForExactPath('/standard/decks')!, archetypeCatalogSeoValues(catalog, NOW)), {
-    title: 'Лучшие колоды Hearthstone (хс), ноябрь 2026 | HearthPulse',
-    description: 'Лучшие колоды Хартстоуна (хс) в Стандарте на 20 ноября 2026: лучший архетип каждого из 11 классов — винрейт, игры и код колоды. Данные HSGuru.',
-  });
 }
 
 console.log(`SEO registry assertions passed (${pages.length} pages, ${sitemapPages.length} sitemap URLs)`);

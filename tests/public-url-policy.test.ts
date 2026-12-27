@@ -27,8 +27,8 @@ const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, ma
 for (const format of ['standard', 'wild']) {
   for (const segment of ['blizzard:12345', 'blizzard%3A12345', 'blizzard%3a12345']) {
     await expectPolicy(`/standard/cards/${format}/${segment}/`, {
-      routeId: 'standard-card-detail', robots: INDEX_ROBOTS,
-      canonicalUrl: `${ORIGIN}/standard/cards/${format}/blizzard%3A12345/`, known: true,
+      routeId: 'standard-card-detail', robots: 'noindex, follow',
+      canonicalUrl: null, known: true,
     });
   }
   for (const segment of ['blizzard%253A12345', 'blizzard%3A0', '%ZZ', 'blizzard%3A12%2F34']) {
@@ -44,18 +44,18 @@ await expectPolicy('/', {
 });
 await expectPolicy('/standard/matchups', {
   routeId: 'standard-matchups',
-  robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/standard/matchups/`,
+  robots: 'noindex, follow',
+  canonicalUrl: null,
 });
 await expectPolicy('/standard/matchups/', {
   routeId: 'standard-matchups',
-  robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/standard/matchups/`,
+  robots: 'noindex, follow',
+  canonicalUrl: null,
 });
 await expectPolicy('/standard/cards/standard/CATA_785', {
   routeId: 'standard-card-detail',
-  robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/standard/cards/standard/CATA_785/`,
+  robots: 'noindex, follow',
+  canonicalUrl: null,
 });
 // The Arena and Battlegrounds pages moved to hs-manacost.ru: their routes are known
 // permanent redirects, never index entries and without a canonical of their own.
@@ -113,21 +113,21 @@ await expectPolicy('/', {
 await expectPolicy('/standard/cards/standard', {
   routeId: 'standard-cards-format',
   robots: 'noindex, follow',
-  canonicalUrl: `${ORIGIN}/standard/cards/standard/`,
+  canonicalUrl: null,
 }, '?sort=winrate');
-// Fun decks draw their filters on the server since #683: a filtered copy is a crawl path, not an index entry (#538).
+// Moved filters must never create a second canonical on HearthPulse.
 for (const query of ['?format=wild', '?class=mage', '?tag=combo', '?sort=games']) {
   await expectPolicy('/standard/fun-decks', {
     routeId: 'fun-decks',
     robots: 'noindex, follow',
-    canonicalUrl: `${ORIGIN}/standard/fun-decks/`,
+    canonicalUrl: null,
   }, query);
 }
-// The library root paginates like a format listing: page N is a crawl path, not an index entry (#538).
+// Redirect pagination also has no local canonical.
 await expectPolicy('/standard/cards', {
   routeId: 'standard-cards',
   robots: 'noindex, follow',
-  canonicalUrl: `${ORIGIN}/standard/cards/`,
+  canonicalUrl: null,
 }, '?page=2');
 
 const noindex = await resolvePublicUrlPolicy('/', '?login');

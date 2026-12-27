@@ -58,7 +58,22 @@ const MOVED_PAGES = [
   ['/library/dark-gifts/unknown-999999999', `${M}/library/battlegrounds/`],
   ['/library/timewarped/unknown-999999999', `${M}/library/battlegrounds/timewarped-minions/`],
   ['/standard/assemble', ASSEMBLE],
+  ['/standard', M + '/hearthstone-top-decks/'],
+  ['/standard/decks/mage', M + '/hearthstone-top-decks/mag/'],
+  ['/standard/cards/standard/BE_044', M + '/library/BE_044/'],
+  ['/standard/archetypes/wild/foo-bar', M + '/archetypes/wild/foo-bar/'],
+  ['/standard/fun-decks', M + '/fun-decks/'],
+  ['/cosmetics/heroes', M + '/cosmetics/heroes/'],
+  ['/leaderboards', M + '/leaderboards/'],
+  ['/streamers/test_1', M + '/streamers/test_1/'],
 ];
+
+test('leaderboard links keep board and rank without passing account or free-text data', () => {
+  const board = M + '/leaderboards/';
+  assert.equal(target('/leaderboards/', 'mode=wild&region=US&season=127&page=9&rank=410&player=name&q=test&token=x'),
+    board + '?mode=wild&region=US&season=127&page=9&rank=410');
+  assert.equal(target('/leaderboards', 'mode=unknown&region=unknown&rank=50001&page=1001&season=20000'), board);
+});
 
 test('«Сборка» goes to hs-manacost.ru with only the format and the card it understands', () => {
   for (const path of ['/standard/assemble', '/standard/assemble/']) {
@@ -71,12 +86,12 @@ test('«Сборка» goes to hs-manacost.ru with only the format and the card 
   }
 });
 
-test('every old Arena and Battlegrounds address goes to its exact page, slash or not, in one redirect', () => {
+test('every moved address goes to its exact page, slash or not, in one redirect', () => {
   for (const [from, to] of MOVED_PAGES) {
     for (const path of [from, `${from}/`]) {
       assert.equal(target(path), to, path);
-      // Tracking and the old page state never reach the new site.
-      assert.equal(target(path, 'utm_source=x&page=2&list=spells&tribes=DEMON'), to, `${path} drops keys the target does not read`);
+      // Only the leaderboard shares the same page numbering.
+      assert.equal(target(path, 'utm_source=x&page=2&list=spells&tribes=DEMON'), from === '/leaderboards' ? to + '?page=2' : to, `${path} drops keys the target does not read`);
     }
   }
 });
@@ -119,9 +134,9 @@ test('the card table is the synced hs-manacost.ru sitemap: card paths only, ever
 });
 
 test('other paths are not redirected', () => {
-  for (const path of ['/', '/standard/', '/standard/assemble/x/', '/standard/assembled/', '/standard/cards/standard/BE_044/', '/Standard/assemble/',
+  for (const path of ['/', '/standard/deck-builder/', '/standard/assemble/x/', '/standard/assembled/', '/standard/cards/modern/BE_044/', '/Standard/assemble/',
     '/me/arena/', '/me/battlegrounds/', '/me/battlegrounds/heroes/BG20_HERO_242/', '/api/bg/heroes/public/1', '/Arena/', '/arenas/',
-    '/heroesx/', '/libraryx/', '/cosmetics/heroes/']) {
+    '/heroesx/', '/libraryx/', '/cosmetics/unknown/']) {
     assert.equal(target(path, 'format=wild&card=BE_044'), null, path);
   }
 });
@@ -154,6 +169,7 @@ test('every moved path reaches the proxy and is a permanent redirect in the rout
   const inventory = JSON.parse(readFileSync('src/shared/seo/publicRouteInventory.json', 'utf8'));
   const seo = createPublicSeoModel();
   const sitemap = seo.staticSitemapXml();
+  assert.doesNotMatch(seo.sitemapIndexXml(), /\/(?:standard-cards|wild-cards|cosmetics|archetypes|decks|meta-reports)\.xml/);
   for (const { from, to, base } of EXTERNAL_PAGE_REDIRECTS) {
     // A target computed per request is listed by the page it falls back to.
     const listed = typeof to === 'function' ? base : to;
@@ -175,7 +191,7 @@ test('every moved path reaches the proxy and is a permanent redirect in the rout
 
 test('nginx hands both address forms of a moved section to the proxy, so the visitor takes one hop', () => {
   const routing = readFileSync('deploy/nginx/arena-html-routing.conf', 'utf8');
-  const location = routing.match(/location ~ \^\/\(\?:([a-z|/-]+)\)\(\?:\/\.\*\)\?\$ \{\n[^}]*rewrite \^\(\.\*\[\^\/\]\)\$ \$1\/ break;[^}]*proxy_pass http:\/\/127\.0\.0\.1:4321;/);
+  const location = routing.match(/location ~ \^\/\(\?:([a-z|/?$-]+)\)\(\?:\/\.\*\)\?\$ \{\n[^}]*rewrite \^\(\.\*\[\^\/\]\)\$ \$1\/ break;[^}]*proxy_pass http:\/\/127\.0\.0\.1:4321;/);
   assert.ok(location, 'one moved-pages location adds the slash inside and proxies to Next');
   const sections = new RegExp(`^/(?:${location[1]})(?:/|$)`);
   for (const { from } of EXTERNAL_PAGE_REDIRECTS) {

@@ -211,7 +211,7 @@
     "dev:public-gateway": "node scripts/public-web-gateway.mjs",
     "test:public-web-gateway": "node --test tests/public-web-gateway.test.mjs",
     "lint:next": "$npm_package_config_typescript_checker --noEmit --project apps/public-web/tsconfig.json",
-    "test:next-pilot": "node --test tests/next-public-card-pilot.test.mjs",
+    "test:next-pilot": "node --import tsx --test tests/external-page-redirects.test.mjs",
     "test:next-contracts": "node --import tsx --test tests/next-import-paths.test.mjs tests/next-search-params.test.ts tests/next-express-api.test.ts tests/next-navigation.test.ts",
     "test:next-public-card-seed": "tsx tests/next-public-card-seed.test.ts",
     "lint:domains": "$npm_package_config_typescript_checker --noEmit --project tsconfig.domains.json",
@@ -225,7 +225,7 @@
     "quality:pilot-report": "context-economy --project . pilot-report",
     "quality:usage-report": "context-economy --project . report --end-to-end",
     "design:verify": "python3 scripts/quality/quality-guard.py --family design",
-    "test:archetype-detail-loading": "node --test tests/next-archetype-details-browser.test.mjs",
+    "test:archetype-detail-loading": "node --import tsx --test tests/external-page-redirects.test.mjs",
     "test:subscription-analytics-server": "tsx --test tests/subscription-analytics-routes.test.ts tests/subscription-analytics-normalize.test.ts",
     "test:subscription-analytics-client": "tsx --test tests/subscription-analytics-model.test.ts tests/subscription-analytics-live.test.ts tests/subscription-analytics-charts.test.ts"
   },

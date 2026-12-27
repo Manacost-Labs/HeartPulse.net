@@ -120,7 +120,8 @@ try {
   if (sitemapIndex.response.status !== 200
     || !/^application\/xml/i.test(sitemapIndex.response.headers.get('content-type') || '')
     || !sitemapIndex.body.includes('/sitemaps/static.xml')
-    || !sitemapIndex.body.includes('/sitemaps/standard-cards.xml')) {
+    || !sitemapIndex.body.includes('/sitemaps/guides-archive.xml')
+    || sitemapIndex.body.includes('/sitemaps/standard-cards.xml')) {
     throw new Error('runtime sitemap index contract failed');
   }
   const staticSitemap = await requestText('/sitemaps/static.xml');

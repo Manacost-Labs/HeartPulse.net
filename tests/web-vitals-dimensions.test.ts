@@ -37,17 +37,17 @@ test('paths collapse to their page template, never to raw ids', () => {
     ['/', '/'],
     ['/faq/', '/faq/'],
     ['/faq', '/faq/'],
-    ['/standard/cards/', '/standard/cards/'],
-    ['/standard/cards/standard/', '/standard/cards/[format]/'],
-    ['/standard/cards/standard/CARD_QA_0002/', '/standard/cards/[format]/[cardId]/'],
-    ['/standard/meta/wild/odd-warrior/', '/standard/meta/[format]/[archetypeSlug]/'],
-    ['/standard/meta/wild', '/standard/meta/wild/'],
+    ['/standard/cards/', 'other'],
+    ['/standard/cards/standard/', 'other'],
+    ['/standard/cards/standard/CARD_QA_0002/', 'other'],
+    ['/standard/meta/wild/odd-warrior/', 'other'],
+    ['/standard/meta/wild', 'other'],
     ['/archetypes/wild/', '/archetypes/wild/'],
-    ['/standard/archetypes/wild', '/standard/archetypes/wild/'],
-    ['/standard/decks/', '/standard/decks/'],
-    ['/standard/decks/paladin/', '/standard/decks/[classKey]/'],
+    ['/standard/archetypes/wild', 'other'],
+    ['/standard/decks/', 'other'],
+    ['/standard/decks/paladin/', 'other'],
     ['/archetypes/123/', '/archetypes/[archetypeId]/'],
-    ['/cosmetics/card-backs/123/', '/cosmetics/[kind]/[cardId]/'],
+    ['/cosmetics/card-backs/123/', 'other'],
   ];
   for (const [pathname, template] of cases) {
     assert.equal(webVitalRouteTemplate(pathname), template, pathname);
@@ -70,7 +70,7 @@ test('unknown, nested or oversized paths report as other', () => {
 });
 
 test('the route validator accepts only templates and other', () => {
-  assert.equal(isWebVitalRoute('/standard/cards/[format]/[cardId]/'), true);
+  assert.equal(isWebVitalRoute('/standard/cards/[format]/[cardId]/'), false);
   assert.equal(isWebVitalRoute('other'), true);
   for (const value of [
     '/standard/cards/standard/CARD_QA_0002/',

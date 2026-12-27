@@ -69,27 +69,6 @@ test('route error pages keep their recovery copy and report the error once', asy
       return reports.at(-1);
     };
 
-    for (const width of [320, 1440]) {
-      await page.setViewport({ width, height: 900 });
-      // The proxy answers card, Battlegrounds and cosmetics detail outages itself; archetypes reach error.tsx.
-      const seen = reports.length;
-      const archetype = await readErrorPage(page, `${next.origin}/standard/meta/standard/qa-evenlock/`);
-      assert.equal(archetype.heading, 'Страница временно недоступна');
-      const report = await reportAfter(seen);
-      assert.equal(report.kind, 'render');
-      assert.equal(report.route, '/standard/meta/standard/qa-evenlock/');
-      assert.match(report.scope, /^route digest=\S+$/, 'the digest links the report to the server log');
-      assert.equal(archetype.marker, 'route', 'the production observer finds an error page by this attribute');
-      assert.ok(archetype.text.includes(report.scope.split('digest=')[1]), 'the page shows the same error code');
-      assert.match(report.incidentId, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
-      assert.match(report.releaseId, /^(?:development|[a-f0-9]{7,40})$/);
-      assert.doesNotMatch(archetype.text, /карт|каталог/i, 'an archetype outage must not mention the card catalog');
-      assert.deepEqual(archetype.retry, ['Повторить']);
-      assert.equal(archetype.homeLink, true);
-      assert.equal(archetype.nav, true, `site navigation stays available at ${width}px`);
-      assert.equal(archetype.overflow, false, `error page overflow at ${width}px`);
-    }
-
     // A section boundary keeps its own copy and reports under its own scope.
     // /articles/ is prerendered and its Express read never throws (an outage
     // ships the empty seed and the browser loads the list), so an API failure
@@ -105,12 +84,6 @@ test('route error pages keep their recovery copy and report the error once', asy
       assert.deepEqual(section.retry, ['Повторить']);
       assert.ok((await reportAfter(seen)).scope.startsWith(`${scope} digest=`), `${path} reports as ${scope}`);
     }
-    // The card catalog has no error page for a document: without a last good version proxy.ts answers
-    // a retryable 503 (#369); its in-app boundary still serves client-side navigations.
-    const cards = await fetch(`${next.origin}/standard/cards/standard/`);
-    assert.equal(cards.status, 503);
-    assert.ok(cards.headers.get('retry-after'));
-    assert.equal(cards.headers.get('x-robots-tag'), null);
     assert.deepEqual(pageErrors, []);
   } finally {
     if (browser) await browser.close();
@@ -172,7 +145,7 @@ test('a page stays usable when the optional support prompt cannot load', async (
   try {
     browser = await launchChromium();
     const chunk = await chunkHolding(browser, runtime.origin, '/articles/', 'manacost_support_prompt_closed_at');
-    for (const [path, heading] of [['/articles/', 'Подборка статей'], ['/standard/meta/', 'Мета Hearthstone: колоды и винрейты']]) {
+    for (const [path, heading] of [['/articles/', 'Подборка статей'], ['/', 'Трекер HearthPulse']]) {
       const { page, state } = await openWithoutChunk(browser, runtime.origin, path, chunk);
       assert.equal(await page.$('[data-app-error]'), null, `${path} must not turn into an error page`);
       assert.equal(await page.$eval('h1', element => element.textContent.trim()), heading);

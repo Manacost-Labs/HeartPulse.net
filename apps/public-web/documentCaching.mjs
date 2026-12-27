@@ -35,10 +35,8 @@ export const PUBLIC_DOCUMENT_RESPONSE_HEADERS = Object.freeze({
 });
 
 export const PUBLIC_DOCUMENT_SOURCES = [
-  '/:section(articles|contests|gallery|leaderboards|standard|wild)/',
-  '/:family(cosmetics|guides-archive)/:path*/',
-  '/reports/meta/:path*/',
-  '/standard/:section(archetypes|cards|decks|fun-decks|matchups|meta|patches|radar|vicious-gold)/:path*/',
+  '/:section(articles|contests|gallery)/',
+  '/guides-archive/:path*/',
 ];
 
 /** `headers()` entries of `next.config.mjs`. */

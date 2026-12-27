@@ -6,7 +6,7 @@ import { after, describe, test } from 'node:test';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
 import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
-import { MISTAKEN_OPEN_ANSWER as VICIOUS_GOLD_OPEN } from './fixtures/viciousGoldSentinels.mjs';
+import { guide, serveTeaser } from './helpers/trackerGuide.mjs';
 
 // Instant access (docs/specs/instant-viewer-access.md): a browser that has
 // verified a viewer for this session shows that viewer, and the paid pages it
@@ -14,7 +14,7 @@ import { MISTAKEN_OPEN_ANSWER as VICIOUS_GOLD_OPEN } from './fixtures/viciousGol
 // The session check answers late here, as it does on a phone.
 const SESSION_DELAY_MS = 3000;
 const SUBSCRIBER = { id: 'instant-reader', email: 'instant@example.test', name: 'Подписчица', role: 'user' };
-const SUBSCRIBED = { hasAccess: true, entitlements: { battlegrounds: true, standard: true, arena: true }, source: 'boosty',
+const SUBSCRIBED = { hasAccess: true, entitlements: { battlegrounds: true, guidesArchive: true, standard: true, arena: true }, source: 'boosty',
   checkedAt: null, stale: false, message: '', boosty: {}, patreon: {}, telegram: {} };
 const LAPSED = { ...SUBSCRIBED, hasAccess: false, entitlements: {}, message: 'Подписка не найдена' };
 const OTHER_READER = { id: 'instant-other', email: 'other@example.test', name: 'Другая Читательница', role: 'user' };
@@ -23,18 +23,11 @@ const FILMSTRIP_DIR = process.env.HP_FILMSTRIP_DIR || '';
 // How long a wait for a page to reach a state may take on a loaded CI runner.
 // It bounds waiting only; what each state must look like is asserted separately.
 const READY_MS = 45_000;
-const PAID_PAGES = [
-  ['/standard/matchups/', '.standard-matchups'],
-  ['/standard/vicious-gold/', '.vsgold'],
-];
-// The page the session scenarios open. Arena and Battlegrounds, whose pages were closed whole, moved to
-// hs-manacost.ru; VS Gold is open to everyone and reads its paid report (`/api/vicious-syndicate-gold`) only for a
-// viewer whose subscription the page accepted, so that read is the signal that the page granted access.
-const SESSION_PAGE = '/standard/vicious-gold/';
-const PAID_READ = '/api/vicious-syndicate-gold';
-/** Whether the page shows the paid report (or its error state) instead of its open frame with locks. */
+const SESSION_PAGE = '/guides-archive/arena-100-percent/';
+const PAID_PAGES = [[SESSION_PAGE, '.guide-archive-detail']];
+const PAID_READ = '/api/guides-archive/arena-100-percent';
 async function paidShown(page) {
-  return page.evaluate(() => Boolean(document.querySelector('div.vsgold:not([data-locked]), .vsgold__state')));
+  return page.evaluate(() => Boolean(document.querySelector('.guide-archive-reader:not(.guide-archive-excerpt)')));
 }
 async function waitForPaidRead(page) {
   await page.waitForFunction(read => performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname === read),
@@ -126,12 +119,9 @@ function startGateway(nextOrigin) {
       return json({ query: 'гайд', minimumQueryLength: 2, cards: [], articles: [{ id: 'vip-guide', title: 'Гайд по мете',
         excerpt: '', tag: 'Гайд', mode: 'standard', date: '20.10.2026', url: 'https://example.test/guide', image: '', vip: true }] });
     }
-    // VS Gold: the open frame for everyone (a viewer the page does not grant sees it with its locks); the paid report
-    // is refused to a viewer without the plan, as the real route does, and is unavailable to the subscriber, like the
-    // other paid data below (the page then shows its error state instead of the frame).
-    if (request.url.startsWith('/api/vicious-syndicate-gold/public')) return json(VICIOUS_GOLD_OPEN);
-    if (request.url.startsWith('/api/vicious-syndicate-gold') && (!reader || cookies.plan === 'lapsed')) {
-      return json({ error: account ? 'subscription required' : 'guest' }, account ? 403 : 401);
+    if (request.url.startsWith(PAID_READ)) {
+      if (!reader || cookies.plan === 'lapsed') return json({ error: 'denied' }, account ? 403 : 401);
+      return json(guide);
     }
     // Other paid data is out of scope: a subscriber gets an error state, never a gate.
     if (request.url.startsWith('/api/')) return json({ error: reader ? 'unavailable' : 'guest' }, reader ? 503 : 401);
@@ -165,9 +155,7 @@ function recordFrames() {
           .some(node => node.childElementCount === 0 && /Проверяем доступ/.test(node.textContent) && visible(node))),
         viewer: text.includes('Подписчица'),
         hint: localStorage.getItem('hs_arena_viewer_hint'),
-        // What only a granted viewer gets: the paid tables, or VS Gold's paid report (a `div.vsgold` without locks) or
-        // its error state. The loading skeleton of the server HTML (`section.vsgold`) is every visitor's.
-        paid: Boolean(document.querySelector('.standard-matchups__table, div.vsgold:not([data-locked]), .vsgold__state')),
+        paid: Boolean(document.querySelector('.guide-archive-reader:not(.guide-archive-excerpt)')),
       });
     }
   };
@@ -182,7 +170,7 @@ function recordFrames() {
 let shared = null;
 function sharedRuntime() {
   shared ??= (async () => {
-    const express = http.createServer((request, response) => response.writeHead(401).end());
+    const express = http.createServer(serveTeaser);
     const next = await startNextServer({ legacyOrigin: await listenLocal(express) });
     const gateway = await startGateway(next.origin);
     const browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome',
@@ -313,8 +301,8 @@ test('a revoked subscription is remembered as a refusal', async () => {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('hs_arena_viewer_hint') ?? 'null')?.access?.hasAccess === false,
       { timeout: READY_MS });
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
-    // The next page remembers the lapsed plan, and this one leaves the paid report unread.
-    assert.equal(await page.evaluate(() => document.querySelector('.vsgold')?.hasAttribute('data-locked')), true, 'the open report with its locks');
+    // The next page remembers the lapsed plan, and this one leaves the paid guide unread.
+    assert.equal(await page.evaluate(() => Boolean(document.querySelector('.guide-archive-lock'))), true, 'the open report with its locks');
     const hint = await page.evaluate(() => JSON.parse(localStorage.getItem('hs_arena_viewer_hint')));
     assert.equal(hint.access.hasAccess, false);
     assert.deepEqual(hint.access.entitlements, {});
@@ -499,29 +487,6 @@ async function signIn(page, origin, signin = '') {
   }
 }
 
-/** Makes the menu list the mode holding a link, as a reader does: open the mode switch and choose the mode's banner. */
-async function openModeFor(page, linkSelector) {
-  const mode = await page.evaluate(selector => {
-    const link = document.querySelector(selector);
-    return link && link.getClientRects().length === 0 ? link.closest('.hp-nav-list')?.dataset.for ?? null : null;
-  }, linkSelector);
-  if (!mode) return;
-  const root = linkSelector.startsWith('#arena-mobile-menu') ? '#arena-mobile-menu' : '.arena-sidebar';
-  await page.click(`${root} details.hp-mode > summary`);
-  // The banners rise in one after another; press once the chosen one has settled.
-  await page.waitForFunction(selector => {
-    const card = document.querySelector(selector);
-    return card?.checkVisibility() && !card.getAnimations({ subtree: true }).length && getComputedStyle(card).opacity === '1';
-  }, {}, `${root} [data-mode-card][data-mode="${mode}"]`);
-  const destination = await page.$eval(`${root} [data-mode-card][data-mode="${mode}"]`, card => new URL(card.href).pathname);
-  await page.click(`${root} [data-mode-card][data-mode="${mode}"]`);
-  await page.waitForFunction(path => location.pathname === path && !document.querySelector('[data-navigation-progress="pending"]'), { timeout: 15_000 }, destination);
-  if (root === '#arena-mobile-menu' && !(await page.$eval(root, node => node.matches(':popover-open')))) {
-    await page.click('button[aria-controls="arena-mobile-menu"]');
-    await page.waitForFunction(selector => document.querySelector(selector)?.matches(':popover-open'), {}, root);
-  }
-  await page.waitForFunction(selector => document.querySelector(selector)?.getClientRects().length > 0, { timeout: 15_000 }, linkSelector);
-}
 
 test('a sign-in whose subscription answers late shows no lock on the next paid page', async () => {
   await withBrowser(async ({ browser, gateway }) => {
@@ -530,10 +495,7 @@ test('a sign-in whose subscription answers late shows no lock on the next paid p
     await page.setViewport(viewports[0]);
     await page.evaluateOnNewDocument(recordFrames);
     await signIn(page, gateway.origin, 'statusdelay');
-    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/standard/vicious-gold/"]');
-    await page.waitForFunction(() => document.querySelector('.arena-sidebar .hp-nav-list a[href="/standard/vicious-gold/"]')?.getClientRects().length > 0);
-    await page.evaluate(() => { window.__frames.length = 0; });
-    await page.click('.arena-sidebar .hp-nav-list a[href="/standard/vicious-gold/"]');
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     await waitForPaidRead(page);
     const frames = await page.evaluate(() => window.__frames);
     assert.deepEqual(frames.filter(frame => frame.gate || frame.preview).slice(0, 1), [], 'no lock before the subscription answers');

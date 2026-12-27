@@ -7,8 +7,7 @@ import { isFrameworkScript, startCspEnforcingProxy } from './helpers/cspEnforcin
 
 // The pages of #686: home, meta, an archetype, a card, Vicious Syndicate Gold,
 // and fun decks (with a kept deck view); the Battlegrounds tier list moved to hs-manacost.ru.
-const PAGES = ['/', '/standard/meta/', '/standard/archetypes/standard/qa-evenlock/', '/standard/cards/standard/CARD_QA_1/',
-  '/standard/vicious-gold/', '/standard/fun-decks/'];
+const PAGES = ['/', '/standard/deck-builder/', '/gallery/', '/faq/', '/guides-archive/'];
 const VIEWER_TAG = 'QaViewerSessionTag0001';
 
 let runtime;
@@ -80,7 +79,6 @@ test('every key page runs its inline scripts and hydrates under an enforcing CSP
       assert.deepEqual(consoleReports, [], `${path}: no CSP messages in the console`);
       assert.equal(state.marks['data-hp-viewer'], 'remembered', `${path}: the session check marked the remembered viewer`);
       assert.equal(state.marks['data-nav-compact'], '', `${path}: the remembered compact menu was applied`);
-      if (path === '/standard/fun-decks/') assert.equal(state.marks['data-deck-layout-restore'], 'rows', `${path}: the kept deck view was marked`);
       assert.deepEqual(state.config, { cardImageCdn: { enabled: false, origin: 'https://cdn.hearthpulse.net' }, webVitals: { enabled: false } },
         `${path}: the runtime switches reached the page`);
     } finally {
@@ -96,7 +94,6 @@ for (const [id, path, missing] of [
   ['authPrefetch', '/', state => state.marks['data-hp-viewer'] === undefined],
   ['runtimeConfig', '/', state => state.config === undefined],
   ['analytics', '/', () => true],
-  ['deckLayoutRestore', '/standard/fun-decks/', state => state.marks['data-deck-layout-restore'] === undefined],
 ]) {
   test(`the policy blocks the ${id} script once its hash is missing`, { timeout: 90_000 }, async () => {
     dropped = id;

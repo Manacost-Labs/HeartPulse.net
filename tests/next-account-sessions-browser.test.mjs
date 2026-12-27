@@ -8,18 +8,18 @@ import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 // from the account page. A2's next session check answers as a guest, its
 // remembered viewer is forgotten, and no frame on the way shows A2 the paid
 // card statistics (docs/specs/account-sessions.md).
-const CARD = '/standard/cards/standard/blizzard%3A12345/';
+const PROFILE = '/?login';
 // The statistics rows are in their `full` mode only when the server sent the paid
 // statistics for this viewer; a guest's open rows and pending rows never are.
-const PAID_STATS = '.constructed-card-detail__statistics dl.constructed-cards__stats[data-stats-mode="full"]';
-const paidShown = selector => [...document.querySelectorAll(selector)].some(node => node.getAttribute('data-stats-mode') === 'full');
-const LOCKS = '.paid-lock, .paid-filter-lock, .constructed-cards__stats-lock, .constructed-cards__locked-value, .arena-inline-paywall, .arena-paywall';
+const PAID_STATS = '.account-sessions__row';
+const paidShown = selector => Boolean(document.querySelector(selector));
+const LOCKS = 'input[type=email]';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const viewerTag = token => createHash('sha256').update(`hearthpulse-viewer-session:${token}`).digest('base64url').slice(0, 22);
 
 function recordFrames(paidSelector, lockSelector) {
   window.__frames = [];
-  const paidShown = selector => [...document.querySelectorAll(selector)].some(node => node.getAttribute('data-stats-mode') === 'full');
+  const paidShown = selector => Boolean(document.querySelector(selector));
   const sample = () => {
     if (!document.body) return;
     window.__frames.push({
@@ -34,7 +34,7 @@ function recordFrames(paidSelector, lockSelector) {
   new MutationObserver(sample).observe(document, { childList: true, subtree: true, attributes: true });
 }
 
-test('ending another browser\'s session makes it a guest at its next check, without paid statistics on the way', { timeout: 240_000 }, async () => {
+test('ending another browser\'s session makes it a guest at its next check, without private session rows on the way', { timeout: 240_000 }, async () => {
   const runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true });
   runtime.grant();
   const now = new Date().toISOString();
@@ -54,11 +54,11 @@ test('ending another browser\'s session makes it a guest at its next check, with
     browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome',
       headless: true, args: ['--no-sandbox'] });
 
-    // A2 has seen the paid statistics, so it remembers the subscriber for its session.
+    // A2 has seen the account sessions, so it remembers the subscriber for its session.
     const second = await browser.createBrowserContext();
     await signIn(second, a2);
     const earlier = await second.newPage();
-    await earlier.goto(`${runtime.origin}${CARD}`, { waitUntil: 'domcontentloaded' });
+    await earlier.goto(`${runtime.origin}${PROFILE}`, { waitUntil: 'domcontentloaded' });
     await earlier.waitForFunction(paidShown, { timeout: 30_000 }, PAID_STATS);
     await earlier.waitForFunction(() => localStorage.getItem('hs_arena_viewer_hint'), { timeout: 30_000 });
     await earlier.close();
@@ -88,16 +88,16 @@ test('ending another browser\'s session makes it a guest at its next check, with
     await account.waitForFunction(() => document.querySelectorAll('.account-sessions__row').length === 2, { timeout: 15_000 });
     assert.match(await account.$eval('.account-message', node => node.textContent), /Сеанс завершён/);
 
-    // A2's next page: the session check answers as a guest; paid statistics never appear.
+    // A2's next page: the session check answers as a guest; private session rows never appear.
     const page = await second.newPage();
     await page.evaluateOnNewDocument(recordFrames, PAID_STATS, LOCKS);
-    await page.goto(`${runtime.origin}${CARD}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${runtime.origin}${PROFILE}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !localStorage.getItem('hs_arena_viewer_hint') && !/hp_viewer=/.test(document.cookie), { timeout: 30_000 });
     await page.waitForSelector(LOCKS, { timeout: 30_000 });
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 500)));
     const frames = await page.evaluate(() => window.__frames);
     assert.ok(frames.length > 5, 'frames were sampled');
-    assert.deepEqual(frames.filter(frame => frame.paid).slice(0, 1), [], 'no frame shows A2 the paid statistics');
+    assert.deepEqual(frames.filter(frame => frame.paid).slice(0, 1), [], 'no frame shows A2 the account sessions');
     assert.equal(await page.evaluate(() => fetch('/api/auth/me').then(response => response.json()).then(body => body.user)), null);
     assert.equal(await page.evaluate(() => fetch('/api/subscription/status').then(response => response.status)), 401);
     await page.close();
@@ -105,7 +105,7 @@ test('ending another browser\'s session makes it a guest at its next check, with
     // The remembered viewer is gone for good: the following page shows nobody before its check.
     const later = await second.newPage();
     await later.evaluateOnNewDocument(recordFrames, PAID_STATS, LOCKS);
-    await later.goto(`${runtime.origin}${CARD}`, { waitUntil: 'domcontentloaded' });
+    await later.goto(`${runtime.origin}${PROFILE}`, { waitUntil: 'domcontentloaded' });
     await later.waitForSelector(LOCKS, { timeout: 30_000 });
     const laterFrames = await later.evaluate(() => window.__frames);
     assert.deepEqual(laterFrames.filter(frame => frame.marked || frame.paid).slice(0, 1), [], 'no remembered viewer, no paid frame');

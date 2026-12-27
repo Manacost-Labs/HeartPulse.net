@@ -94,7 +94,6 @@ assert.deepEqual(
 
 for (const [errorPage, scope] of [
   ['app/error.tsx', 'route'],
-  ['app/standard/cards/error.tsx', 'route:standard-cards'],
   ['app/articles/error.tsx', 'route:articles'],
   ['app/contests/error.tsx', 'route:contests'],
 ] as const) {

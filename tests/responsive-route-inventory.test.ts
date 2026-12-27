@@ -194,7 +194,7 @@ for (const fixture of responsiveInventory.fixtures) {
   }
 }
 
-const p0Routes = publicInventory.routes.filter(route => route.criticality === 'P0');
+const p0Routes = publicInventory.routes.filter(route => route.criticality === 'P0' && route.kind !== 'external-redirect');
 for (const route of p0Routes) {
   const primary = responsiveInventory.fixtures.find(fixture => fixture.id === route.mobileFixture);
   assert.ok(primary, `${route.id} must resolve its primary mobile fixture ${route.mobileFixture}`);
@@ -226,10 +226,6 @@ for (const owner of p0Owners) {
 for (const fixtureId of [
   'home',
   'articles',
-  'standard-cards',
-  'standard-card-detail',
-  'standard-meta-anonymous',
-  'standard-meta-subscriber',
   'admin-denied',
   'admin-parser-admin',
 ]) {
@@ -240,18 +236,8 @@ for (const fixtureId of [
   );
 }
 
-const constructedArchetypesAnonymous = responsiveInventory.fixtures.find(
-  fixture => fixture.id === 'constructed-archetypes-anonymous',
-);
-assert.equal(
-  constructedArchetypesAnonymous?.state,
-  'content',
-  'the anonymous archetype catalog is a public teaser surface, not a locked page',
-);
-assert.equal(
-  constructedArchetypesAnonymous?.ready.selector,
-  '.archetypes-ledger',
-  'the anonymous archetype catalog must wait for rendered teaser data',
-);
+for (const fixture of responsiveInventory.fixtures) {
+  assert.notEqual(routesById.get(fixture.routeId)?.kind, 'external-redirect', fixture.id);
+}
 
 console.log(`responsive route inventory assertions passed (${responsiveInventory.fixtures.length} fixtures × ${responsiveInventory.profiles.length} profiles)`);

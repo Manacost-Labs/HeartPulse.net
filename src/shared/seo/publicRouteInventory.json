@@ -124,27 +124,28 @@
     {
       "id": "cosmetics",
       "pattern": "/cosmetics",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "cosmetics-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "cosmetics-heroes",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/cosmetics/"
     },
     {
       "id": "cosmetics-kind",
       "pattern": "/cosmetics/:kind",
-      "kind": "listing",
+      "kind": "external-redirect",
       "owner": "cosmetics-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "snapshot",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "cosmetics-heroes",
       "entitlement": null,
@@ -156,18 +157,19 @@
             "pets"
           ]
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/cosmetics/:kind/"
     },
     {
       "id": "cosmetics-detail",
       "pattern": "/cosmetics/:kind/:cardId",
-      "kind": "detail",
+      "kind": "external-redirect",
       "owner": "cosmetics-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "cosmetics-detail",
       "entitlement": null,
@@ -182,7 +184,8 @@
         "cardId": {
           "pattern": "^[A-Za-z0-9_-]{1,100}$"
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/cosmetics/:kind/:cardId/"
     },
     {
       "id": "guides-archive",
@@ -220,16 +223,17 @@
     {
       "id": "leaderboards",
       "pattern": "/leaderboards",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "community",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P2",
       "mobileFixture": "leaderboards",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/leaderboards/"
     },
     {
       "id": "contests",
@@ -248,27 +252,28 @@
     {
       "id": "streamers",
       "pattern": "/streamers",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "community",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P2",
       "mobileFixture": "streamers",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/streamers/"
     },
     {
       "id": "streamer-detail",
       "pattern": "/streamers/:streamerSlug",
-      "kind": "detail",
+      "kind": "external-redirect",
       "owner": "community",
       "indexPolicy": "noindex-follow",
-      "canonicalPolicy": "self",
+      "canonicalPolicy": "none",
       "sitemap": false,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P2",
       "mobileFixture": "streamers",
       "entitlement": null,
@@ -276,7 +281,8 @@
         "streamerSlug": {
           "pattern": "^[a-z0-9_]{1,40}$"
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/streamers/:streamerSlug/"
     },
     {
       "id": "public-profile",
@@ -342,111 +348,118 @@
     {
       "id": "standard-matchups",
       "pattern": "/standard/matchups",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender-teaser",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P0",
       "mobileFixture": "standard-matchups-anonymous",
-      "entitlement": "standard"
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/matchups/"
     },
     {
       "id": "standard-meta",
       "pattern": "/standard/meta",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender-teaser",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P0",
       "mobileFixture": "standard-meta-anonymous",
-      "entitlement": "standard"
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/meta/"
     },
     {
       "id": "standard-meta-wild",
       "pattern": "/standard/meta/wild",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender-teaser",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "standard-meta-anonymous",
-      "entitlement": "standard"
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/meta/wild/"
     },
     {
       "id": "fun-decks",
       "pattern": "/standard/fun-decks",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender-teaser",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "fun-decks",
-      "entitlement": "standard"
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/fun-decks/"
     },
     {
       "id": "constructed-archetypes",
       "pattern": "/standard/archetypes",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender-teaser",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P0",
       "mobileFixture": "constructed-archetypes-anonymous",
-      "entitlement": "standard"
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/archetypes/"
     },
     {
       "id": "constructed-archetypes-wild",
       "pattern": "/standard/archetypes/wild",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender-teaser",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "constructed-archetypes-anonymous",
-      "entitlement": "standard"
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/archetypes/wild/"
     },
     {
       "id": "standard-decks-hub",
       "pattern": "/standard/decks",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "constructed-archetypes-anonymous",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/hearthstone-top-decks/"
     },
     {
       "id": "standard-decks-class",
       "pattern": "/standard/decks/:classKey",
-      "kind": "listing",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "constructed-archetypes-anonymous",
       "entitlement": null,
@@ -466,46 +479,22 @@
             "warrior"
           ]
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/hearthstone-top-decks/"
     },
     {
       "id": "constructed-archetype-detail",
       "pattern": "/standard/archetypes/:format/:archetypeSlug",
-      "kind": "detail",
-      "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
-      "criticality": "P1",
-      "mobileFixture": "standard-meta-anonymous",
-      "entitlement": "standard",
-      "pathParameters": {
-        "format": {
-          "allowedValues": [
-            "standard",
-            "wild"
-          ]
-        },
-        "archetypeSlug": {
-          "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
-        }
-      }
-    },
-    {
-      "id": "standard-meta-legacy-detail",
-      "pattern": "/standard/meta/:format/:archetypeSlug",
-      "kind": "redirect",
+      "kind": "external-redirect",
       "owner": "traditional-data",
       "indexPolicy": "noindex-follow",
       "canonicalPolicy": "none",
       "sitemap": false,
-      "htmlStrategy": "redirect",
+      "htmlStrategy": "external-redirect",
       "expectedStatus": 301,
-      "criticality": "P2",
+      "criticality": "P1",
       "mobileFixture": "standard-meta-anonymous",
-      "entitlement": "standard",
+      "entitlement": null,
       "pathParameters": {
         "format": {
           "allowedValues": [
@@ -516,21 +505,49 @@
         "archetypeSlug": {
           "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/archetypes/"
+    },
+    {
+      "id": "standard-meta-legacy-detail",
+      "pattern": "/standard/meta/:format/:archetypeSlug",
+      "kind": "external-redirect",
+      "owner": "traditional-data",
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
+      "criticality": "P2",
+      "mobileFixture": "standard-meta-anonymous",
+      "entitlement": null,
+      "pathParameters": {
+        "format": {
+          "allowedValues": [
+            "standard",
+            "wild"
+          ]
+        },
+        "archetypeSlug": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
+        }
+      },
+      "redirectTarget": "https://hs-manacost.ru/archetypes/"
     },
     {
       "id": "standard-vicious-gold",
       "pattern": "/standard/vicious-gold",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender-teaser",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P0",
       "mobileFixture": "vicious-gold-anonymous",
-      "entitlement": "standard"
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/vs-radar/"
     },
     {
       "id": "deck-builder",
@@ -549,16 +566,17 @@
     {
       "id": "standard-cards",
       "pattern": "/standard/cards",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P0",
       "mobileFixture": "standard-cards",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/library/"
     },
     {
       "id": "standard-assemble",
@@ -670,16 +688,17 @@
     {
       "id": "mode-hub-standard",
       "pattern": "/standard",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "mode-hub-standard",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/hearthstone-top-decks/"
     },
     {
       "id": "mode-hub-arena",
@@ -714,16 +733,17 @@
     {
       "id": "mode-hub-wild",
       "pattern": "/wild",
-      "kind": "static",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "prerender",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P1",
       "mobileFixture": "mode-hub-wild",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/volnyj/"
     },
     {
       "id": "bg-heroes",
@@ -846,13 +866,13 @@
     {
       "id": "standard-cards-format",
       "pattern": "/standard/cards/:format",
-      "kind": "listing",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "snapshot",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P0",
       "mobileFixture": "standard-cards-format",
       "entitlement": null,
@@ -863,18 +883,19 @@
             "wild"
           ]
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/library/"
     },
     {
       "id": "standard-card-detail",
       "pattern": "/standard/cards/:format/:cardId",
-      "kind": "detail",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P0",
       "mobileFixture": "standard-card-detail",
       "entitlement": null,
@@ -888,7 +909,8 @@
         "cardId": {
           "pattern": "^(?:[A-Za-z0-9_]{2,80}|blizzard(?::|%3[Aa])[1-9][0-9]{0,18})$"
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/library/:cardId/"
     },
     {
       "id": "bg-hero-detail",
@@ -1089,27 +1111,28 @@
     {
       "id": "meta-report-archive",
       "pattern": "/reports/meta",
-      "kind": "listing",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P2",
       "mobileFixture": "meta-report-archive",
-      "entitlement": null
+      "entitlement": null,
+      "redirectTarget": "https://hs-manacost.ru/category/meta-game/"
     },
     {
       "id": "meta-report-detail",
       "pattern": "/reports/meta/:date",
-      "kind": "detail",
+      "kind": "external-redirect",
       "owner": "traditional-data",
-      "indexPolicy": "index",
-      "canonicalPolicy": "self",
-      "sitemap": true,
-      "htmlStrategy": "server-ssr",
-      "expectedStatus": 200,
+      "indexPolicy": "noindex-follow",
+      "canonicalPolicy": "none",
+      "sitemap": false,
+      "htmlStrategy": "external-redirect",
+      "expectedStatus": 301,
       "criticality": "P2",
       "mobileFixture": "meta-report-detail",
       "entitlement": null,
@@ -1117,7 +1140,8 @@
         "date": {
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
         }
-      }
+      },
+      "redirectTarget": "https://hs-manacost.ru/category/meta-game/"
     },
     {
       "id": "removed-decks",

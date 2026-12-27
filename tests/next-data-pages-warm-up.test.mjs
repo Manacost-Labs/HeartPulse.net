@@ -7,25 +7,21 @@ import test from 'node:test';
 import express from 'express';
 import { DATA_PAGES } from '../scripts/lib/post-deploy-data-pages.mjs';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
-import { openAnswer as matchupsOpenAnswer } from './helpers/standardMatchupsOpenFixture.ts';
 
 // The deploy warm-up (`scripts/warm-prerendered-pages.mjs`) against the real built pages and the real
 // revalidate route. The ISR data pages are prerendered without Express, so their build copy has no data;
 // right after a deploy the warm-up must have them regenerated with data, and must never fail the deploy.
 
-const MATCHUPS = '/standard/matchups/';
-const MATCHUPS_DATA = 'ui-matchup-matrix__grid';
-const MATCHUPS_COPY = 'Сводка появится после загрузки';
+const ARTICLES = '/articles/';
+const ARTICLES_DATA = 'article-card-modern';
 
 function startLegacy(state) {
   const app = express();
   app.get('/api/auth/me', (_request, response) => response.json({ user: null }));
-  app.get('/api/standard/matchups/public', (request, response) => (state.down
-    ? response.status(503).set('Retry-After', '60').json({ error: 'no snapshot' })
-    : response.json(matchupsOpenAnswer({ noise: true, format: request.query.format === 'wild' ? 'wild' : 'standard' }))));
-  // The other sources the revalidate route probes before it marks a page stale: they answer while `state.down` is false.
-  app.get(['/api/articles', '/api/winrates/public-teaser', '/api/standard-meta/public'], (_request, response) => (state.down
-    ? response.status(503).json({ error: 'no snapshot' }) : response.json([{ id: 'probe' }])));
+  app.get('/api/articles', (_request, response) => (state.down
+    ? response.status(503).json({ error: 'no snapshot' })
+    : response.json({ articles: [{ id: 'test', title: 'Проверка прогрева', date: '2026-09-28',
+      image: '', excerpt: 'Описание', tag: 'Арена', mode: 'arena', url: 'https://kolodahearthstone.com/test/' }], updatedAt: null })));
   return app;
 }
 
@@ -61,7 +57,7 @@ async function warmStand({ articlesReadyAfterMs = 0, expressRecoversAfterFirstRe
   const address = `http://127.0.0.1:${gateway.address().port}`;
   const warm = async env => {
     const child = spawn(process.execPath, ['scripts/warm-prerendered-pages.mjs'], { env: { PATH: process.env.PATH,
-      PRODUCTION_BASE_URL: address, NEXT_LOCAL_ORIGIN: address, EXPRESS_LOCAL_ORIGIN: address, WARM_ONLY: MATCHUPS, WARM_DELAY_MS: '300', ...env } });
+      PRODUCTION_BASE_URL: address, NEXT_LOCAL_ORIGIN: address, EXPRESS_LOCAL_ORIGIN: address, WARM_ONLY: ARTICLES, WARM_DELAY_MS: '300', ...env } });
     let output = '';
     child.stdout.on('data', chunk => { output += chunk; });
     child.stderr.on('data', chunk => { output += chunk; });
@@ -80,30 +76,28 @@ async function warmStand({ articlesReadyAfterMs = 0, expressRecoversAfterFirstRe
 
 const pageHtml = async (origin, path) => (await (await fetch(`${origin}${path}`)).text()).replaceAll('<!-- -->', '');
 
-test('the post-deploy warm-up revalidates again until /standard/matchups/ carries its data', async () => {
+test('the post-deploy warm-up revalidates again until /articles/ carries its data', async () => {
   const stand = await warmStand({ expressRecoversAfterFirstRevalidation: true });
   try {
-    const response = await fetch(`${stand.next.origin}${MATCHUPS}`);
+    const response = await fetch(`${stand.next.origin}${ARTICLES}`);
     const before = (await response.text()).replaceAll('<!-- -->', '');
     assert.equal(response.status, 200);
     assert.ok(['HIT', 'STALE', 'MISS'].includes(response.headers.get('x-nextjs-cache')), `an ISR page: ${response.headers.get('x-nextjs-cache')}`);
-    assert.equal(before.includes(MATCHUPS_DATA), false, 'the build copy has no data');
-    assert.ok(before.includes(MATCHUPS_COPY), 'the build copy says the data comes later');
+    assert.equal(before.includes(ARTICLES_DATA), false, 'the build copy has no data');
     const { code, output } = await stand.warm({ WARM_TOTAL_MS: '30000' });
     assert.equal(code, 0, output);
     assert.ok(stand.revalidations.length >= 2, `a page left without data is revalidated again: ${output}`);
     // The first call finds every source down: nothing is marked stale. Once Express is back, the route regenerates exactly
-    // the pages whose source answers (the stand serves no Vicious Gold, Wild or guide source, so those keep their copy).
+    // the pages whose source answers (the stand serves no guide source, so those keep their copy).
     assert.deepEqual(stand.revalidations[0], [], 'a page whose source is down is not marked stale');
     assert.deepEqual([...stand.revalidations.at(-1)].sort(),
-      ['/articles', '/standard', '/standard/matchups', '/standard/meta', '/standard/meta/wild'].sort(),
+      ['/articles'].sort(),
       'the real route regenerates exactly the pages whose source answers');
-    assert.match(output, /\[warm\] \/standard\/matchups\/: with data/, output);
+    assert.match(output, /\[warm\] \/articles\/: with data/, output);
     // What a visitor gets right after the warm-up, with no clock shifted and no second request needed.
-    const after = await pageHtml(stand.next.origin, MATCHUPS);
-    assert.ok(after.includes(MATCHUPS_DATA), 'the matrix is in the served HTML');
-    assert.equal(after.includes(MATCHUPS_COPY), false, 'the page no longer says the data comes later');
-    assert.ok(after.includes('Открытый архетип 1'), 'with the real archetypes');
+    const after = await pageHtml(stand.next.origin, ARTICLES);
+    assert.ok(after.includes(ARTICLES_DATA), 'the article is in the served HTML');
+    assert.ok(after.includes('Проверка прогрева'), 'with the article title');
   } finally {
     await stand.close();
   }
@@ -114,19 +108,19 @@ test('the post-deploy warm-up waits for a cold Express and warns for every page 
   try {
     const { code, output } = await late.warm({ WARM_API_WAIT_MS: '20000', WARM_TOTAL_MS: '30000' });
     assert.equal(code, 0, output);
-    assert.match(output, /\[warm\] \/standard\/matchups\/: with data/, 'Express came up after the runner started: it waited');
+    assert.match(output, /\[warm\] \/articles\/: with data/, 'Express came up after the runner started: it waited');
     assert.doesNotMatch(output, /::warning::/);
   } finally {
     await late.close();
   }
   const absent = await warmStand({ articlesReadyAfterMs: 1e9 });
   try {
-    const { code, output } = await absent.warm({ WARM_ONLY: `${MATCHUPS},/standard/meta/`, WARM_API_WAIT_MS: '1200', WARM_TOTAL_MS: '5000' });
+    const { code, output } = await absent.warm({ WARM_ONLY: `${ARTICLES},/guides-archive/`, WARM_API_WAIT_MS: '1200', WARM_TOTAL_MS: '5000' });
     assert.equal(code, 0, 'the deploy is never failed');
     assert.ok(absent.revalidations.every(paths => paths.length === 0), 'nothing is regenerated while Express is down');
-    for (const path of [MATCHUPS, '/standard/meta/']) assert.match(output, new RegExp(`\\[warm\\] ${path}: without data`), `${path} is named`);
+    for (const path of [ARTICLES, '/guides-archive/']) assert.match(output, new RegExp(`\\[warm\\] ${path}: without data`), `${path} is named`);
     // Named in the order of DATA_PAGES.
-    assert.match(output, /::warning::pages without data after the deploy warm-up: \/standard\/meta\/, \/standard\/matchups\//, output);
+    assert.match(output, /::warning::pages without data after the deploy warm-up: \/articles\/, \/guides-archive\//, output);
   } finally {
     await absent.close();
   }
@@ -134,9 +128,8 @@ test('the post-deploy warm-up waits for a cold Express and warns for every page 
 
 // The warm-up table lists exactly the ISR pages the real revalidate route regenerates (that literal is asserted against
 // the real route by the warm-up test above).
-test('DATA_PAGES marked isr are the 8 pages of the revalidate route', () => {
-  const expected = ['/articles', '/guides-archive', '/standard', '/standard/matchups', '/standard/meta', '/standard/meta/wild',
-    '/standard/vicious-gold', '/wild'];
+test('DATA_PAGES marked isr are the pages of the revalidate route', () => {
+  const expected = ['/articles', '/guides-archive'];
   assert.deepEqual(DATA_PAGES.filter(page => page.isr).map(page => page.path.replace(/\/$/, '')).sort(), expected);
   for (const moved of ['/tierlist', '/classes', '/legendaries', '/heroes', '/library', '/arena', '/battlegrounds']) {
     assert.equal(DATA_PAGES.some(page => page.path.startsWith(`${moved}/`)), false, `${moved}/ moved to hs-manacost.ru and is not warmed`);

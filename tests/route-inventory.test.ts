@@ -72,7 +72,7 @@ for (const route of TABS) {
   const policy = byId.get(route.id);
   assert.ok(policy, `${route.id} must be present in the public route inventory`);
   assert.equal(policy.pattern, route.path, `${route.id} path must match the navigation registry`);
-  assert.equal(policy.entitlement, route.entitlement, `${route.id} entitlement must match the navigation registry`);
+  assert.equal(policy.entitlement, policy.kind === 'external-redirect' ? null : route.entitlement, `${route.id} entitlement must match the navigation registry`);
 }
 
 const allowedKinds = new Set(['static', 'listing', 'detail', 'redirect', 'external-redirect', 'legacy', 'fallback']);
@@ -179,14 +179,14 @@ assert.equal(
 const archetypeDetail = byId.get('constructed-archetype-detail');
 assert.deepEqual(
   [archetypeDetail?.indexPolicy, archetypeDetail?.canonicalPolicy, archetypeDetail?.sitemap, archetypeDetail?.htmlStrategy],
-  ['index', 'self', true, 'server-ssr'],
-  'archetype details are server-rendered and open to indexing page by page',
+  ['noindex-follow', 'none', false, 'external-redirect'],
+  'archetype details are redirected before rendering',
 );
 const legacyArchetypeDetail = byId.get('standard-meta-legacy-detail');
 assert.deepEqual(
   [legacyArchetypeDetail?.kind, legacyArchetypeDetail?.expectedStatus, legacyArchetypeDetail?.indexPolicy,
     legacyArchetypeDetail?.canonicalPolicy, legacyArchetypeDetail?.sitemap],
-  ['redirect', 301, 'noindex-follow', 'none', false],
+  ['external-redirect', 301, 'noindex-follow', 'none', false],
   'the old archetype family is a permanent redirect that stays out of the index and of the sitemap',
 );
 const cardIdPattern = byId.get('standard-card-detail')?.pathParameters?.cardId?.pattern;
@@ -325,13 +325,7 @@ for (const route of inventory.routes) {
 
 // Every entity sitemap segment lists paths that the inventory marks `index`; no segment carries a noindex template.
 const segmentSamplePaths: Record<string, string> = {
-  'standard-cards': '/standard/cards/standard/EX1_001/',
-  'wild-cards': '/standard/cards/wild/EX1_001/',
-  cosmetics: '/cosmetics/heroes/57944/',
   'guides-archive': '/guides-archive/some-guide/',
-  archetypes: '/standard/archetypes/standard/aggro-hunter/',
-  decks: '/standard/decks/paladin/',
-  'meta-reports': '/reports/meta/2026-11-23/',
 };
 for (const [segment, path] of Object.entries(segmentSamplePaths)) {
   const policy = inventory.routes.find(route => routeMatchesPath(route, path));

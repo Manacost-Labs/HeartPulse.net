@@ -105,6 +105,7 @@
 }
 
 .app-landing__shots {
+  margin-top: 24px;
   display: grid;
   gap: 16px;
 }
@@ -132,4 +133,11 @@
   font-family: 'HSDisplay', serif;
   font-size: clamp(2rem, 5vw, 2.8rem);
   line-height: 1.1;
+}
+
+/* Keep the tracker name on its own line while HSDisplay loads on small phones. */
+@media (max-width: 460px) {
+  .app-landing__head h1 span {
+    display: block;
+  }
 }

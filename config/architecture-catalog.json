@@ -1262,7 +1262,7 @@
       "cacheNamespaces": [],
       "dataStores": [],
       "externalServices": [],
-      "tests": ["tests/next-cosmetics-listing.test.ts", "tests/next-cosmetics-browser.test.mjs"],
+      "tests": ["tests/next-cosmetics-listing.test.ts", "tests/external-page-redirects.test.mjs"],
       "allowedDependencies": [],
       "forbiddenImports": ["server/**", "other frontend module internals"]
     },
@@ -1901,8 +1901,7 @@
       "dataStores": [],
       "externalServices": [],
       "tests": [
-        "tests/next-archetype-details-browser.test.mjs",
-        "tests/next-archetype-subscriber-geometry-browser.test.mjs"
+        "tests/external-page-redirects.test.mjs"
       ],
       "allowedDependencies": [
         "React",
@@ -2116,7 +2115,7 @@
       "cacheNamespaces": [],
       "dataStores": [],
       "externalServices": [],
-      "tests": ["tests/leaderboards.test.ts", "tests/next-leaderboards-browser.test.mjs"],
+      "tests": ["tests/leaderboards.test.ts", "tests/external-page-redirects.test.mjs"],
       "allowedDependencies": [],
       "forbiddenImports": ["server/**", "other frontend module internals"]
     },
@@ -2134,7 +2133,7 @@
       "cacheNamespaces": [],
       "dataStores": [],
       "externalServices": [],
-      "tests": ["tests/streamers.test.ts", "tests/next-streamers-browser.test.mjs"],
+      "tests": ["tests/streamers.test.ts", "tests/external-page-redirects.test.mjs"],
       "allowedDependencies": [],
       "forbiddenImports": ["server/**", "other frontend module internals"]
     },

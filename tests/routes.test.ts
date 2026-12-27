@@ -80,6 +80,10 @@ assert.deepEqual(NAVIGATION_MODES.map(mode => {
 }), NAVIGATION_MODES.map(mode => [pathOfMenuItem(mode.homeTab), mode.id, mode.homeTab]), 'a banner leads to the main page of its mode');
 
 for (const route of TABS) {
+  if (/^\/(?:standard(?:\/|$)|cosmetics|leaderboards|streamers|wild|reports)/.test(route.path) && route.path !== '/standard/deck-builder') {
+    assert.throws(() => seoPageForNavigationRoute(route.id), /Missing SEO metadata/);
+    continue;
+  }
   const seo = seoPageForNavigationRoute(route.id);
   assert.ok(seo.title.length > 10, `${route.id} must define a useful title`);
   assert.ok(seo.description.length > 40, `${route.id} must define a useful description`);

@@ -12,7 +12,7 @@ test('the site search list closes when focus leaves the search', { timeout: 1800
     browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage();
     await page.setViewport({ width: 1440, height: 900 });
-    await page.goto(`${pilot.origin}/leaderboards/`, { waitUntil: 'networkidle2' });
+    await page.goto(`${pilot.origin}/faq/`, { waitUntil: 'networkidle2' });
     const expanded = () => page.$eval('#global-site-search', input => input.getAttribute('aria-expanded'));
     // Focus opens the list once the header is hydrated.
     for (let attempt = 0; attempt < 40 && await expanded() !== 'true'; attempt += 1) {

@@ -28,7 +28,7 @@ const lcpMetric: ServerWebVitalMetric = {
   navigationType: 'prerender',
   lcpTarget: 'img.constructed-card-detail__visual-button',
 };
-const cardPage = { route: '/standard/cards/[format]/[cardId]/', device: 'mobile' } as const;
+const gamePage = { route: '/me/games/[gameId]/', device: 'mobile' } as const;
 const unknownPage = { route: 'unknown', device: 'unknown' } as const;
 
 assert.deepEqual(normalizeWebVitalMetric(validMetric), validMetric);
@@ -46,7 +46,7 @@ const { lcpTarget: _target, ...lcpWithoutTarget } = lcpMetric;
 assert.deepEqual(normalizeWebVitalMetric(lcpWithoutTarget), lcpWithoutTarget,
   'a report from a page opened before the release has no descriptor');
 
-assert.deepEqual(normalizeWebVitalPage({ ...cardPage, metrics: [] }), cardPage);
+assert.deepEqual(normalizeWebVitalPage({ ...gamePage, metrics: [] }), gamePage);
 assert.deepEqual(normalizeWebVitalPage({ route: 'other', device: 'desktop' }), { route: 'other', device: 'desktop' });
 assert.deepEqual(normalizeWebVitalPage({}), unknownPage, 'reports from older pages stay accepted');
 for (const route of [
@@ -64,8 +64,8 @@ for (const device of ['tablet', 'Mozilla/5.0 (iPhone)', 'unknown', '', 0]) {
   assert.equal(normalizeWebVitalPage({ route: '/', device }), null, `device ${String(device)}`);
 }
 
-assert.deepEqual(normalizeWebVitalsPayload({ ...cardPage, metrics: [validMetric, lcpMetric] }),
-  { page: cardPage, metrics: [validMetric, lcpMetric] });
+assert.deepEqual(normalizeWebVitalsPayload({ ...gamePage, metrics: [validMetric, lcpMetric] }),
+  { page: gamePage, metrics: [validMetric, lcpMetric] });
 assert.deepEqual(normalizeWebVitalsPayload({ metrics: [validMetric] }), { page: unknownPage, metrics: [validMetric] });
 assert.equal(normalizeWebVitalsPayload({ metrics: [validMetric, validMetric] }), null);
 assert.equal(normalizeWebVitalsPayload({ metrics: [] }), null);
@@ -82,13 +82,13 @@ assert.equal(normalizeWebVitalClientRegion(['europe', 'asia']), 'unknown');
 assert.deepEqual(webVitalMetricAttributes(validMetric, {
   edgeRegion: 'ru-moscow',
   clientRegion: 'russia',
-  ...cardPage,
+  ...gamePage,
 }), {
   rating: 'good',
   navigation_type: 'navigate',
   edge_region: 'ru-moscow',
   client_region: 'russia',
-  route: '/standard/cards/[format]/[cardId]/',
+  route: '/me/games/[gameId]/',
   device: 'mobile',
 });
 assert.deepEqual(webVitalMetricAttributes(lcpMetric, {
@@ -132,14 +132,14 @@ try {
       'X-Arena-Edge-Region': 'ru-novosibirsk',
       'X-Arena-Client-Region': 'russia',
     },
-    body: JSON.stringify({ ...cardPage, metrics: [validMetric] }),
+    body: JSON.stringify({ ...gamePage, metrics: [validMetric] }),
   });
   assert.equal(response.status, 204);
   assert.equal(response.headers.get('x-rum-edge-region'), 'ru-novosibirsk');
   assert.equal(response.headers.get('x-rum-client-region'), 'russia');
   assert.deepEqual(captured, [{
     metric: validMetric,
-    context: { edgeRegion: 'ru-novosibirsk', clientRegion: 'russia', ...cardPage },
+    context: { edgeRegion: 'ru-novosibirsk', clientRegion: 'russia', ...gamePage },
   }]);
 
   const missingRegion = await fetch(`http://127.0.0.1:${address.port}/api/telemetry/web-vitals`, {

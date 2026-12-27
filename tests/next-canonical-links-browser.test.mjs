@@ -1,30 +1,17 @@
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import test from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { qaSessionCookie } from '../scripts/qa/mockApi.mjs';
 import { startQaNextRuntime } from '../scripts/qa/nextRuntime.mjs';
-import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
 
 // Each route names a content marker. Data listings require an entry link;
 // compact hub pages use their breadcrumb or heading after removing related links.
 const GUEST_ROUTES = [
-  ['/', '.arena-content a[href^="/standard/"]'],
-  ['/standard/matchups/', '.arena-content h1'],
-  ['/standard/cards/', '.arena-content a[href^="/standard/cards/standard/"]'],
-  ['/standard/cards/standard/CARD_QA_1/', '.constructed-card-detail__breadcrumb a'],
-  ['/standard/archetypes/', '.arena-content a[href^="/standard/archetypes/standard/"]'],
-  ['/standard/meta/', '.arena-content a[href^="/standard/archetypes/standard/"]'],
-  ['/cosmetics/', '.arena-content a[href^="/cosmetics/coins"]'],
+  ['/', '.app-landing__head h1'],
   ['/articles/', '.arena-content a[href]'],
   ['/no-such-page/', '.arena-content a[href^="/articles"]'],
 ];
-// The guides archive lists its entries only for subscribers.
-const SUBSCRIBER_ROUTES = [
-  ['/guides-archive/', '.arena-content a.guide-archive-card'],
-  ['/standard/meta/', '.arena-content a[href^="/standard/archetypes/standard/"]'],
-];
+const SUBSCRIBER_ROUTES = [['/guides-archive/', '.arena-content a.guide-archive-card']];
 
 /**
  * A page URL without its trailing slash answers with an uncached 301 and never
@@ -63,43 +50,8 @@ async function collectSlashless(page, origin, routes, cookie = '') {
 }
 
 // Records the requests the browser makes ahead of a visit.
-async function startNavigationRecorder(runtimeOrigin) {
-  const prefetched = [];
-  const documents = [];
-  const apiRequests = [];
-  const upstream = new URL(runtimeOrigin);
-  const server = http.createServer((request, response) => {
-    const pathname = new URL(request.url, runtimeOrigin).pathname;
-    if (request.headers.rsc === '1') prefetched.push(pathname);
-    if (request.headers['sec-fetch-dest'] === 'document') documents.push(pathname);
-    if (pathname.startsWith('/api/')) apiRequests.push(pathname);
-    const forwarded = http.request(upstream, { method: request.method, path: request.url, headers: request.headers },
-      answer => { response.writeHead(answer.statusCode, answer.headers); answer.pipe(response); });
-    forwarded.on('error', () => response.writeHead(502).end());
-    request.pipe(forwarded);
-  });
-  return { server, origin: await listenLocal(server), prefetched, documents, apiRequests };
-}
-
-// An activated prerender replaces the page's frame, which a pending
-// `waitForFunction` does not follow; separate evaluations do.
-async function arrival(page, pathname) {
-  const deadline = Date.now() + 15_000;
-  for (;;) {
-    const state = await page.evaluate(() => {
-      const entry = performance.getEntriesByType('navigation')[0];
-      return { pathname: location.pathname, loaded: document.readyState === 'complete',
-        redirects: entry.redirectCount, prerendered: entry.activationStart > 0 };
-    }).catch(() => null);
-    if (state?.pathname === pathname && state.loaded) return { redirects: state.redirects, prerendered: state.prerendered };
-    assert.ok(Date.now() < deadline, `${pathname} did not open; last state: ${JSON.stringify(state)}`);
-    await delay(50);
-  }
-}
-
-test('pages link to canonical trailing-slash URLs, so a card link is fetched when pressed', async () => {
+test('pages link to canonical trailing-slash URLs for guests and subscribers', async () => {
   const runtime = await startQaNextRuntime();
-  let recorder;
   let browser;
   try {
     browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
@@ -122,36 +74,8 @@ test('pages link to canonical trailing-slash URLs, so a card link is fetched whe
       'page links must not point at URLs that only redirect to their trailing-slash form');
     assert.deepEqual(pageErrors, []);
 
-    // Intent prefetch and the visit must use the same canonical card URL.
-    recorder = await startNavigationRecorder(runtime.origin);
-    await page.goto(`${recorder.origin}/standard/cards/`, { waitUntil: 'networkidle0' });
-    const card = '.arena-content a[href^="/standard/cards/standard/"]';
-    const href = await page.$eval(card, anchor => anchor.getAttribute('href'));
-    assert.match(href, /^\/standard\/cards\/standard\/[^/?#]+\/$/);
-    const timeOrigin = await page.evaluate(() => performance.timeOrigin);
-    recorder.prefetched.length = 0;
-    recorder.documents.length = 0;
-    recorder.apiRequests.length = 0;
-    await page.hover(card);
-    const deadline = Date.now() + 15_000;
-    while (!recorder.prefetched.includes(href)) {
-      assert.ok(Date.now() < deadline, `${href} was not prefetched; RSC requests: ${recorder.prefetched}`);
-      await delay(50);
-    }
-    assert.deepEqual(recorder.documents, [], 'intent prefetch does not execute another document');
-    // The card's existing 120 ms hover warms its full render independently of RSC intent.
-    const warmedImage = `/api/card-image/${href.split('/').at(-2)}/full.webp`;
-    assert.deepEqual(recorder.apiRequests.filter(path => path !== warmedImage), [],
-      'intent prefetch does not mount the destination or request its client data');
-    assert.ok(recorder.apiRequests.filter(path => path === warmedImage).length <= 1,
-      'hover warms only this card render, once');
-    await page.click(card);
-    assert.deepEqual(await arrival(page, href), { redirects: 0, prerendered: false });
-    assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin, 'the card visit reuses the document');
-    assert.deepEqual(recorder.documents, [], 'the visit replaces route content without loading a document');
   } finally {
     await browser?.close();
-    if (recorder) await closeLocal(recorder.server);
     await runtime.close();
   }
 });

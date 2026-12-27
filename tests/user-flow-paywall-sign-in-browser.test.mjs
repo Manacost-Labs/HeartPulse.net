@@ -3,14 +3,13 @@ import test from 'node:test';
 import { scryptSync } from 'node:crypto';
 import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 import {
-  clickByRole, findByRole, launchUserBrowser, role, typeByRole, waitForFocus,
+  clickByRole, findByRole, launchUserBrowser, typeByRole, waitForFocus,
 } from './helpers/browserUserView.mjs';
 
 const EMAIL = 'diamond@example.test';
 const PASSWORD = 'qa-password-123';
-const PAYWALL = 'Ранги, периоды и порог игр — в подписке';
 
-test('a guest meets the Standard paywall, signs in with a password and a mailed code, and the matchups open', { timeout: 180_000 }, async () => {
+test('a guest signs in from the tracker with a password and a mailed code', { timeout: 180_000 }, async () => {
   const runtime = await startPublicCardPilot({ pagesEnabled: true });
   let browser;
   try {
@@ -26,19 +25,8 @@ test('a guest meets the Standard paywall, signs in with a password and a mailed 
     await page.setViewport({ width: 1280, height: 900 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${runtime.origin}/standard/matchups/`, { waitUntil: 'domcontentloaded' });
-    // Гость видит открытую матрицу общего среза; платные фильтры предлагают подписку на месте.
-    await findByRole(page, 'heading', 'Матчапы');
-    // The press needs hydration: press again until the offer is up.
-    let offer = null;
-    for (let attempt = 0; attempt < 20 && !offer; attempt += 1) {
-      await clickByRole(page, 'button', 'Рейтинг (фильтр): по подписке. Узнать, как открыть');
-      offer = await findByRole(page, 'heading', PAYWALL, 1_500).catch(() => null);
-    }
-    assert.ok(offer, 'the lock opens the subscription offer');
-    assert.match(await page.evaluate(() => document.body.innerText), /тариф «алмаз»/i);
-
-    await page.goto(`${runtime.origin}/?login`, { waitUntil: 'domcontentloaded' });
+    await page.goto(runtime.origin, { waitUntil: 'domcontentloaded' });
+    await clickByRole(page, 'link', 'Мой профиль');
     await findByRole(page, 'heading', 'Вход в HearthPulse');
     await waitForFocus(page, 'textbox', 'Почта');
     await typeByRole(page, 'textbox', 'Почта', EMAIL);
@@ -51,11 +39,8 @@ test('a guest meets the Standard paywall, signs in with a password and a mailed 
     await clickByRole(page, 'button', 'Войти');
     await findByRole(page, 'heading', 'Алмазный');
 
-    await page.goto(`${runtime.origin}/standard/matchups/`, { waitUntil: 'domcontentloaded' });
-    // Кнопки формата есть только у открытых матчапов, не у проверки доступа и не у пейволла.
-    await findByRole(page, 'button', 'Показать матчапы: Стандарт');
-    assert.equal(await page.$(role('heading', PAYWALL)), null, 'a subscriber sees no paywall');
-    assert.equal(await page.$(role('link', 'Войти в профиль')), null);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await findByRole(page, 'heading', 'Алмазный');
     assert.deepEqual(errors, []);
   } finally {
     if (browser) await browser.close();

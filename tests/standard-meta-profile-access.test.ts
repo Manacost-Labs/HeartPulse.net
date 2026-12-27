@@ -15,10 +15,10 @@ assert.match(
   /canAccessAdminWorkspace\(user\)/,
   'public pages must use the validated identity permission policy for administrative tools',
 );
-assert.match(
+assert.doesNotMatch(
   publicNavigationSource,
   /standard: STANDARD_TABS/,
-  'Standard navigation must stay visible so guests can reach the Diamond paywall',
+  'Retired public statistics must not appear in the tracker navigation',
 );
 assert.match(paywallSource, /Тариф «Алмаз»/, 'traditional pages must name the required Diamond plan');
 

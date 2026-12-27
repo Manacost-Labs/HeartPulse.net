@@ -1,3 +1,4 @@
+import { externalRedirectTarget } from '../apps/public-web/externalRedirects.mjs';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -45,16 +46,24 @@ test('initial Next.js JavaScript and CSS of public routes stay within their budg
   const measured = {};
   try {
     for (const path of Object.keys(budgets.baselines)) {
-      const response = await fetch(`${runtime.nextOrigin}${path}`);
+      const response = await fetch(`${runtime.nextOrigin}${path}`, { redirect: 'manual' });
+      const moved = externalRedirectTarget(path, new URLSearchParams());
+      if (moved) {
+        assert.equal(response.status, 301, path);
+        assert.equal(response.headers.get('location'), moved);
+        assert.doesNotMatch(await response.text(), /<(?:script|style|link)\b/i);
+        measured[path] = { jsGzipBytes: 0, cssGzipBytes: 0 };
+        continue;
+      }
       assert.equal(response.status, 200, `${path} must render`);
       const assets = initialAssets(await response.text());
       measured[path] = { jsGzipBytes: gzipBytes(assets.js), cssGzipBytes: gzipBytes(assets.css) };
       assert.deepEqual(adminShellAssets(assets), [], `${path} must not load the administrator workspace shell`);
-      if (path === '/standard/archetypes/') {
+      if (path === '/') {
         assert.deepEqual(assets.js.filter(file => readFileSync(join(nextRoot, file), 'utf8').includes(CARD_GALLERY_MARKER)), [],
-          'the archetype page must not load the card gallery observer');
+          'the tracker page must not load the card gallery observer');
         assert.deepEqual(assets.js.filter(file => readFileSync(join(nextRoot, file), 'utf8').includes(ARCHETYPE_ANALYSIS_MARKER)), [],
-          'the catalog must defer the optional archetype analysis code');
+          'the tracker must omit the optional archetype analysis code');
       }
     }
 
@@ -68,12 +77,6 @@ test('initial Next.js JavaScript and CSS of public routes stay within their budg
     assert.ok(built.some(file => file.endsWith('.js')
       && new RegExp(RELEASE_ID_PATTERN.source).test(readFileSync(join(nextRoot, 'static', file), 'utf8'))),
     'no built JavaScript contains the release id literal: update RELEASE_ID_PATTERN or measurements depend on the SHA');
-    assert.ok(built.some(file => file.endsWith('.js')
-      && readFileSync(join(nextRoot, 'static', file), 'utf8').includes(CARD_GALLERY_MARKER)),
-    'no built JavaScript contains the gallery observer marker: update the marker');
-    assert.ok(built.some(file => file.endsWith('.js')
-      && readFileSync(join(nextRoot, 'static', file), 'utf8').includes(ARCHETYPE_ANALYSIS_MARKER)),
-    'the optional analysis code must remain available in the build');
     for (const kind of ['js', 'css']) {
       assert.ok(built.some(file => file.endsWith(`.${kind}`)
         && readFileSync(join(nextRoot, 'static', file), 'utf8').includes(ADMIN_SHELL_MARKERS[kind])),

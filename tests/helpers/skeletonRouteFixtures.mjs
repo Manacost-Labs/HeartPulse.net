@@ -25,45 +25,8 @@
  * until the harness releases them. `variant` is 'long' or 'short'.
  */
 
-const NOW = '2026-10-20T09:00:00.000Z';
 const media = (width, height, tag = 'x') => `/fixture-media/${width}x${height}.svg?${tag}`;
 const pick = (variant, long, short) => (variant === 'short' ? short : long);
-
-const FUN_CLASSES = ['MAGE', 'DRUID', 'PALADIN', 'WARLOCK', 'DEATHKNIGHT', 'ROGUE', 'HUNTER', 'PRIEST'];
-function funDecks(variant) {
-  const decks = FUN_CLASSES.map((className, index) => ({
-    title: pick(variant, `Колода с очень длинным названием про необычную идею номер ${index + 1}, которая переносится`, `Идея ${index + 1}`),
-    // A real deck code's length (the tile prints the code, and its skeleton reserves the lines of a typical one).
-    deckCode: `AAECAfixtureFunDeck${index + 1}`.padEnd(103, 'A'),
-    format: 'wild',
-    className,
-    streamer: pick(variant, 'Стример с длинным псевдонимом', null),
-    funScore: 0.71 - index * 0.01, maxMetaSimilarity: 0.31, nearestArchetype: 'Mech Mage', nearestArchetypeLabel: 'Мех-маг',
-    winRate: 52.4, winRateCiLow: 46.1, winRateCiHigh: 58.6, variants: 0, sourceTitle: null, games: 1240 + index,
-    reasons: ['highlander_shape', 'concept_title'], why: ['Хайлендер', 'Концепт'], tags: ['highlander', 'concept'],
-    url: 'https://www.hsguru.com/decks/fixture',
-    firstSeenAt: `2026-10-${String(19 - index).padStart(2, '0')}T10:00:00.000Z`, lastSeenAt: NOW,
-  }));
-  return { fetchedAt: NOW, stats: { total: decks.length, standard: 0, wild: decks.length },
-    methodology: { detectorVersion: 'fixture', minFunScore: 0.55, maxMetaSimilarity: 0.42 }, decks };
-}
-
-const heroName = variant => pick(variant,
-  { ru: 'Архимаг Антонидас из далёкого будущего Даларана', en: 'Archmage Antonidas of the Distant Dalaran Future' },
-  { ru: 'Джайна', en: 'Jaina' });
-function heroSummary(index, variant) {
-  return { cardId: `HERO_QA_${String(index + 1).padStart(3, '0')}`, dbf: 1000 + index, name: heroName(variant),
-    class: { slug: 'mage', nameRu: 'Маг' }, rarity: { slug: 'legendary', nameRu: 'Легендарный' },
-    categorySlugs: ['money'], images: { static: media(500, 650, `hero${index}`), animated: null } };
-}
-function heroDetail(variant) {
-  return { ...heroSummary(0, variant), health: 30, character: 'Jaina', actor: pick(variant, 'Актриса озвучки с длинным именем', null),
-    artist: pick(variant, 'Художник Blizzard Entertainment', null),
-    categories: pick(variant, [{ slug: 'money', nameRu: 'За деньги и в наборах' }, { slug: 'events_promos', nameRu: 'Ивенты и акции' },
-      { slug: 'battle_pass', nameRu: 'Боевой пропуск' }], [{ slug: 'money', nameRu: 'За деньги' }]),
-    images: { static: media(500, 650, 'hero0'), animated: null, fullArt: media(1024, 1024, 'full') },
-    gallery: [], sounds: [], sourceUrl: pick(variant, 'https://hearthstone.wiki.gg/wiki/Fixture', null) };
-}
 
 function guideItem(index, variant) {
   return { id: index + 1, slug: index === 0 ? 'arena-100-percent' : `guide-${index + 1}`,
@@ -82,78 +45,7 @@ function guideDetail(variant) {
 
 const json = body => ({ body });
 
-const COSMETICS_DETAIL_PARTS = [
-  { name: 'detail', skeleton: '.loading-surface__blocks.cosmetics-detail', loaded: 'article.cosmetics-detail', check: 'viewport' },
-  { name: 'back', skeleton: '.cosmetics-detail-skeleton__back', loaded: 'article.cosmetics-detail > .cosmetics-back', check: 'fixed' },
-  { name: 'banner', skeleton: '.cosmetics-detail-skeleton__heading', loaded: 'article.cosmetics-detail .section-banner-modern', check: 'text' },
-  { name: 'hero', skeleton: '.loading-surface .cosmetics-detail-hero', loaded: 'article.cosmetics-detail .cosmetics-detail-hero', check: 'text', top: false },
-  { name: 'media', skeleton: '.loading-surface .cosmetics-detail-primary-media', loaded: 'article.cosmetics-detail .cosmetics-detail-primary-media', check: 'fixed', top: false },
-  { name: 'copy', skeleton: '.loading-surface .cosmetics-detail-copy', loaded: 'article.cosmetics-detail .cosmetics-detail-copy', check: 'text', top: false },
-];
-
-function cosmeticsDetailResponse(url, { variant }) {
-  if (url.pathname === '/api/cosmetics/heroes/HERO_QA_001') return { body: heroDetail(variant) };
-  if (url.pathname !== '/api/cosmetics/heroes') return undefined;
-  return { body: { items: Array.from({ length: 24 }, (_, index) => heroSummary(index, 'long')),
-    pagination: { page: 1, perPage: 48, total: 24, totalPages: 1 }, updatedAt: NOW, source: 'fixture' } };
-}
-
-// apps/public-web/proxy.ts probes the cosmetics detail on the server before
-// it renders the document or answers a client navigation, so the page has no
-// client fetch to hold: only a route-level loading UI (owned by navigation)
-// can show while the server is slow. The rows stay measurable on demand.
-const AWAITS_ROUTE_LOADING_UI = 'route-level loading UI for the server-probed detail';
-// Data pages (#420): apps/public-web/proxy.ts reads their data before the document. A copy (fresh or the last
-// good one) renders the page WITH its data; none is a 503. So a document with no data, which these routes once
-// held open, does not exist any more. Where a skeleton is still reachable (a filter from the link while the
-// complete list loads) the route targets that state; where it is not, the route is gone (see the end of the table).
-
-// Not here: the cosmetics catalog (/cosmetics/heroes/). Its skeleton (Cosmetics.tsx) shows only while the grid has
-// no payload at all. The seed is built by the same check the proxy probe applies, so a document either carries the
-// seed or is a 503; a filter or page change keeps the previous page dimmed instead of the skeleton. No URL reaches it.
-// CosmeticsGridSkeleton stays a Storybook story.
-
 export const SKELETON_ROUTES = [
-  {
-    // The server renders the selection it read with the link's filters (#675), so the skeleton (FunDecksSkeleton.tsx)
-    // shows only when that read has no selection: Express answers 404 (the probe's `missing`, a page served without
-    // its data), the page starts with the skeleton and the browser's read, held here, brings the decks.
-    id: 'fun-decks', path: '/standard/fun-decks/', textVariants: true,
-    // The phone width of the page's parity tests (#675) as well as the shared 412.
-    extraViewports: [{ name: 'phone-390', width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }],
-    respond: (url, { variant, browser }) => (url.pathname !== '/api/fun-decks' ? undefined
-      : browser ? json(funDecks(variant)) : { status: 404, body: { error: 'missing' } }),
-    hold: (url, { browser }) => browser && url.pathname === '/api/fun-decks',
-    // The default tile view: columns of builder tiles; a list that cannot load keeps the height the skeleton reserves.
-    skeleton: '.loading-surface__blocks.fun-decks-tiles-grid', loaded: 'section.fun-decks-tiles-grid > .fun-deck-tiles',
-    parts: [
-      { name: 'grid', skeleton: '.loading-surface__blocks.fun-decks-tiles-grid', loaded: 'section.fun-decks-tiles-grid', check: 'viewport' },
-      ...[0, 1, 2].map(index => ({ name: `card ${index + 1}`, index, check: 'text', top: index === 0,
-        skeleton: '.loading-surface__blocks.fun-decks-tiles-grid > .fun-deck-tiles', loaded: 'section.fun-decks-tiles-grid > .fun-deck-tiles' })),
-      { name: 'card 1 metrics', skeleton: '.fun-deck-tiles--loading .fun-deck-tiles-skeleton-stats', loaded: 'section.fun-decks-tiles-grid .fun-deck-tiles__stats', check: 'fixed', top: false },
-      { name: 'card 1 list', skeleton: '.fun-deck-tiles--loading .fun-deck-tiles__deck', loaded: 'section.fun-decks-tiles-grid .fun-deck-tiles__deck', check: 'fixed', top: false },
-      { name: 'card 1 copy', skeleton: '.fun-deck-tiles--loading .fun-deck-tiles__foot', loaded: 'section.fun-decks-tiles-grid .fun-deck-tiles__foot', check: 'fixed', top: false },
-    ],
-  },
-  {
-    awaits: AWAITS_ROUTE_LOADING_UI,
-    id: 'cosmetics-detail', path: '/cosmetics/heroes/HERO_QA_001/', textVariants: true,
-    // The page reads the detail on the server; only a route-level loading UI can show while it is held.
-    respond: cosmeticsDetailResponse,
-    hold: url => url.pathname === '/api/cosmetics/heroes/HERO_QA_001',
-    skeleton: '.loading-surface .cosmetics-detail-hero', loaded: 'article.cosmetics-detail .cosmetics-detail-hero',
-    parts: COSMETICS_DETAIL_PARTS,
-  },
-  {
-    // The same page reached the usual way: a client navigation from the catalog.
-    awaits: AWAITS_ROUTE_LOADING_UI,
-    id: 'cosmetics-detail-nav', path: '/cosmetics/heroes/HERO_QA_001/', textVariants: true,
-    via: { from: '/cosmetics/heroes/', click: '.cosmetics-grid-heroes a[href*="HERO_QA_001"]' },
-    respond: cosmeticsDetailResponse,
-    hold: url => url.pathname === '/api/cosmetics/heroes/HERO_QA_001',
-    skeleton: '.loading-surface .cosmetics-detail-hero', loaded: 'article.cosmetics-detail .cosmetics-detail-hero',
-    parts: COSMETICS_DETAIL_PARTS,
-  },
   {
     id: 'guide-detail', path: '/guides-archive/arena-100-percent/', textVariants: true,
     respond: (url, { variant }) => {
