@@ -22,6 +22,17 @@ export type ThemeSwatch = {
   name: string;
 };
 
+export type OddsScenario = {
+  id: 'lethal' | 'favored' | 'even';
+  tab: string;
+  win: string;
+  winNote: string;
+  tie: string;
+  loss: string;
+  lossNote: string;
+  lethal?: string;
+};
+
 export type TrackerCopy = {
   lang: LandingLang;
   launchLabel: string;
@@ -39,6 +50,7 @@ export type TrackerCopy = {
     prevLabel: string;
     nextLabel: string;
     windowStatus: string;
+    swipeHint: string;
   };
   screens: TrackerScreen[];
   guarantees: { title: string; detail: string }[];
@@ -54,7 +66,8 @@ export type TrackerCopy = {
     title: string;
     lead: string;
     points: string[];
-    odds: { win: string; winNote: string; tie: string; loss: string; lossNote: string; lethal: string; label: string };
+    oddsLabel: string;
+    oddsScenarios: OddsScenario[];
     shot: TrackerScreen;
   };
   featuresHeading: { eyebrow: string; title: string; lead: string };

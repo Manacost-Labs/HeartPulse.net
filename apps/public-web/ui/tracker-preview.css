@@ -132,14 +132,6 @@
   font-size: 13px;
   font-weight: 600;
 }
-.tracker-launch::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #6da3ff;
-  box-shadow: 0 0 12px #6da3ff;
-}
 .tracker-beta-pill {
   padding: 5px 10px;
   border: 1px solid var(--hp-border);

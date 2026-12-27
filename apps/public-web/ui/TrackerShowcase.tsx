@@ -1,114 +1,130 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
-import type { LandingLang, TrackerCopy, TrackerScreen } from './trackerLandingContent';
+import { useCallback, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent, TouchEvent } from 'react';
+import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
+import type { LandingLang, TrackerCopy, TrackerScreen } from './trackerLandingTypes';
+import { TrackerLightbox } from './TrackerLightbox';
 
-type LightboxProps = {
-  items: TrackerScreen[];
-  index: number | null;
-  ui: TrackerCopy['ui'];
-  onClose: () => void;
-  onSelect: (nextIndex: number) => void;
-};
+const SWIPE_THRESHOLD_PX = 42;
+const SWIPE_AXIS_RATIO = 1.2;
 
-function TrackerLightbox({ items, index, ui, onClose, onSelect }: LightboxProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const current = index !== null ? items[index] : null;
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (current && !dialog.open) dialog.showModal();
-    if (!current && dialog.open) dialog.close();
-  }, [current]);
-
-  const step = useCallback((delta: number) => {
-    if (index === null || items.length < 2) return;
-    onSelect((index + delta + items.length) % items.length);
-  }, [index, items.length, onSelect]);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
-  };
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className="tracker-lightbox"
-      aria-label={current?.label ?? ui.tablistLabel}
-      onClose={onClose}
-      onKeyDown={handleKeyDown}
-      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-    >
-      {current && (
-        <div className="tracker-lightbox__panel">
-          <div className="tracker-lightbox__bar">
-            <div className="tracker-lightbox__title">
-              <span className="tracker-badge">{current.badge}</span>
-              <strong>{current.label}</strong>
-            </div>
-            <button type="button" className="tracker-lightbox__close" onClick={onClose} aria-label={ui.closeLabel}>
-              <X size={20} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="tracker-lightbox__stage">
-            {items.length > 1 && (
-              <button type="button" className="tracker-lightbox__nav tracker-lightbox__nav--prev" onClick={() => step(-1)} aria-label={ui.prevLabel}>
-                <ChevronLeft size={22} aria-hidden="true" />
-              </button>
-            )}
-            <img src={current.src} width={current.width} height={current.height} alt={current.caption} />
-            {items.length > 1 && (
-              <button type="button" className="tracker-lightbox__nav tracker-lightbox__nav--next" onClick={() => step(1)} aria-label={ui.nextLabel}>
-                <ChevronRight size={22} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          <p className="tracker-lightbox__caption">{current.caption}</p>
-        </div>
-      )}
-    </dialog>
-  );
-}
-
-/** Interactive Graphite showcase with ARIA tablist, zero-CLS 3:2 stage and in-page lightbox. */
+/** Interactive Graphite presentation showcase with 3D desktop tilt, mobile touch swipe, ARIA tablist and lightbox. */
 export function TrackerShowcase({ lang, screens, ui }: {
   lang: LandingLang;
   screens: TrackerScreen[];
   ui: TrackerCopy['ui'];
 }) {
   const [active, setActive] = useState(0);
+  const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const current = screens[active] ?? screens[0];
+
+  const resetTilt = useCallback(() => {
+    if (!frameRef.current) return;
+    frameRef.current.style.setProperty('--tilt-x', '0deg');
+    frameRef.current.style.setProperty('--tilt-y', '0deg');
+  }, []);
+
+  const selectSlide = useCallback((nextIndex: number, explicitDir?: 'next' | 'prev') => {
+    const normalized = (nextIndex + screens.length) % screens.length;
+    setDirection(explicitDir ?? (normalized >= active ? 'next' : 'prev'));
+    setActive(normalized);
+  }, [active, screens.length]);
+
+  const stepSlide = useCallback((delta: number) => {
+    setDirection(delta >= 0 ? 'next' : 'prev');
+    setActive(prev => (prev + delta + screens.length) % screens.length);
+  }, [screens.length]);
+
+  const openLightbox = (index: number) => {
+    resetTilt();
+    setLightboxIndex(index);
+  };
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
-    if (event.key === 'ArrowRight') next = (index + 1) % screens.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + screens.length) % screens.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = screens.length - 1;
+    let dir: 'next' | 'prev' = 'next';
+    if (event.key === 'ArrowRight') { next = (index + 1) % screens.length; dir = 'next'; }
+    else if (event.key === 'ArrowLeft') { next = (index - 1 + screens.length) % screens.length; dir = 'prev'; }
+    else if (event.key === 'Home') { next = 0; dir = 'prev'; }
+    else if (event.key === 'End') { next = screens.length - 1; dir = 'next'; }
     else return;
     event.preventDefault();
-    setActive(next);
+    selectSlide(next, dir);
     tabRefs.current[next]?.focus();
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || !frameRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = frameRef.current.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const y = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    frameRef.current.style.setProperty('--tilt-x', `${(-y * 4).toFixed(2)}deg`);
+    frameRef.current.style.setProperty('--tilt-y', `${(x * 4.5).toFixed(2)}deg`);
+    frameRef.current.style.setProperty('--glare-x', `${((x + 0.5) * 100).toFixed(1)}%`);
+    frameRef.current.style.setProperty('--glare-y', `${((y + 0.5) * 100).toFixed(1)}%`);
+  };
+
+  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length !== 1) { touchStart.current = null; return; }
+    const touch = event.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+
+  const onTouchCancel = () => { touchStart.current = null; };
+
+  const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || event.touches.length > 0) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy) * SWIPE_AXIS_RATIO) {
+      stepSlide(dx < 0 ? 1 : -1);
+    }
   };
 
   return (
     <div className="tracker-showcase">
-      <div className="tracker-window">
+      <div
+        ref={frameRef}
+        className="tracker-window"
+        onPointerMove={onPointerMove}
+        onPointerLeave={resetTilt}
+        onPointerCancel={resetTilt}
+      >
+        <div className="tracker-window__glare" aria-hidden="true" />
         <div className="tracker-window__bar">
           <span className="tracker-window__dots" aria-hidden="true"><i /><i /><i /></span>
           <span className="tracker-window__title">{ui.windowStatus}</span>
-          <button type="button" className="tracker-window__zoom" onClick={() => setLightboxIndex(active)}>
-            <Maximize2 size={14} aria-hidden="true" />
-            <span>{ui.zoomLabel}</span>
-          </button>
+          <span className="tracker-window__counter">{active + 1} / {screens.length}</span>
+          <div className="tracker-window__controls">
+            <button type="button" className="tracker-window__step" onClick={() => stepSlide(-1)} aria-label={ui.prevLabel}>
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            <button type="button" className="tracker-window__step" onClick={() => stepSlide(1)} aria-label={ui.nextLabel}>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+            <button type="button" className="tracker-window__zoom" onClick={() => openLightbox(active)}>
+              <Maximize2 size={14} aria-hidden="true" />
+              <span>{ui.zoomLabel}</span>
+            </button>
+          </div>
         </div>
-        <div className="tracker-window__viewport">
+        <div
+          className="tracker-window__viewport"
+          data-dir={direction}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchCancel}
+        >
           {screens.map((screen, index) => (
             <div
               key={screen.id}
@@ -121,7 +137,7 @@ export function TrackerShowcase({ lang, screens, ui }: {
               <button
                 type="button"
                 className="tracker-shot-trigger"
-                onClick={() => setLightboxIndex(index)}
+                onClick={() => openLightbox(index)}
                 aria-label={`${ui.zoomLabel}: ${screen.label}`}
               >
                 <img
@@ -135,6 +151,14 @@ export function TrackerShowcase({ lang, screens, ui }: {
               </button>
             </div>
           ))}
+        </div>
+        <div className="tracker-window__mobile-rail" aria-hidden="true">
+          <div className="tracker-window__pips">
+            {screens.map((screen, index) => (
+              <span key={screen.id} className={index === active ? 'tracker-pip tracker-pip--active' : 'tracker-pip'} />
+            ))}
+          </div>
+          <span className="tracker-window__swipe-hint">{ui.swipeHint}</span>
         </div>
       </div>
 
@@ -150,14 +174,14 @@ export function TrackerShowcase({ lang, screens, ui }: {
             aria-controls={`tracker-panel-${lang}-${screen.id}`}
             tabIndex={index === active ? 0 : -1}
             className="tracker-tab"
-            onClick={() => setActive(index)}
+            onClick={() => selectSlide(index)}
             onKeyDown={event => onTabKeyDown(event, index)}
           >
             {screen.label}
           </button>
         ))}
       </div>
-      <p className="tracker-showcase__caption">{current.caption}</p>
+      <p className="tracker-showcase__caption" aria-live="polite">{current.caption}</p>
 
       <TrackerLightbox items={screens} index={lightboxIndex} ui={ui} onClose={() => setLightboxIndex(null)} onSelect={setLightboxIndex} />
     </div>
