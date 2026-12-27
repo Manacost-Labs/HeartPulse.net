@@ -12,7 +12,7 @@ const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, 
 
 // A fresh browser profile is a guest: the README shows what a visitor sees, paid values under locks.
 // `ready` is visible text that appears only after the page has its data; `scrollTo` starts the frame at a heading.
-const SHOTS = [{ name: 'home', path: '/', ready: ['Скоро выйдет'] }];
+const SHOTS = [{ name: 'home', path: '/', ready: ['Январь 2027'] }];
 
 await mkdir(outputDirectory, { recursive: true });
 

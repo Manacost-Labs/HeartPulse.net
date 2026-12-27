@@ -1,4 +1,5 @@
 import '@/src/route-parchment.css';
+import { TrackerPreview } from './TrackerPreview';
 import '@/apps/public-web/app/download/download.css';
 import { APP_RELEASES_URL, type AppDownload, type AppDownloads } from '@/apps/public-web/lib/appDownloads';
 
@@ -51,25 +52,29 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
   const { version, downloads } = release ?? { version: null, downloads: [] };
   const link = (platform: AppDownload['platform']) => downloads.find(item => item.platform === platform)?.url ?? APP_RELEASES_URL;
   return (
-    <div className="app-landing">
+    <div className={release ? 'app-landing' : 'app-landing tracker-home'}>
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-ru" defaultChecked />
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-en" />
       <nav className="app-landing__langs" aria-label="Язык / Language">
+        {!release && <a className="tracker-brand" href="/" aria-current="page">
+          <img src="/hearthpulse-logo.webp" width={34} height={37} alt="" />HearthPulse
+        </a>}
         <label htmlFor="app-landing-ru" lang="ru">Русский</label>
         <label htmlFor="app-landing-en" lang="en">English</label>
       </nav>
       {COPY.map(copy => (
         <section key={copy.lang} className={`app-landing__copy app-landing__copy--${copy.lang}`} lang={copy.lang}>
+          {release ? <>
           <header className="app-landing__head">
             <img src="/hearthpulse-logo.webp" width={64} height={69} alt="" />
             <div>
-              {copy.lang === 'ru' ? <h1>{release ? copy.title : <>Трекер <span>HearthPulse</span></>}</h1>
-                : <div role="heading" aria-level={1}>{release ? copy.title : 'HearthPulse Tracker'}</div>}
+              {copy.lang === 'ru' ? <h1>{copy.title}</h1>
+                : <div role="heading" aria-level={1}>{copy.title}</div>}
               <p className="app-landing__lead">{copy.lead}</p>
             </div>
           </header>
           <ul className="app-landing__points">{copy.points.map(point => <li key={point}>{point}</li>)}</ul>
-          {release ? <>
+
           <div className="app-landing__downloads">
             {PLATFORMS.map((platform, index) => (
               <a key={platform} className={index === 0 ? 'app-landing__button app-landing__button--primary' : 'app-landing__button'} href={link(platform)}>
@@ -80,15 +85,6 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
           <p className="app-landing__meta">
             {version ? `${copy.version(version)} · ` : ''}<a href={APP_RELEASES_URL}>{copy.all}</a>
           </p>
-          </> : <>
-            <p>{copy.lang === 'ru'
-              ? 'Скоро выйдет версия для Windows, macOS и Linux. В профиле вы сможете изучать свои матчи. Общая статистика Hearthstone переехала на hs-manacost.ru.'
-              : 'Coming soon to Windows, macOS and Linux. Review your matches in your profile. Public Hearthstone statistics have moved to hs-manacost.ru.'}</p>
-            <div className="app-landing__downloads">
-              <a className="app-landing__button app-landing__button--primary" href="/?login">{copy.lang === 'ru' ? 'Мой профиль' : 'My profile'}</a>
-              <a className="app-landing__button" href="https://hs-manacost.ru/meta/">{copy.lang === 'ru' ? 'Статистика на Манакосте' : 'Stats on Manacost'}</a>
-            </div>
-          </>}
           <div className="app-landing__shots">
             {SHOTS.map((src, index) => (
               <figure key={src}>
@@ -97,6 +93,7 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
               </figure>
             ))}
           </div>
+          </> : <TrackerPreview lang={copy.lang} />}
         </section>
       ))}
     </div>

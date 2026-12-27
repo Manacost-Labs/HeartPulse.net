@@ -639,9 +639,7 @@ function assertSharedMobileChrome(label, profileId, chrome) {
   const footerHeightMaximum = { 'compact-min': 1110, 'phone-baseline': 1045, medium: 520 }[profileId];
   const expectedFooterColumns = profileId === 'medium' ? 2 : 1;
   const targetIsLargeEnough = target => target && target.width >= 44 && target.height >= 44;
-  const valid = chrome.header?.height >= 40 && chrome.header.height <= 50
-    && targetIsLargeEnough(chrome.searchInput)
-    && targetIsLargeEnough(chrome.faqButton)
+  const valid = !chrome.header && !chrome.searchInput && !chrome.faqButton
     && chrome.footerColumnCount === expectedFooterColumns
     && chrome.footerLinks.length === destinations.length
     && chrome.footerLinks.every((link, index) => link.href === destinations[index])
@@ -993,7 +991,7 @@ if (qaPart !== 'interactions') {
     await page.setViewport(viewport);
     await mockApplicationApi(page, { authenticated: true });
     try {
-      await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+      await page.goto(`${BASE}/faq/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
       await waitForAuthenticatedShell(page);
       await page.waitForFunction(() => document.documentElement.scrollHeight - innerHeight >= 500, { timeout: 20_000 });
       const initial = await inspectStickyShell(page);
@@ -2664,7 +2662,7 @@ for (const [source, destination] of [
       links: [...document.querySelectorAll('.arena-sidebar-nav a')].map(a => a.getAttribute('href')),
       switcher: Boolean(document.querySelector('.arena-sidebar-nav .hp-mode')),
       stats: Boolean(document.querySelector('.app-landing a[href="https://hs-manacost.ru/meta/"]')),
-      tracker: document.querySelector('.app-landing')?.innerText.includes('Скоро выйдет'),
+      tracker: document.querySelector('.app-landing')?.innerText.includes('Январь 2027'),
     }));
     if (sidebar.current !== '/' || sidebar.profile !== '/?login' || sidebar.links.join() !== '/'
       || sidebar.switcher || !sidebar.stats || !sidebar.tracker) failures.push(`tracker sidebar: ${JSON.stringify(sidebar)}`);
@@ -2673,15 +2671,15 @@ for (const [source, destination] of [
     await page.waitForSelector('.app-landing__copy--en', { visible: true });
     await page.click('label[for="app-landing-ru"]');
     await page.waitForSelector('.app-landing__copy--ru', { visible: true });
+    await page.screenshot({ path: `${OUT}/tracker-home.png`, fullPage: true });
+    await page.click('.app-landing__copy--ru .tracker-profile');
+    await page.waitForSelector('.account-dashboard', { visible: true, timeout: 15000 });
     const toggle = '.arena-sidebar-compact-toggle';
     const initial = await page.$eval(toggle, button => button.getAttribute('aria-pressed'));
     for (const pressed of [initial === 'true' ? 'false' : 'true', initial]) {
       await page.click(toggle);
       await page.waitForSelector(`${toggle}[aria-pressed="${pressed}"]`, { timeout: 5000 });
     }
-    await page.screenshot({ path: `${OUT}/tracker-home.png`, fullPage: true });
-    await page.click('.arena-sidebar-profile');
-    await page.waitForSelector('.account-dashboard', { visible: true, timeout: 15000 });
     if (runtimeErrors.length) failures.push(`tracker: ${runtimeErrors.join(' | ')}`);
   } catch (error) {
     failures.push(`tracker: ${error.message}`);
@@ -2817,20 +2815,10 @@ for (const [source, destination] of [
     if (openState.toggleSize.width < 44 || openState.toggleSize.height < 44) failures.push(`mobile menu: toggle target is ${openState.toggleSize.width}×${openState.toggleSize.height}`);
     if (openState.undersizedControls) failures.push(`mobile menu: ${openState.undersizedControls} visible controls are smaller than 44×44`);
     if (openState.topbarMinHeight !== '61px'
-      || openState.topbarBorder !== '10px'
-      || !openState.topbarBorderImage.includes('main-page-rail-border.png')
-      || openState.topbarBorderImageWidth !== '0 0 10px'
-      || openState.topbarColor !== 'rgb(255, 241, 202)'
-      || !openState.topbarBackground.includes('arena-rail-red.jpg')
-      || openState.topbarShadow === 'none'
-      || openState.topbarBackdrop !== 'none'
-      || openState.brandColor !== 'rgb(255, 240, 196)'
-      || openState.brandSize !== '18.88px'
-      || openState.toggleBorder !== 'rgb(241, 210, 126)'
-      || openState.toggleRadius !== '4px'
-      || openState.toggleColor !== 'rgb(255, 239, 199)'
-      || openState.toggleBackground !== 'rgba(45, 4, 7, 0.62)'
-      || openState.toggleShadow === 'none'
+      || openState.topbarBorder !== '1px'
+      || openState.topbarBackground !== 'none'
+      || openState.brandColor !== 'rgb(242, 246, 255)'
+      || openState.toggleColor !== 'rgb(242, 246, 255)'
       || openState.menuTop !== '61px'
       || openState.menuGap !== '8px'
       || openState.menuPadding !== '11.2px 11.2px 16px'
