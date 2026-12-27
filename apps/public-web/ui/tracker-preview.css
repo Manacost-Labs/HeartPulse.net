@@ -1,0 +1,77 @@
+.app-landing:has(.tracker-hero) {
+  max-width: 1080px;
+  container-type: inline-size;
+  padding-top: 12px;
+}
+.app-landing .tracker-hero {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  margin: 14px 0 0;
+  padding: clamp(24px, 5cqw, 62px);
+  color: #fff3da;
+  background: radial-gradient(ellipse at 82% 52%, #855027, transparent 53%), #21150f;
+  border-radius: 16px;
+}
+.tracker-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 5% -17% 0 38%;
+  background: url('/wallpaper/home-paladin-hero-960.avif') center top / cover no-repeat;
+}
+.tracker-hero > div { max-width: 53%; }
+.tracker-hero .tracker-launch {
+  color: #ffd883;
+  font-size: .95rem;
+  font-weight: 700;
+  letter-spacing: .045em;
+  margin: 0 0 20px;
+}
+.app-landing .tracker-hero :is(h1, [role=heading]) {
+  font: normal clamp(32px, 6.2cqw, 68px)/1.07 'HSDisplay', serif;
+  color: #fff3da;
+  margin: 0;
+  text-shadow: 0 3px 4px #160a06;
+}
+.tracker-hero h1 span { display: block; color: #ffc65d; }
+.app-landing .tracker-hero .tracker-intro { color: #fff3da; font-size: clamp(16px, 2cqw, 21px); line-height: 1.45; margin: 20px 0 12px; }
+.tracker-hero .tracker-platforms { color: #e8ccaa; font-size: .94rem; margin: 0; }
+.tracker-links, .tracker-choices { display: flex; flex-wrap: wrap; align-items: center; }
+.tracker-links { margin-top: 24px; gap: 6px 20px; }
+.tracker-links a, .tracker-choices label, .app-landing:has(.tracker-hero) .app-landing__langs label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.tracker-links a { color: #fff3da; text-decoration: underline; text-underline-offset: 4px; }
+.tracker-links .app-landing__button { color: #281509; background: #ffca65; border: 0; text-decoration: none; padding: 12px 22px; }
+.tracker-links .app-landing__button:hover { color: #281509; background: #ffe1a0; }
+.tracker-links a:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.tracker-preview { margin: clamp(26px, 5cqw, 54px) auto 0; max-width: 920px; text-align: center; }
+.tracker-preview h2 { font: normal clamp(25px, 3.8cqw, 38px)/1.15 'HSDisplay', serif; margin: 0 0 18px; }
+.tracker-choices { justify-content: center; gap: 0 12px; }
+.tracker-choice { display: contents; }
+.tracker-choice input { position: absolute; width: 1px; opacity: 0; }
+.tracker-choice label { padding: 6px 10px; cursor: pointer; border-bottom: 3px solid transparent; font-weight: bold; }
+.tracker-choice input:checked + label { border-color: var(--arena-red); color: var(--arena-red-dark); }
+.tracker-choice input:focus-visible + label { outline: 2px solid currentColor; }
+.tracker-choice figure { display: none; order: 1; width: 100%; margin: 0; }
+.tracker-choice input:checked ~ figure { display: block; }
+.tracker-choice figcaption { margin: 14px auto 22px; max-width: 58ch; }
+.tracker-choice img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 8px 22px #331e1233; cursor: zoom-in; }
+@container (max-width: 700px) {
+  .app-landing .tracker-hero { padding: 22px 16px 0; text-align: center; display: block; }
+  .tracker-hero > div { max-width: none; }
+  .tracker-hero::before { display: none; }
+  .tracker-hero::after {
+    content: '';
+    display: block;
+    height: min(57cqw, 270px);
+    background: url('/wallpaper/home-paladin-hero-720.avif') center top / auto 125% no-repeat;
+    margin: 6px -16px 0;
+  }
+  .tracker-links { justify-content: center; margin-top: 18px; }
+  .tracker-choices { column-gap: 4px; }
+  .tracker-choice label { font-size: .9rem; padding-inline: 5px; }
+}

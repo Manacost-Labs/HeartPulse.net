@@ -134,7 +134,7 @@ test('registry pages render canonical, robots, share metadata and JSON-LD from t
       assert.match(articles, /<title>Подборка статей Hearthstone[^<]*<\/title>/, `${path} title`);
     }
     const landing = await (await fetch(runtime.nextOrigin + '/')).text();
-    assert.match(landing, /Скоро выйдет/);
+    assert.match(landing, /Январь 2027/);
     assert.match(landing, /href="\/\?login"/);
     assert.match(landing, /href="https:\/\/hs-manacost\.ru\/meta\/"/);
     assert.doesNotMatch(landing, /href="\/(?:standard|cosmetics|streamers|leaderboards|gallery)\//);

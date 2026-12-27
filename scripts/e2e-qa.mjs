@@ -639,9 +639,7 @@ function assertSharedMobileChrome(label, profileId, chrome) {
   const footerHeightMaximum = { 'compact-min': 1110, 'phone-baseline': 1045, medium: 520 }[profileId];
   const expectedFooterColumns = profileId === 'medium' ? 2 : 1;
   const targetIsLargeEnough = target => target && target.width >= 44 && target.height >= 44;
-  const valid = chrome.header?.height >= 40 && chrome.header.height <= 50
-    && targetIsLargeEnough(chrome.searchInput)
-    && targetIsLargeEnough(chrome.faqButton)
+  const valid = !chrome.header && !chrome.searchInput && !chrome.faqButton
     && chrome.footerColumnCount === expectedFooterColumns
     && chrome.footerLinks.length === destinations.length
     && chrome.footerLinks.every((link, index) => link.href === destinations[index])
@@ -993,7 +991,7 @@ if (qaPart !== 'interactions') {
     await page.setViewport(viewport);
     await mockApplicationApi(page, { authenticated: true });
     try {
-      await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+      await page.goto(`${BASE}/faq/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
       await waitForAuthenticatedShell(page);
       await page.waitForFunction(() => document.documentElement.scrollHeight - innerHeight >= 500, { timeout: 20_000 });
       const initial = await inspectStickyShell(page);
@@ -2664,7 +2662,7 @@ for (const [source, destination] of [
       links: [...document.querySelectorAll('.arena-sidebar-nav a')].map(a => a.getAttribute('href')),
       switcher: Boolean(document.querySelector('.arena-sidebar-nav .hp-mode')),
       stats: Boolean(document.querySelector('.app-landing a[href="https://hs-manacost.ru/meta/"]')),
-      tracker: document.querySelector('.app-landing')?.innerText.includes('Скоро выйдет'),
+      tracker: document.querySelector('.app-landing')?.innerText.includes('Январь 2027'),
     }));
     if (sidebar.current !== '/' || sidebar.profile !== '/?login' || sidebar.links.join() !== '/'
       || sidebar.switcher || !sidebar.stats || !sidebar.tracker) failures.push(`tracker sidebar: ${JSON.stringify(sidebar)}`);

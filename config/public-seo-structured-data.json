@@ -7,7 +7,7 @@
         "@id": "https://hearthpulse.net/#website",
         "url": "https://hearthpulse.net/",
         "name": "HearthPulse",
-        "description": "Скоро выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
+        "description": "В январе 2027 года выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
         "inLanguage": "ru",
         "publisher": {
           "@id": "https://hearthpulse.net/#org"
@@ -17,7 +17,7 @@
         "@type": "WebPage",
         "@id": "https://hearthpulse.net/#page",
         "name": "HearthPulse — трекер для Hearthstone",
-        "description": "Скоро выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
+        "description": "В январе 2027 года выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
         "url": "https://hearthpulse.net/",
         "isPartOf": {
           "@id": "https://hearthpulse.net/#website"
