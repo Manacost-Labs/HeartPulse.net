@@ -56,7 +56,7 @@
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
 }
 .tracker-topbar-nav a:hover { color: #fff; background: rgb(255 255 255 / 0.06); }
 
@@ -78,7 +78,7 @@
   color: var(--hp-muted);
   font-size: 13px;
   font-weight: 600;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
 }
 .app-landing.tracker-home:has(#app-landing-ru:checked) label[for='app-landing-ru'],
 .app-landing.tracker-home:has(#app-landing-en:checked) label[for='app-landing-en'] {
@@ -97,7 +97,7 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
 }
 .tracker-topbar-profile:hover { border-color: var(--hp-accent); background: #1e283b; }
 
@@ -178,7 +178,7 @@
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
-  transition: background-color 140ms ease, transform 140ms ease;
+  transition: background-color var(--motion-fast) var(--motion-ease), transform var(--motion-fast) var(--motion-ease);
 }
 .tracker-profile:hover { background: var(--hp-accent-hover); color: #071325; }
 .tracker-secondary {
@@ -194,7 +194,7 @@
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease);
 }
 .tracker-secondary:hover { border-color: var(--hp-accent); background: #1c2537; color: #fff; }
 .tracker-platforms {
@@ -270,7 +270,7 @@
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+  transition: color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
 }
 .tracker-tab:hover { color: #fff; border-color: var(--hp-border-strong); }
 .tracker-tab[aria-selected='true'] { color: #fff; background: #1a2539; border-color: var(--hp-accent); }
