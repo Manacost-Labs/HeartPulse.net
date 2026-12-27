@@ -6,12 +6,12 @@
 зависит от сводки меты. Дата выхода — январь 2027 года. На главной нет панели
 поиска, в профиле она остаётся.
 
-Снимки взяты из `Manacost-Labs/Hearthpulse-Companion`: интерфейс Graphite
-(`tests/visual/baselines/wpf/Graphite-main-settings.webp` как
-`graphite-settings.webp` и `graphite-standard.webp`), а также оверлеи муллигана
-и Полей сражений (`docs/images/readme/overlay-mulligan.webp` и
-`overlay-battlegrounds.webp` как `tracker-overlay-mulligan-v1.webp` и
-`tracker-overlay-bg-v1.webp`). На главной вся оболочка — включая мобильное меню,
+Снимки взяты из `Manacost-Labs/Hearthpulse-Companion` (`efaf134e`, Avalonia
+Graphite с живыми артами карт и героев): главное окно Стандарта
+(`graphite-standard-v2.webp`), Полей сражений (`graphite-battlegrounds-v2.webp`),
+Настроек оформления (`graphite-settings-v2.webp`), а также новые Graphite-оверлеи
+муллигана и Полей сражений (`graphite-overlay-mulligan-v2.webp` и
+`graphite-overlay-bg-v2.webp`). На главной вся оболочка — включая мобильное меню,
 нижнюю панель и виджет поддержки — оформлена в теме Graphite, без утечки
 пергаментных и красно-кожаных поверхностей. На компьютере профиль открывается
 прямо с шапки и лендинга, боковое меню доступно в кабинете.
