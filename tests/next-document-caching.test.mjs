@@ -20,14 +20,10 @@ test('anonymous public route families may be restored from the back/forward cach
   // The edge (deploy/nginx/hearthpulse-shadow-app.conf) matches this exact value.
   assert.deepEqual(PUBLIC_DOCUMENT_RESPONSE_HEADERS, { 'Cache-Control': 'private, no-cache',
     'X-HearthPulse-Edge-Cache': 'anonymous' });
-  for (const path of ['/articles/', '/contests/', '/leaderboards/', '/gallery/',
-    '/reports/meta/', '/reports/meta/2026-11-23/',
-    '/standard/', '/wild/',
-    '/standard/meta/', '/standard/meta/standard/aggro-paladin/', '/standard/matchups/', '/standard/archetypes/',
-    '/standard/archetypes/standard/aggro-paladin/', '/standard/cards/', '/standard/cards/standard/',
-    '/standard/cards/standard/blizzard:12345/', '/standard/fun-decks/', '/standard/vicious-gold/', '/standard/decks/', '/standard/decks/paladin/',
-    '/cosmetics/', '/cosmetics/card-backs/',
-    '/cosmetics/card-backs/123/', '/guides-archive/', '/guides-archive/some-guide/']) {
+  for (const path of ['/leaderboards/', '/reports/meta/', '/reports/meta/2026-11-23/', '/standard/', '/wild/', '/standard/meta/', '/standard/meta/standard/aggro-paladin/', '/standard/matchups/', '/standard/archetypes/', '/standard/archetypes/standard/aggro-paladin/', '/standard/cards/', '/standard/cards/standard/', '/standard/cards/standard/blizzard:12345/', '/standard/fun-decks/', '/standard/vicious-gold/', '/standard/decks/', '/standard/decks/paladin/', '/cosmetics/', '/cosmetics/card-backs/', '/cosmetics/card-backs/123/']) {
+    assert.equal(cached(path), false, path);
+  }
+  for (const path of ['/articles/', '/contests/', '/gallery/', '/guides-archive/', '/guides-archive/some-guide/']) {
     assert.ok(cached(path), `${path} must send ${PUBLIC_DOCUMENT_CACHE_CONTROL}`);
   }
 });
@@ -63,11 +59,7 @@ test('the home page is public, its login query is the account page', () => {
 // rejects any cookie read, header forwarding of cookies or the admin check.
 const root = resolve(import.meta.dirname, '..');
 const app = join(root, 'apps/public-web/app');
-const FAMILY_DIRECTORIES = ['articles', 'contests', 'gallery', 'leaderboards', 'cosmetics',
-  'guides-archive', 'standard/archetypes', 'standard/cards', 'standard/decks', 'standard/fun-decks',
-  'standard/matchups', 'standard/meta', 'standard/vicious-gold', 'wild', 'reports/meta'];
-// The Standard hub is the root page of a directory that holds other families.
-const FAMILY_PAGES = ['standard/page.tsx'];
+const FAMILY_DIRECTORIES = ['articles', 'contests', 'gallery', 'guides-archive'];
 const COOKIE_READ = [/\bcookies\s*\(/, /adminAccess/, /get\(\s*['"]cookie['"]\s*\)/, /\bheaders\.cookie\b/, /\bdraftMode\s*\(/];
 
 function files(directory) {
@@ -87,8 +79,7 @@ function resolveImport(from, specifier) {
 
 test('the cached route families render the same HTML for every visitor', () => {
   const pending = ['page.tsx', 'layout.tsx'].map(name => join(app, name)).filter(existsSync)
-    .concat(FAMILY_DIRECTORIES.flatMap(directory => files(join(app, directory))))
-    .concat(FAMILY_PAGES.map(page => join(app, page)));
+    .concat(FAMILY_DIRECTORIES.flatMap(directory => files(join(app, directory))));
   const seen = new Set();
   const offenders = [];
   while (pending.length) {

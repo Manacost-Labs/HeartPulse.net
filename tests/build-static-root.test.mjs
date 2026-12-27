@@ -44,13 +44,7 @@ test('static root is assembled from public assets and SEO registries', () => {
     const sitemapIndex = readFileSync(join(outDir, 'sitemap.xml'), 'utf8');
     assert.deepEqual(locations(sitemapIndex), [
       `${routeInventory.canonicalOrigin}/sitemaps/static.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/standard-cards.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/wild-cards.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/cosmetics.xml`,
       `${routeInventory.canonicalOrigin}/sitemaps/guides-archive.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/archetypes.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/decks.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/meta-reports.xml`,
     ]);
     assert.doesNotMatch(sitemapIndex, /<(?:lastmod|changefreq|priority)>/i,
       'the build knows no freshness: the server dates the index and the static pages at runtime');
@@ -95,12 +89,6 @@ test('static root is assembled from public assets and SEO registries', () => {
 // comes from, how often it refreshes and what a visitor without a subscription
 // gets. `open` and `paid` say which of the two the section text must mention.
 const LLMS_SECTIONS = [
-  { urls: ['/standard/meta/'], sources: ['HSGuru'], update: 'несколько раз в сутки', open: true, paid: true },
-  { urls: ['/standard/archetypes/'], sources: ['HSGuru'], update: 'несколько раз в сутки', open: true, paid: true },
-  { urls: ['/standard/matchups/'], sources: ['HSGuru'], update: 'несколько раз в сутки', open: true, paid: true },
-  { urls: ['/standard/vicious-gold/'], sources: ['Vicious Syndicate'], update: 'каждые 2 часа', open: true, paid: true },
-  { urls: ['/standard/fun-decks/'], sources: ['HSGuru'], update: 'каждые 2 часа', open: true, paid: true },
-  { urls: ['/standard/cards/', '/standard/cards/standard/', '/standard/cards/wild/'], sources: ['HSReplay'], open: true, paid: true },
   { urls: ['/faq/'], sources: [], open: true, paid: false },
   { urls: ['/articles/'], sources: [], open: true, paid: false },
   { urls: ['/developers/api/'], sources: [], open: true, paid: false },
@@ -130,9 +118,9 @@ test('llms.txt tells a crawler what each section offers, from where, and what ne
 
     // Every link points to a real canonical page, with the trailing slash, or to a sitemap that exists.
     const sitemapSegments = locations(readFileSync(join(outDir, 'sitemap.xml'), 'utf8'));
-    const cardFormatListings = ['/standard/cards/standard', '/standard/cards/wild'];
-    const links = [...llms.matchAll(/https:\/\/hearthpulse\.net\/[^\s)]*/g)].map(match => match[0]);
-    assert.ok(links.length > 10, 'llms.txt links to the sections');
+    const urls = [...llms.matchAll(/https?:\/\/[^\s)]+/g)].map(match => new URL(match[0]));
+    const links = urls.filter(url => url.origin === origin).map(url => url.href);
+    assert.ok(links.length >= 9, 'llms.txt links to the sections');
     for (const link of links) {
       assert.ok(link.startsWith(`${origin}/`), `${link} must use the canonical origin`);
       if (link.endsWith('.xml')) {
@@ -140,7 +128,7 @@ test('llms.txt tells a crawler what each section offers, from where, and what ne
       } else {
         assert.ok(link.endsWith('/'), `${link} must end with a slash`);
         const path = link.slice(origin.length).replace(/(.)\/$/, '$1');
-        assert.ok(registry.pages[path] || cardFormatListings.includes(path), `${link} must be a page of the site`);
+        assert.ok(registry.pages[path], `${link} must be a page of the site`);
       }
     }
     for (const required of [`${origin}/sitemap.xml`, `${origin}/terms/`, `${origin}/privacy/`]) {
@@ -159,9 +147,13 @@ test('llms.txt tells a crawler what each section offers, from where, and what ne
       assert.equal(/открыт|без подписки/i.test(entry), section.open, `${section.urls[0]}: free access mention`);
     }
 
-    // The paid mode names the Boosty level that opens it.
-    for (const level of ['«Алмаз»']) {
-      assert.ok(llms.includes(level), `llms.txt must name the subscription level ${level}`);
+    const moved = new Set(['standard', 'cosmetics', 'streamers', 'leaderboards']);
+    for (const link of links) {
+      assert.ok(!moved.has(new URL(link).pathname.split('/')[1]), `${link} must point to Manacost`);
+    }
+    const manacost = urls.filter(url => url.origin === 'https://hs-manacost.ru').map(url => url.pathname);
+    for (const section of ['meta', 'cosmetics', 'leaderboards', 'streamers', 'fun-decks']) {
+      assert.ok(manacost.includes(`/${section}/`));
     }
 
     // Promises of the old file that the anonymous HTML does not keep.

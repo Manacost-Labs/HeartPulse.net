@@ -11,7 +11,7 @@ import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
 // open.
 const WINDOWS = [1024, 1280, 1440, 1920];
 const ZOOMS = [0.9, 1, 1.25, 1.5];
-const PAGES = ['/standard/meta/', '/standard/meta/wild/', '/standard/matchups/', '/articles/', '/faq/'];
+const PAGES = ['/', '/faq/', '/articles/'];
 
 function signedOut(response) {
   response.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' })
@@ -65,41 +65,10 @@ test('the sidebar and the drawer have no horizontal scroll at any window width a
             };
           }, root);
           const closed = await read();
-          await page.click(`${root} details.hp-mode > summary`);
-          await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} [data-mode-card]`)].every(card => card.checkVisibility()), {}, root);
-          const open = await read();
           const label = `${path} window ${width} zoom ${zoom} (layout ${layoutWidth})`;
           measured.push(label);
-          // The open panel opens from the button: in the sidebar to its right with the tops level and wholly inside the window, in the drawer below it.
-          const place = await page.evaluate(selector => {
-            const button = document.querySelector(`${selector} details.hp-mode > summary`).getBoundingClientRect();
-            const panel = document.querySelector(`${selector} .hp-mode-panel`).getBoundingClientRect();
-            return { right: panel.right - innerWidth, bottom: panel.bottom - innerHeight, top: panel.top - button.top, left: panel.left - button.right, below: panel.top - button.bottom };
-          }, root);
-          if (drawer) assert.ok(place.below >= 0 && place.below <= 24, `${label}: the drawer's panel sits under the button, ${JSON.stringify(place)}`);
-          else {
-            assert.ok(Math.abs(place.top) <= 1, `${label}: the panel's top is level with the button, ${JSON.stringify(place)}`);
-            assert.ok(place.left > 0 && place.right <= 0 && place.bottom <= 0, `${label}: the panel is right of the sidebar and inside the window, ${JSON.stringify(place)}`);
-          }
-          // The three banners (Arena and Battlegrounds moved to hs-manacost.ru): one row at every sidebar width, one column of rows of at least 88 px in the drawer; no word of a name is cut or overflows.
-          await page.waitForFunction(selector => [...document.querySelectorAll(`${selector} [data-mode-card]`)].every(card => !card.getAnimations({ subtree: true }).length), {}, root);
-          const cards = await page.evaluate(selector => [...document.querySelectorAll(`${selector} [data-mode-card]`)].map(card => {
-            const rect = card.getBoundingClientRect();
-            const name = card.querySelector('strong');
-            const text = card.querySelector('.hp-mode-card-text');
-            return { left: rect.left, top: Math.round(rect.top), width: rect.width, height: rect.height,
-              nameOverflow: name.scrollWidth - name.clientWidth, textOverflow: text.scrollWidth - text.clientWidth };
-          }), root);
-          assert.equal(cards.length, 3, `${label}: three banners`);
-          assert.ok(cards.every(card => card.nameOverflow <= 0 && card.textOverflow <= 0), `${label}: names fit their banners, ${JSON.stringify(cards)}`);
-          const rows = Object.values(Object.groupBy(cards, card => card.top)).map(row => row.length);
-          if (drawer) {
-            assert.deepEqual(rows, [1, 1, 1], `${label}: one column in the drawer`);
-            assert.ok(cards.every(card => card.height >= 88), `${label}: a drawer banner is at least 88 px high, ${JSON.stringify(cards)}`);
-          } else assert.deepEqual(rows, [3], `${label}: three in a row`);
-          assert.deepEqual(closed, { region: 0, list: 0, page: 0, labels: 0 }, `${label}: closed menu`);
-          // With the panel open the aside's own scroll width includes the popover; its list and the page must still fit.
-          assert.deepEqual({ ...open, region: drawer ? open.region : 0 }, { region: 0, list: 0, page: 0, labels: 0 }, `${label}: menu with the mode panel open`);
+          assert.deepEqual(closed, { region: 0, list: 0, page: 0, labels: 0 }, label);
+          assert.equal(await page.$(`${root} details.hp-mode`), null);
         }
       }
     }

@@ -185,7 +185,7 @@ export async function proxy(request: NextRequest) {
     // A data page is served only with its data (fresh or the last good copy). Without any, the document
     // would be the page without its data, and the regional edge keeps a 200 for everybody: it is a 503 instead.
     // A probe that itself fails is a bug, not an outage: the page is served as before.
-    const data = scriptFetch || request.nextUrl.searchParams.has('login') ? 'none'
+    const data = request.nextUrl.pathname === '/' || scriptFetch || request.nextUrl.searchParams.has('login') ? 'none'
       : await probePublicData(request.nextUrl.pathname, request.nextUrl.searchParams).catch(() => 'none' as const);
     if (data === 'unavailable') return unavailableResponse('60', request.method, true);
     // The other public families get this header from `next.config.mjs`.
@@ -201,5 +201,6 @@ export const config = { matcher: ['/', '/standard/cards/:path*', '/cosmetics/:pa
   '/leaderboards/:path*', '/streamers/:path*', '/standard/archetypes/:path*', '/standard/fun-decks/:path*',
   '/standard/decks/:path*', '/me/:path*',
   // Pages moved to another site (externalRedirects.mjs); each `from` there needs its entry here.
+  '/standard', '/wild', '/standard/meta/:path*', '/standard/matchups/:path*', '/standard/vicious-gold/:path*', '/reports/meta/:path*',
   '/standard/assemble/:path*', '/arena/:path*', '/classes/:path*', '/legendaries/:path*', '/tierlist/:path*',
   '/battlegrounds/:path*', '/heroes/:path*', '/library/:path*'] };

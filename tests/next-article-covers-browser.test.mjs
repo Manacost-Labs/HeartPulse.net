@@ -143,21 +143,6 @@ test('article covers request the AVIF variant that fits the card, and the first 
       { width: 1440, height: 900, deviceScaleFactor: 1 }, articleCovers);
     assert.equal(widthOf(desktop[0].currentSrc), '480', 'a 347 px card at DPR 1 takes the narrowest variant');
 
-    const home = await openCovers(browser, `${gateway.origin}/`,
-      { width: 1440, height: 900, deviceScaleFactor: 1 }, '#root .home-latest-article__image img');
-    assert.equal(home.length, 3);
-    for (const cover of home) {
-      assert.equal(cover.loading, 'lazy', 'home covers sit below the hero');
-      assert.equal(cover.fetchPriority, null);
-      assert.match(cover.srcset, /&w=480 480w, .*&w=960 960w$/);
-    }
-    assert.notEqual(home[0].sizes, home[1].sizes, 'the lead teaser is sized apart from the others');
-    assert.equal(widthOf(home[0].currentSrc), '480', 'the 403 px lead teaser at DPR 1 takes the narrowest variant');
-
-    assert.ok(api.coverRequests.length > 0);
-    for (const search of api.coverRequests) {
-      assert.match(search, /&w=(?:480|720|960)&format=avif$/, `cover requested without an allowlisted AVIF variant: ${search}`);
-    }
   } finally {
     if (browser) await browser.close();
     await closeLocal(gateway.server);

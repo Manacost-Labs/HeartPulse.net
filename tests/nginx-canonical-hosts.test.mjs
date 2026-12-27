@@ -47,7 +47,8 @@ function expectedCanonicalPath(route, pathname) {
   if (route.id === 'standard-meta-legacy-detail') return '/standard/archetypes/standard/example/';
   // A page moved to another site keeps its own form: the canonical host passes either form to the Next.js proxy,
   // whose one 301 leads to the new site.
-  return ['static', 'listing', 'detail'].includes(route.kind) ? `${pathname}/` : pathname;
+  const canonicalOnAliases = route.id !== 'standard-assemble' && route.kind === 'external-redirect' && /^\/(?:standard|wild|cosmetics|leaderboards|streamers|reports)(?:\/|$)/.test(pathname);
+  return canonicalOnAliases || ['static', 'listing', 'detail'].includes(route.kind) ? `${pathname}/` : pathname;
 }
 
 async function reservePort() {

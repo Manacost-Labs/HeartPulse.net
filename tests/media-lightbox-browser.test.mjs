@@ -533,42 +533,8 @@ describe('the neighbours of the art on show', () => {
   });
 });
 
-describe('the media of a card page', () => {
-  it('pages through the renders with the counter, the arrows and a swipe', { timeout: 90_000 }, async () => {
-    const page = await chrome.newPage();
-    try {
-      await page.setViewport(PHONE);
-      const problems = [];
-      page.on('pageerror', error => problems.push(error.message));
-      await page.setRequestInterception(true);
-      page.on('request', async request => {
-        const url = new URL(request.url());
-        if (url.pathname.startsWith('/api/constructed-cards/blizzard')) {
-          const payload = await (await fetch(runtime.origin + url.pathname + url.search)).json();
-          payload.card.images = { ...payload.card.images, golden: '/arena-logo-icon.webp?golden', signature: '/arena-logo-icon.webp?signature', diamond: '/arena-logo-icon.webp?diamond' };
-          await request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
-        } else await request.continue();
-      });
-      await page.goto(runtime.origin + CARD_PATH, { waitUntil: 'networkidle0' });
-      const opener = await page.waitForSelector('button[aria-label$="в полном размере"]');
-      await opener.tap();
-      await dialogOf(page);
-      assert.equal(await counterOf(page), '1 из 4');
-      assert.equal(await nameOf(page), 'Обычная карта');
-      await page.click('[role="dialog"] button[aria-label="Следующая картинка"]');
-      await page.waitForFunction(() => document.querySelector('[role="dialog"] [role="status"]')?.textContent === 'Картинка 2 из 4: Золотая карта');
-      assert.equal(await nameOf(page), 'Золотая карта');
-      const touch = await touchScreen(page);
-      await touch.swipe([320, 400], [60, 400]);
-      await page.waitForFunction(() => document.querySelector('[role="dialog"] [role="status"]')?.textContent === 'Картинка 3 из 4: Сигнатурная карта');
-      await page.keyboard.press('ArrowRight');
-      await page.waitForFunction(() => document.querySelector('[role="dialog"] [role="status"]')?.textContent === 'Картинка 4 из 4: Алмазная карта');
-      await page.keyboard.press('Escape');
-      await gone(page);
-      assert.equal(await focusedLabel(page), await opener.evaluate(button => button.getAttribute('aria-label')));
-      assert.deepEqual(problems, []);
-    } finally {
-      await page.close();
-    }
-  });
+it('links old card media to the same numeric card in the Manacost library', async () => {
+  const response = await fetch(runtime.origin + CARD_PATH, { redirect: 'manual' });
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get('location'), 'https://hs-manacost.ru/library/12345/');
 });

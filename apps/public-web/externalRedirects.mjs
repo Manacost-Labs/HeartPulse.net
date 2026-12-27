@@ -72,12 +72,64 @@ function tierListTarget(values, searchParams) {
   return slug && ARENA_CLASS.test(slug) ? `${ARENA_CARD_TIERS}${slug}/` : ARENA_CARD_TIERS;
 }
 
+
+const DECK_CLASSES = {
+  deathknight: 'death-knight', demonhunter: 'oxotnik-na-demonov', druid: 'druid', hunter: 'oxotnik',
+  mage: 'mag', paladin: 'paladin', priest: 'zhrec', rogue: 'razbojnik', shaman: 'shaman',
+  warlock: 'chernoknizhnik', warrior: 'voin',
+};
+const FORMAT = /^(?:standard|wild)$/;
+const ARCHETYPE = { format: FORMAT, archetypeSlug: /^[a-z0-9][a-z0-9-]{0,119}$/ };
+const KIND = /^(?:heroes|coins|pets)$/;
+
+function byFormat(section) {
+  return ({ format }, query) => MANACOST + '/' + section + '/' + ((format ?? query.get('format')) === 'wild' ? 'wild/' : '');
+}
+
+function archetypePage(values, query) {
+  return byFormat('archetypes')(values, query) + values.archetypeSlug + '/';
+}
+
 /** @typedef {{ from: string, to?: string, match: RegExp }} QueryRule */
 /** @typedef {(values: Record<string, string>, searchParams: URLSearchParams) => string} TargetFunction */
 /** @typedef {{ from: string, to: string | TargetFunction, base?: string, params?: Record<string, RegExp>, query?: QueryRule[] }} ExternalRedirect */
 
 /** @type {readonly ExternalRedirect[]} */
 export const EXTERNAL_PAGE_REDIRECTS = Object.freeze([
+  { from: '/standard', to: `${MANACOST}/hearthstone-top-decks/` },
+  { from: '/wild', to: `${MANACOST}/volnyj/` },
+  { from: '/standard/decks', to: `${MANACOST}/hearthstone-top-decks/` },
+  { from: '/standard/fun-decks', to: `${MANACOST}/fun-decks/` },
+  { from: '/standard/vicious-gold', to: `${MANACOST}/vs-radar/` },
+  { from: '/reports/meta', to: `${MANACOST}/category/meta-game/` },
+  { from: '/standard/meta/wild', to: `${MANACOST}/meta/wild/` },
+  { from: '/standard/archetypes/wild', to: `${MANACOST}/archetypes/wild/` },
+  { from: '/leaderboards', to: `${MANACOST}/leaderboards/`, query: [
+    { from: 'mode', match: /^(?:standard|wild|battlegrounds|battlegroundsduo|arena|undergroundarena|twist)$/ },
+    { from: 'region', match: /^(?:US|EU|AP)$/ },
+    { from: 'season', match: /^(?:[1-9][0-9]{0,3}|10000)$/ },
+    { from: 'page', match: /^(?:[1-9][0-9]{0,2}|1000)$/ },
+    { from: 'rank', match: /^(?:[1-9][0-9]{0,3}|[1-4][0-9]{4}|50000)$/ },
+  ] },
+  { from: '/streamers', to: `${MANACOST}/streamers/` },
+  { from: '/cosmetics', to: `${MANACOST}/cosmetics/` },
+  { from: '/reports/meta/:date', to: `${MANACOST}/category/meta-game/`, params: { date: /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/ } },
+  { from: '/streamers/:streamerSlug', base: `${MANACOST}/streamers/:streamerSlug/`,
+    to: ({ streamerSlug }) => `${MANACOST}/streamers/${streamerSlug.toLowerCase()}/`,
+    params: { streamerSlug: /^[A-Za-z0-9_]{1,40}$/ } },
+  { from: '/cosmetics/:kind', to: `${MANACOST}/cosmetics/:kind/`, params: { kind: KIND } },
+  { from: '/cosmetics/:kind/:cardId', to: `${MANACOST}/cosmetics/:kind/:cardId/`, params: { kind: KIND, cardId: /^[A-Za-z0-9_-]{1,100}$/ } },
+  { from: '/standard/decks/:classKey', to: ({ classKey }) => MANACOST + '/hearthstone-top-decks/' + DECK_CLASSES[classKey] + '/', base: `${MANACOST}/hearthstone-top-decks/`, params: { classKey: new RegExp('^(?:' + Object.keys(DECK_CLASSES).join('|') + ')$') } },
+  { from: '/standard/meta', to: byFormat('meta'), base: `${MANACOST}/meta/` },
+  { from: '/standard/archetypes', to: byFormat('archetypes'), base: `${MANACOST}/archetypes/` },
+  { from: '/standard/matchups', to: byFormat('matchups'), base: `${MANACOST}/matchups/` },
+  { from: '/standard/cards', to: byFormat('library'), base: `${MANACOST}/library/` },
+  { from: '/standard/cards/:format', to: byFormat('library'), base: `${MANACOST}/library/`, params: { format: FORMAT } },
+  { from: '/standard/meta/:format/:archetypeSlug', to: archetypePage, base: `${MANACOST}/archetypes/`, params: ARCHETYPE },
+  { from: '/standard/archetypes/:format/:archetypeSlug', to: archetypePage, base: `${MANACOST}/archetypes/`, params: ARCHETYPE },
+  { from: '/standard/cards/:format/:cardId', base: `${MANACOST}/library/:cardId/`,
+    to: ({ cardId }) => `${MANACOST}/library/${cardId.replace(/^blizzard(?::|%3[Aa])/, '')}/`,
+    params: { format: FORMAT, cardId: /^(?:[A-Za-z0-9_]{2,80}|blizzard(?::|%3[Aa])[1-9][0-9]{0,18})$/ } },
   // «Сборка» lives on hs-manacost.ru: Standard by default, `?format=wild`, and the chosen card.
   {
     from: '/standard/assemble',

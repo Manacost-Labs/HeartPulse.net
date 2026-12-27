@@ -3,13 +3,12 @@
 import dynamic from 'next/dynamic';
 import { lazy } from 'react';
 import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
-import type { HomeArticle, HomeSummaryData } from '@/src/modules/home/public';
+import type { ReactNode } from 'react';
 import { AccountPlanCardSlot, LoginCardSkeleton } from '@/src/modules/identity/public';
 import '@/src/shared/ui/LoadingSurface.css';
 import '@/src/modules/identity/ui/LoginCardSkeleton.css';
 import { usePublicAccess } from './usePublicAccess';
-import { navigate, navigateTab } from './navigation';
-import { HomePageContent } from './HomePageContent';
+import { navigate } from './navigation';
 
 const ReaderAccountRoute = dynamic(() => import('@/src/modules/browserIdentity/public'), {
   ssr: false,
@@ -20,11 +19,7 @@ const ReaderAccountRoute = dynamic(() => import('@/src/modules/browserIdentity/p
 // import src/vendor); it loads only when a subscriber's plan is on screen.
 const AccountBillingPlanCard = lazy(() => import('@/src/features/AccountBillingPlanCard'));
 
-export function HomePageClient({ summary, articles, login }: {
-  summary: HomeSummaryData | null;
-  articles: HomeArticle[] | null;
-  login: boolean;
-}) {
+export function HomePageClient({ login = false, children }: { login?: boolean; children?: ReactNode }) {
   const access = usePublicAccess();
   return <PublicPageShell activeTab="home" pathname={login ? '/profile/' : '/'} account={login}
     access={access} navigate={navigate}>
@@ -34,6 +29,6 @@ export function HomePageClient({ summary, articles, login }: {
           checking={access.checking || access.provisional} onChange={access.onAuthChange} />
       </AccountPlanCardSlot.Provider>
     </div>
-      : <HomePageContent summary={summary} articles={articles} onNavigate={navigateTab} />}
+      : children}
   </PublicPageShell>;
 }

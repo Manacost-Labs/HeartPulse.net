@@ -35,7 +35,7 @@ type CachedDocument = {
 };
 
 export type EntitySitemapRouterDependencies = {
-  loadStandardCards: () => Promise<unknown[]>;
+  loadStandardCards?: () => Promise<unknown[]>;
   loadWildCards?: () => Promise<unknown[]>;
   loadCosmetics?: () => Promise<unknown[]>;
   loadGuidesArchive?: () => Promise<unknown[]>;
@@ -156,14 +156,15 @@ function dynamicSitemapDefinitions(
   dependencies: EntitySitemapRouterDependencies,
   origin: string,
 ): DynamicSitemapDefinition[] {
-  const definitions: DynamicSitemapDefinition[] = [{
+  const definitions: DynamicSitemapDefinition[] = [];
+  if (dependencies.loadStandardCards) definitions.push({
     segment: 'standard-cards',
     pathname: '/sitemaps/standard-cards.xml',
     load: dependencies.loadStandardCards,
     project: projectStandardCardSitemapCatalog,
     minimumEntryCount: dependencies.minimumStandardCardCount ?? 500,
     filename: dependencies.stateFilename,
-  }];
+  });
   if (dependencies.loadWildCards) definitions.push({
     segment: 'wild-cards', pathname: '/sitemaps/wild-cards.xml', load: dependencies.loadWildCards,
     project: rows => projectConstructedCardSitemapCatalog(rows, 'wild', origin),

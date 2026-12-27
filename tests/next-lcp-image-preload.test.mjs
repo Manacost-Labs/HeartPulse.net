@@ -28,9 +28,7 @@ after(async () => { await runtime?.close(); });
 
 test('image hints fetch each width only the parchment and banner files it paints', async () => {
   // Phones paint the parchment inline from tokens.css, so no page fetches the file below 768px.
-  for (const path of ['/', '/faq/', '/standard/meta/', '/standard/archetypes/',
-    '/standard/matchups/', '/standard/cards/', '/standard/cards/standard/',
-    '/standard/cards/wild/', '/articles/', '/cosmetics/']) {
+  for (const path of ['/', '/faq/', '/articles/', '/terms/']) {
     const { hints } = await imageHints(runtime.origin, path);
     const parchment = hintsFor(hints, PARCHMENT);
     assert.ok(parchment.length >= 1, `${path} preloads the parchment for wider screens`);
@@ -40,8 +38,7 @@ test('image hints fetch each width only the parchment and banner files it paints
     }
   }
   // Pages whose measured LCP is the banner preload the file each width paints.
-  for (const path of ['/standard/matchups/', '/standard/archetypes/', '/standard/cards/', '/standard/cards/standard/',
-    '/standard/cards/wild/', '/articles/']) {
+  for (const path of ['/articles/']) {
     const { hints } = await imageHints(runtime.origin, path);
     for (const [href, media] of [[BANNER, /media="\(min-width: 721px\)"/], [PHONE_BANNER, /media="\(max-width: 720px\)"/]]) {
       const banner = hintsFor(hints, href);
@@ -54,27 +51,22 @@ test('image hints fetch each width only the parchment and banner files it paints
     }
   }
   // Here a banner hint delayed the phone first paint, sharing bandwidth with the stylesheets.
-  for (const path of ['/cosmetics/']) {
+  for (const path of ['/']) {
     const { hints } = await imageHints(runtime.origin, path);
     assert.equal(hintsFor(hints, BANNER).length + hintsFor(hints, PHONE_BANNER).length, 0, path);
   }
-  for (const path of ['/standard/matchups/', '/standard/cards/', '/articles/']) {
+  for (const path of ['/articles/']) {
     const { hints } = await imageHints(runtime.origin, path);
     // The WebP is only the image-set() fallback: preloading it would download both files.
     assert.equal(hintsFor(hints, '/wallpaper/profile-hero-hth.webp').length, 0, path);
   }
 });
 
-test('the home mural offers AVIF by width and keeps the WebP image as the fallback', async () => {
-  const { html, hints } = await imageHints(runtime.origin, '/');
-  const picture = html.match(/<figure class="home-stage__character"[^]*?<\/figure>/)?.[0] ?? '';
-  const source = picture.match(/<source\b[^>]*>/)?.[0] ?? '';
-  assert.match(source, /type="image\/avif"/);
-  for (const width of [720, 960, 1280]) {
-    assert.match(source, new RegExp(`/wallpaper/home-paladin-hero-${width}\\.avif ${width}w`));
-  }
-  assert.match(source, /sizes="\(max-width: 900px\) 88vw/);
-  assert.match(picture, /<img\b[^>]*src="\/wallpaper\/home-paladin-hero\.webp"[^>]*fetchPriority="high"/);
-  // The mural is not the LCP element; a head preload of it would race the parchment.
-  assert.equal(hints.filter(hint => /home-paladin-hero/.test(hint.href ?? '')).length, 0);
+test('the tracker preview loads its first screenshot eagerly and defers the others', async () => {
+  const { html } = await imageHints(runtime.origin, '/');
+  const shots = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/[^"]+"[^>]*>/g)].map(match => match[0]);
+  assert.ok(shots.length >= 3);
+  assert.match(shots[0], /loading="eager"/);
+  assert.match(shots[1], /loading="lazy"/);
+  assert.doesNotMatch(html, /home-latest-article/);
 });

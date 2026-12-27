@@ -499,14 +499,6 @@ for (const route of inventory.routes) {
     assert.match(nicknameAlias?.body || '', /proxy_intercept_errors\s+off;/);
     continue;
   }
-  if (route.id === 'standard-meta-legacy-detail') {
-    // E9 S3b: the old archetype family is answered by nginx alone, with or without the slash; the
-    // runtime checks below pin the target, the query string and the single hop.
-    assert.equal(route.expectedStatus, 301, `${route.id} inventory redirect status`);
-    expectRegexAction(path, 'return 301', `${route.id} permanent redirect`);
-    expectRegexAction(`${path}/`, 'return 301', `${route.id} permanent redirect with the slash`);
-    continue;
-  }
   if (route.kind === 'external-redirect') {
     // A page moved to another site: both address forms reach Next.js, whose proxy answers the one 301 to
     // `redirectTarget` (apps/public-web/externalRedirects.mjs). nginx adds no slash hop of its own: it passes the
@@ -645,7 +637,7 @@ assert.match(standardCardsListing?.body || '', /proxy_pass http:\/\/127\.0\.0\.1
   'constructed-card format listings must use Next');
 assert.match(mapSource, /map\s+\$status\s+\$arena_next_html_robots_header\s*\{/,
   'Next HTML errors need a status-dependent robots policy');
-assert.match(standardCardsListing?.body || '', /add_header X-Robots-Tag \$arena_next_cards_robots_header always;/,
+assert.match(standardCardsListing?.body || '', /add_header X-Robots-Tag \$arena_next_html_robots_header always;/,
   'Next HTML errors must emit their robots policy as a response header');
 assert.match(routingSource, /location \^~ \/_next\/\s*\{[^}]*proxy_pass http:\/\/127\.0\.0\.1:4321;/s,
   'Next static assets must reach the matching runtime');
@@ -759,7 +751,7 @@ function requestNginx(port, path, method = 'GET', extraHeaders = {}) {
 }
 
 /** The sections whose pages moved to hs-manacost.ru (deploy/nginx/arena-html-routing.conf). */
-const MOVED_SECTION = /^\/(?:arena|classes|legendaries|tierlist|battlegrounds|heroes|library|standard\/assemble)(?:\/|$)/;
+const MOVED_SECTION = /^\/(?:arena|classes|legendaries|tierlist|battlegrounds|heroes|library|standard\/(?:assemble|meta|archetypes|decks|cards|fun-decks|matchups|vicious-gold)|standard\/?$|wild|reports\/meta|cosmetics|streamers|leaderboards)(?:\/|$)/;
 
 async function startCardSeoUpstream() {
   const responses = new Map([
@@ -1353,26 +1345,6 @@ http {
     assert.equal(legacyRedirect.status, 301);
     assert.match(legacyRedirect.headers.location || '', /\/profiles\/p_AbCdEfGhIjKlMnOpQrStUv\/\?from=qa$/);
 
-    const routeRedirect = await requestNginx(port, '/standard/matchups');
-    assert.equal(routeRedirect.status, 301, 'known public route must normalize its slash');
-    assert.match(routeRedirect.headers.location || '', /\/standard\/matchups\/$/, 'slash redirect target');
-    const materializedRoute = await requestNginx(port, '/standard/matchups/');
-    assert.equal(materializedRoute.status, 200, 'canonical public route');
-    assert.match(materializedRoute.body, /Next matchups/, 'matchups route must reach Next');
-    assert.equal(materializedRoute.headers['x-robots-tag'], undefined,
-      'materialized indexable route must not inherit fallback noindex');
-
-    // The mode hubs: one 301 adds the slash and keeps the query; the section pages below them keep their own routes.
-    for (const hub of ['/standard', '/wild']) {
-      const hubRedirect = await requestNginx(port, `${hub}?utm_source=hub`);
-      assert.equal(hubRedirect.status, 301, `${hub} normalizes its slash`);
-      const target = new URL(hubRedirect.headers.location || '', 'http://arena.test');
-      assert.equal(`${target.pathname}${target.search}`, `${hub}/?utm_source=hub`, `${hub} redirect target`);
-      const hubPage = await requestNginx(port, `${hub}/`);
-      assert.equal(hubPage.status, 200, `${hub}/ reaches Next`);
-      assert.equal(hubPage.headers['x-robots-tag'], undefined, `${hub}/ stays indexable`);
-    }
-    assert.match((await requestNginx(port, '/standard/meta/')).body, /Next meta/, 'the Standard hub does not capture its sections');
     for (const below of ['/wild/decks/', '/standard/unknown/']) {
       assert.equal((await requestNginx(port, below)).status, 404, `${below} is not a hub`);
     }
@@ -1380,6 +1352,22 @@ http {
     // Pages moved to hs-manacost.ru: one hop from either address form, straight to the new site, the query the
     // target understands kept (apps/public-web/externalRedirects.mjs); nginx adds no slash hop of its own.
     for (const [from, to] of [
+      ['/standard', 'https://hs-manacost.ru/hearthstone-top-decks/'],
+      ['/wild/', 'https://hs-manacost.ru/volnyj/'],
+      ['/standard/cards/standard/CARD_OK?utm_source=x', 'https://hs-manacost.ru/library/CARD_OK/'],
+      ['/standard/meta/?format=wild', 'https://hs-manacost.ru/meta/wild/'],
+      ['/standard/meta/wild/tempo-mage', 'https://hs-manacost.ru/archetypes/wild/tempo-mage/'],
+      ['/standard/archetypes/standard/tempo-mage/', 'https://hs-manacost.ru/archetypes/tempo-mage/'],
+      ['/standard/matchups?format=wild', 'https://hs-manacost.ru/matchups/wild/'],
+      ['/standard/decks/paladin', 'https://hs-manacost.ru/hearthstone-top-decks/paladin/'],
+      ['/standard/fun-decks', 'https://hs-manacost.ru/fun-decks/'],
+      ['/standard/vicious-gold/', 'https://hs-manacost.ru/vs-radar/'],
+      ['/reports/meta/2026-11-23', 'https://hs-manacost.ru/category/meta-game/'],
+      ['/cosmetics/heroes/HERO_01', 'https://hs-manacost.ru/cosmetics/heroes/HERO_01/'],
+      ['/streamers/Thijs/', 'https://hs-manacost.ru/streamers/thijs/'],
+      ['/standard/cards/wild/blizzard%3a12345/', 'https://hs-manacost.ru/library/12345/'],
+      ['/streamers/test_1', 'https://hs-manacost.ru/streamers/test_1/'],
+      ['/leaderboards', 'https://hs-manacost.ru/leaderboards/'],
       ['/standard/assemble', 'https://hs-manacost.ru/standard/assemble/'],
       ['/standard/assemble/?format=wild&utm_source=x', 'https://hs-manacost.ru/standard/assemble/?format=wild'],
       ['/arena', 'https://hs-manacost.ru/arena/'],
@@ -1408,7 +1396,7 @@ http {
     assert.ok(upstream.movedRequests.includes('/library/minions/%D0%B1%D0%B0%D1%8E%D0%B1%D0%BE%D1%82-98582/'),
       'the encoded slug reaches Next encoded');
     // An address below a moved section that the redirect does not know is the real 404, never indexed.
-    for (const unknown of ['/arena/draft', '/arena/draft/', '/heroes/0/', '/library/weapons/', '/tierlist/Mage/']) {
+    for (const unknown of ['/arena/draft', '/arena/draft/', '/heroes/0/', '/library/weapons/', '/tierlist/Mage/', '/standard/cards/classic/BE_001/', '/cosmetics/unknown/', '/standard/decks/missing/', '/standard/meta/invalid/foo/']) {
       const missing = await requestNginx(port, unknown);
       assert.equal(missing.status, 404, `${unknown} is a real 404`);
       assert.equal(missing.headers['x-robots-tag'], 'noindex, nofollow', `${unknown} is not indexed`);
@@ -1416,25 +1404,12 @@ http {
 
     for (const [path, expected] of [
       ['/', /Next home/],
-      ['/standard/cards/standard/', /Next card catalog/],
       ['/faq/', /Next FAQ/],
       ['/developers/api/', /Next developer API/],
       ['/articles/', /Next articles/],
       ['/guides-archive/', /Next guides archive/],
       ['/guides-archive/guide-1/', /Next guide detail/],
       ['/contests/', /Next contests/],
-      ['/standard/matchups/', /Next matchups/],
-      ['/standard/meta/', /Next meta/],
-      ['/reports/meta/', /Next meta reports/],
-      ['/reports/meta/2026-11-23/', /Next meta report/],
-      ['/standard/', /Next Standard hub/],
-      ['/wild/', /Next Wild hub/],
-      ['/standard/fun-decks/', /Next fun decks/],
-      ['/standard/vicious-gold/', /Next Vicious Gold/],
-      ['/standard/archetypes/', /Next archetypes/],
-      ['/standard/archetypes/wild/', /Next Wild archetypes/],
-      ['/standard/decks/', /Next decks hub/],
-      ['/standard/decks/paladin/', /Next paladin decks/],
       ['/gallery/', /Next gallery/],
       ['/_next/static/test.js', /nextRuntime/],
     ]) {
@@ -1445,13 +1420,6 @@ http {
         assert.equal(nextResponse.headers['x-robots-tag'], undefined,
           `${path} must stay indexable on success`);
       }
-    }
-    // Meta reports: one 301 adds the slash and keeps the query; only a date-shaped segment reaches Next.
-    for (const report of ['/reports/meta', '/reports/meta/2026-11-23']) {
-      const reportRedirect = await requestNginx(port, `${report}?utm_source=report`);
-      assert.equal(reportRedirect.status, 301, `${report} normalizes its slash`);
-      const target = new URL(reportRedirect.headers.location || '', 'http://arena.test');
-      assert.equal(`${target.pathname}${target.search}`, `${report}/?utm_source=report`, `${report} redirect target`);
     }
     for (const outside of ['/reports/', '/reports/meta/latest/', '/reports/meta/2026-11-23/extra/']) {
       assert.equal((await requestNginx(port, outside)).status, 404, `${outside} is not a meta report`);
@@ -1465,7 +1433,7 @@ http {
     assert.match(gunzipSync(compressedNextAsset.rawBody).toString('utf8'), /nextRuntime/);
     assert.equal((await requestNginx(port, '/standard/matchups/?token=private-query', 'GET', {
       Cookie: 'session=private-cookie',
-    })).status, 200);
+    })).status, 301);
     assert.equal((await requestNginx(port, '/_html_owner_fixture')).status, 200);
     // nginx writes a log line after it has sent the response, so a read right
     // after a response can miss that request. The single worker finishes the
@@ -1484,154 +1452,6 @@ http {
     // The barrier was a JavaScript response; after a second one its line would be readable.
     assert.equal((await ownerLogAfterBarrier()).trim().split('\n').length, ownerEvents.length,
       'JavaScript responses must not enter the HTML ownership log');
-    // Archetype details (E9 S3b, #543): the page decides for Standard and Wild alike (its meta robots
-    // follow the indexing rule), nginx keeps only every error out of the index.
-    const standardArchetype = await requestNginx(port, '/standard/archetypes/standard/tempo-mage/');
-    assert.equal(standardArchetype.status, 200, 'a Standard archetype must reach Next');
-    assert.match(standardArchetype.body, /Next archetype detail/);
-    assert.equal(standardArchetype.headers['x-robots-tag'], undefined,
-      'nginx must not put noindex on a Standard archetype: its page decides');
-    const weakArchetype = await requestNginx(port, '/standard/archetypes/standard/weak-mage/');
-    assert.equal(weakArchetype.status, 200);
-    assert.deepEqual(weakArchetype.headersDistinct['x-robots-tag'], ['noindex, follow'],
-      'a header the app sends passes through once, not hidden and not doubled');
-    const wildArchetype = await requestNginx(port, '/standard/archetypes/wild/tempo-mage/');
-    assert.equal(wildArchetype.status, 200);
-    assert.match(wildArchetype.body, /Next wild archetype detail/);
-    assert.equal(wildArchetype.headers['x-robots-tag'], undefined,
-      'nginx must not put noindex on a Wild archetype either: its page decides');
-    // The Wild list (#543): its own address, one permanent hop from the address without the slash, query kept.
-    const wildListRedirect = await requestNginx(port, '/standard/archetypes/wild?class=mage');
-    assert.equal(wildListRedirect.status, 301);
-    const wildListTarget = new URL(wildListRedirect.headers.location);
-    assert.equal(`${wildListTarget.pathname}${wildListTarget.search}`, '/standard/archetypes/wild/?class=mage');
-    const failedWildList = await requestNginx(port, '/standard/archetypes/wild/?fail=1');
-    assert.equal(failedWildList.status, 503, 'Wild archetype list upstream errors must retain their status');
-    assert.equal(failedWildList.headers['x-robots-tag'], 'noindex, nofollow', 'Wild archetype list errors must not be indexed');
-    // Deck hub and class pages (#309): one permanent hop adds the slash and keeps the query; Next answers an
-    // unknown class with its 404 and a missing catalog with its 503, both kept out of the index.
-    for (const [from, to] of [['/standard/decks?utm_source=x', '/standard/decks/?utm_source=x'],
-      ['/standard/decks/paladin?utm_source=x', '/standard/decks/paladin/?utm_source=x']]) {
-      const decksRedirect = await requestNginx(port, from);
-      assert.equal(decksRedirect.status, 301, `${from} normalizes its slash`);
-      const target = new URL(decksRedirect.headers.location);
-      assert.equal(`${target.pathname}${target.search}`, to);
-    }
-    for (const path of ['/standard/decks/?fail=1', '/standard/decks/paladin/?fail=1']) {
-      const failedDecks = await requestNginx(port, path);
-      assert.equal(failedDecks.status, 503, `${path} keeps the Next 503`);
-      assert.equal(failedDecks.headers['x-robots-tag'], 'noindex, nofollow', `${path} is not indexed`);
-    }
-    const missingClass = await requestNginx(port, '/standard/decks/necromancer/');
-    assert.equal(missingClass.status, 404, 'an unknown class reaches the Next 404');
-    assert.match(missingClass.body, /Next decks class missing/);
-    assert.equal(missingClass.headers['x-robots-tag'], 'noindex, nofollow', 'an unknown class is noindex, nofollow');
-    for (const path of ['/standard/archetypes/standard/missing-mage/', '/standard/archetypes/wild/missing-mage/']) {
-      const missing = await requestNginx(port, path);
-      assert.equal(missing.status, 404, `${path} keeps the Next 404`);
-      assert.match(missing.body, /missing/);
-      assert.equal(missing.headers['x-robots-tag'], 'noindex, nofollow', `${path} 404 is noindex, nofollow`);
-    }
-    // Not a Standard or Wild format, an unsafe slug or a slug over 120 characters never reaches Next.
-    for (const path of ['/standard/archetypes/arena/tempo-mage/', '/standard/archetypes/standard/Tempo-Mage/',
-      `/standard/archetypes/standard/${'a'.repeat(121)}/`, '/standard/meta/arena/tempo-mage/',
-      '/standard/meta/standard/Tempo-Mage', `/standard/meta/standard/${'a'.repeat(121)}`]) {
-      const invalid = await requestNginx(port, path);
-      assert.equal(invalid.status, 404, `${path} is a real 404`);
-      assert.equal(invalid.headers['x-robots-tag'], 'noindex, nofollow', `${path} 404 is noindex, nofollow`);
-      assert.equal(invalid.headers.location, undefined, `${path} must not redirect`);
-    }
-    // The old /standard/meta/<format>/<slug> family has one permanent hop to /standard/archetypes/...,
-    // with or without the slash, and the query string travels with it.
-    for (const [from, to] of [
-      ['/standard/meta/standard/tempo-mage', '/standard/archetypes/standard/tempo-mage/'],
-      ['/standard/meta/standard/tempo-mage/', '/standard/archetypes/standard/tempo-mage/'],
-      ['/standard/meta/wild/tempo-mage', '/standard/archetypes/wild/tempo-mage/'],
-      ['/standard/meta/wild/tempo-mage/', '/standard/archetypes/wild/tempo-mage/'],
-      ['/standard/meta/standard/tempo-mage?utm_source=yandex&yclid=123', '/standard/archetypes/standard/tempo-mage/?utm_source=yandex&yclid=123'],
-      ['/standard/meta/standard/tempo-mage/?utm_source=yandex', '/standard/archetypes/standard/tempo-mage/?utm_source=yandex'],
-    ]) {
-      const legacy = await requestNginx(port, from);
-      assert.equal(legacy.status, 301, `${from} must redirect permanently`);
-      const target = new URL(legacy.headers.location);
-      assert.equal(`${target.pathname}${target.search}`, to, `${from} goes straight to the archetype URL`);
-      assert.match(legacy.headers['cache-control'] || '', /no-store/, `${from} redirect stays easy to roll back`);
-      assert.equal(legacy.headers['x-robots-tag'], 'noindex, follow', `${from} redirect is noindex`);
-      // One hop: the target answers by itself and does not redirect again.
-      const landed = await requestNginx(port, `${target.pathname}${target.search}`);
-      assert.equal(landed.status, 200, `${from} lands on a page, not on a second redirect`);
-      assert.equal(landed.headers.location, undefined);
-    }
-    // A well-formed slug that the app does not know redirects once and then gets the app's 404.
-    const legacyMissing = await requestNginx(port, '/standard/meta/standard/missing-mage/');
-    assert.equal(legacyMissing.status, 301);
-    assert.equal(new URL(legacyMissing.headers.location).pathname, '/standard/archetypes/standard/missing-mage/');
-    const legacyHead = await requestNginx(port, '/standard/meta/standard/tempo-mage', 'HEAD');
-    assert.equal(legacyHead.status, 301);
-    assert.equal(new URL(legacyHead.headers.location).pathname, '/standard/archetypes/standard/tempo-mage/');
-    assert.equal(legacyHead.body, '');
-    // Meta of Wild has its own path: the slash is added in one hop, the page is Next's, an
-    // unknown segment is a real 404, and the old ?format=wild query is one hop with other keys kept.
-    const wildNoSlash = await requestNginx(port, '/standard/meta/wild?utm_source=x');
-    assert.equal(wildNoSlash.status, 301);
-    assert.equal(new URL(wildNoSlash.headers.location).pathname + new URL(wildNoSlash.headers.location).search, '/standard/meta/wild/?utm_source=x');
-    const wildPage = await requestNginx(port, '/standard/meta/wild/');
-    assert.equal(wildPage.status, 200);
-    assert.match(wildPage.body, /Next meta wild/);
-    assert.equal(wildPage.headers['x-robots-tag'], undefined, 'the Wild meta page is indexable');
-    assert.equal((await requestNginx(port, '/standard/meta/foo/')).status, 404);
-    for (const [from, to] of [
-      ['/standard/meta/?format=wild', '/standard/meta/wild/'],
-      ['/standard/meta?format=wild', '/standard/meta/wild/'],
-      ['/standard/meta?format=wild&rank=legend', '/standard/meta/wild/?rank=legend'],
-      ['/standard/meta/?format=wild&utm_source=x', '/standard/meta/wild/?utm_source=x'],
-      ['/standard/meta/?utm_source=x&format=wild', '/standard/meta/wild/?utm_source=x'],
-      ['/standard/meta/?a=1&format=wild&b=2', '/standard/meta/wild/?a=1&b=2'],
-    ]) {
-      const old = await requestNginx(port, from);
-      assert.equal(old.status, 301, `${from} must redirect permanently`);
-      const target = new URL(old.headers.location);
-      assert.equal(`${target.pathname}${target.search}`, to);
-      assert.match(old.headers['cache-control'] || '', /no-store/);
-    }
-    for (const path of ['/standard/meta/?format=standard', '/standard/meta/?format=wilder', '/standard/meta/']) {
-      assert.equal((await requestNginx(port, path)).status, 200, `${path} stays the Standard page`);
-    }
-    // The archetype URL without a slash still gets its slash in one hop, query kept, without noindex.
-    const archetypeSlash = await requestNginx(port, '/standard/archetypes/standard/tempo-mage?period=7d');
-    assert.equal(archetypeSlash.status, 301);
-    const archetypeSlashTarget = new URL(archetypeSlash.headers.location);
-    assert.equal(`${archetypeSlashTarget.pathname}${archetypeSlashTarget.search}`, '/standard/archetypes/standard/tempo-mage/?period=7d');
-    assert.equal(archetypeSlash.headers['x-robots-tag'], undefined,
-      'the slash redirect of an archetype carries no forced noindex');
-    for (const path of ['/cosmetics/', '/cosmetics/heroes/', '/cosmetics/coins/', '/cosmetics/pets/']) {
-      const listing = await requestNginx(port, path);
-      assert.equal(listing.status, 200, `${path} must reach Next`);
-      assert.match(listing.body, /Next \/cosmetics\//);
-      assert.equal(listing.headers['x-robots-tag'], undefined);
-    }
-    const cosmeticsFilter = await requestNginx(port, '/cosmetics/heroes/?class=mage');
-    assert.equal(cosmeticsFilter.status, 200);
-    assert.equal(cosmeticsFilter.headers['x-robots-tag'], 'noindex, follow');
-    const cosmeticsDetail = await requestNginx(port, '/cosmetics/heroes/HERO_QA_001/');
-    assert.equal(cosmeticsDetail.status, 200);
-    assert.match(cosmeticsDetail.body, /Next cosmetic detail/);
-    assert.equal(cosmeticsDetail.headers['x-robots-tag'], undefined);
-    const cosmeticsMissing = await requestNginx(port, '/cosmetics/heroes/MISSING/');
-    assert.equal(cosmeticsMissing.status, 404);
-    assert.equal(cosmeticsMissing.headers['x-robots-tag'], 'noindex, nofollow');
-    const cosmeticsOutage = await requestNginx(port, '/cosmetics/heroes/UNAVAILABLE/');
-    assert.equal(cosmeticsOutage.status, 503);
-    assert.equal(cosmeticsOutage.headers['retry-after'], '300');
-    assert.equal(cosmeticsOutage.headers['x-robots-tag'], 'noindex, nofollow');
-    for (const path of ['/cosmetics/unknown/', '/cosmetics/unknown/ID/', '/cosmetics/heroes/ID/extra/']) {
-      const invalid = await requestNginx(port, path);
-      assert.equal(invalid.status, 404, `${path} must remain a Next 404`);
-      assert.equal(invalid.headers['x-robots-tag'], 'noindex, nofollow');
-    }
-    const cosmeticsRedirect = await requestNginx(port, '/cosmetics/heroes/HERO_QA_001');
-    assert.equal(cosmeticsRedirect.status, 301);
-    assert.match(cosmeticsRedirect.headers.location || '', /\/cosmetics\/heroes\/HERO_QA_001\/$/);
     const guideFilter = await requestNginx(port, '/guides-archive/?q=arena');
     assert.equal(guideFilter.headers['x-robots-tag'], 'noindex, follow');
     // /articles/ is prerendered: its HTML is the same for every query, so a
@@ -1639,7 +1459,7 @@ http {
     const articlesPage = await requestNginx(port, '/articles/?page=2');
     assert.equal(articlesPage.headers['x-robots-tag'], 'noindex, follow');
     assert.equal((await requestNginx(port, '/articles/')).headers['x-robots-tag'], undefined);
-    for (const path of ['/guides-archive/guide-1/?fail=1', '/standard/archetypes/standard/tempo-mage/?fail=1']) {
+    for (const path of ['/guides-archive/guide-1/?fail=1']) {
       const failed = await requestNginx(port, path);
       assert.equal(failed.status, 503);
       assert.equal(failed.headers['x-robots-tag'], 'noindex, nofollow');
@@ -1666,19 +1486,6 @@ http {
     const failedContests = await requestNginx(port, '/contests/?fail=1');
     assert.equal(failedContests.status, 503, 'contest upstream errors must retain their status');
     assert.equal(failedContests.headers['x-robots-tag'], 'noindex, nofollow', 'contest errors must not be indexed');
-    const failedMatchups = await requestNginx(port, '/standard/matchups/?fail=1');
-    assert.equal(failedMatchups.status, 503, 'Standard matchups upstream errors must retain their status');
-    assert.equal(failedMatchups.headers['x-robots-tag'], 'noindex, nofollow', 'Standard matchups errors must not be indexed');
-    const failedMeta = await requestNginx(port, '/standard/meta/?fail=1');
-    assert.equal(failedMeta.status, 503, 'Standard meta upstream errors must retain their status');
-    assert.equal(failedMeta.headers['x-robots-tag'], 'noindex, nofollow', 'Standard meta errors must not be indexed');
-    const failedFunDecks = await requestNginx(port, '/standard/fun-decks/?fail=1');
-    assert.equal(failedFunDecks.status, 503, 'Fun decks upstream errors must retain their status');
-    assert.equal(failedFunDecks.headers['x-robots-tag'], 'noindex, nofollow', 'Fun decks errors must not be indexed');
-    const failedGold = await requestNginx(port, '/standard/vicious-gold/?fail=1');
-    assert.equal(failedGold.status, 503, 'Vicious Gold upstream errors must retain their status');
-    assert.equal(failedGold.headers['x-robots-tag'], 'noindex, nofollow', 'Vicious Gold errors must not be indexed');
-
     const adminRedirectResponse = await requestNginx(port, '/admin');
     assert.equal(adminRedirectResponse.status, 301, 'admin slash redirect');
     assert.equal(adminRedirectResponse.headers['x-robots-tag'], 'noindex, nofollow', 'admin redirect robots');
@@ -1782,57 +1589,6 @@ http {
       }
     }
 
-    const cardRedirect = await requestNginx(
-      port,
-      '/standard/cards/standard/CARD_OK?utm_source=contract',
-    );
-    assert.equal(cardRedirect.status, 301, 'card detail must normalize its slash once');
-    const cardRedirectTarget = new URL(cardRedirect.headers.location);
-    assert.equal(
-      `${cardRedirectTarget.pathname}${cardRedirectTarget.search}`,
-      '/standard/cards/standard/CARD_OK/?utm_source=contract',
-      'card detail slash normalization must preserve the query string',
-    );
-
-    const validCard = await requestNginx(port, '/standard/cards/standard/CARD_OK/');
-    assert.equal(validCard.status, 200, 'valid card SSR status must pass through nginx');
-    assert.match(validCard.body, /card-upstream-200/, 'valid card SSR body must pass through nginx');
-    assert.equal(
-      validCard.headers['x-robots-tag'],
-      'index, follow, max-image-preview:large',
-      'valid card robots policy must pass through nginx',
-    );
-
-    for (const segment of ['blizzard:12345', 'blizzard%3A12345', 'blizzard%3a12345']) {
-      const redirect = await requestNginx(port, `/standard/cards/standard/${segment}?period=7d`);
-      assert.equal(redirect.status, 301);
-      const target = new URL(redirect.headers.location);
-      assert.equal(target.pathname, '/standard/cards/standard/blizzard%3A12345/');
-      assert.equal(target.search, '?period=7d');
-      const detail = await requestNginx(port, `/standard/cards/standard/${segment}/`);
-      assert.equal(detail.status, 200);
-      assert.match(detail.body, /card-upstream-200/, 'Blizzard details reach the authoritative resolver');
-    }
-    const doubleEncoded = await requestNginx(port, '/standard/cards/standard/blizzard%253A12345/');
-    assert.equal(doubleEncoded.status, 404, 'double-encoded identity cannot become a valid card');
-
-    const missingCard = await requestNginx(port, '/standard/cards/standard/MISSING_1/');
-    assert.equal(missingCard.status, 404, 'missing card SSR status must pass through nginx');
-    assert.match(missingCard.body, /card-upstream-404/, 'missing card SSR body must pass through nginx');
-    assert.equal(missingCard.headers['x-robots-tag'], 'noindex, nofollow', 'missing card robots policy');
-    assert.match(missingCard.headers['cache-control'] || '', /no-store/, 'missing card cache policy');
-
-    const unavailableCard = await requestNginx(port, '/standard/cards/standard/OUTAGE_1/');
-    assert.equal(unavailableCard.status, 503, 'card catalog outage status must pass through nginx');
-    assert.match(unavailableCard.body, /card-upstream-503/, 'card catalog outage body must pass through nginx');
-    assert.equal(unavailableCard.headers['x-robots-tag'], undefined, 'a transient 503 must not carry noindex');
-    assert.equal(unavailableCard.headers['retry-after'], '300', 'outage retry policy must pass through nginx');
-    assert.match(unavailableCard.headers['cache-control'] || '', /no-store/, 'outage cache policy');
-    for (const path of ['/standard/cards/standard/?fail', '/standard/cards/wild/?fail']) {
-      const unavailableListing = await requestNginx(port, path);
-      assert.equal(unavailableListing.status, 503, path);
-      assert.equal(unavailableListing.headers['x-robots-tag'], undefined, `${path} 503 must not carry noindex`);
-    }
     const unavailableBuilder = await requestNginx(port, '/standard/deck-builder/?fail');
     assert.equal(unavailableBuilder.status, 503);
     assert.equal(unavailableBuilder.headers['x-robots-tag'], 'noindex, nofollow', 'only the card pages are exempt');

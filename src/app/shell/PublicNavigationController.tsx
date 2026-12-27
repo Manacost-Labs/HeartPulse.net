@@ -59,7 +59,6 @@ export function PublicNavigationController({ activeTab, pathname, location, acce
     statsHref={access.user ? '/me/' : null} statsActive={/^\/me(?:\/|$)/.test(pathname)} onNavigateStats={() => visit('/me/')}
     onToggleMobileMenu={() => setMenu(value => !value)} onCloseMobileMenu={closeMenu}
     onToggleCompact={toggleCompact} />
-    <MobileTabBar mode={mode} activeItem={place.item} menuOpen={menu}
-      onNavigate={item => visit(pathOfMenuItem(item))} onToggleMenu={() => setMenu(value => !value)} />
+    <MobileTabBar menuOpen={menu} onToggleMenu={() => setMenu(value => !value)} />
   </>;
 }

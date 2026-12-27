@@ -81,7 +81,7 @@ done
 
 fanout_dir="$(mktemp -d)"
 trap 'rm -rf "$fanout_dir"' EXIT
-fanout_paths=(/ /articles/ /standard/cards/ /favicon.ico "$known_card_path")
+fanout_paths=(/ /articles/ /faq/ /favicon.ico "$known_card_path")
 
 for edge_entry in "${edges[@]}"; do
 	region="${edge_entry%%:*}"

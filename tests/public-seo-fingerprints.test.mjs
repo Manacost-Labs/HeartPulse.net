@@ -100,9 +100,9 @@ test('a change of the registry record moves the fingerprint of that page only', 
     const before = fingerprintsOf(root);
     const registryFile = join(root, 'config/public-seo-pages.json');
     const registry = JSON.parse(readFileSync(registryFile, 'utf8'));
-    registry.pages['/standard/matchups'].description = `${registry.pages['/standard/matchups'].description} Дополнено.`;
+    registry.pages['/faq'].description = `${registry.pages['/faq'].description} Дополнено.`;
     writeFileSync(registryFile, JSON.stringify(registry));
-    assert.deepEqual(changedPages(before, fingerprintsOf(root)), [`${ORIGIN}/standard/matchups/`]);
+    assert.deepEqual(changedPages(before, fingerprintsOf(root)), [`${ORIGIN}/faq/`]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

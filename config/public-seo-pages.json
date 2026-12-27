@@ -4,8 +4,8 @@
     "/": {
       "policyRouteId": "home",
       "navigationRouteId": "home",
-      "title": "HearthPulse — Тир-лист и Винрейты для Арены Hearthstone",
-      "description": "Актуальная статистика Арены Hearthstone: тир-лист карт по классам, винрейты, легендарные группы. Данные обновляются автоматически 4 раза в сутки.",
+      "title": "HearthPulse — трекер для Hearthstone",
+      "description": "Скоро выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
       "sitemap": true
     },
     "/faq": {
@@ -42,96 +42,12 @@
       "description": "Безопасное подтверждение входа в приложение Manacost через системный браузер без передачи пароля desktop-клиенту.",
       "sitemap": false
     },
-    "/standard/matchups": {
-      "policyRouteId": "standard-matchups",
-      "navigationRouteId": "standard-matchups",
-      "title": "Матчапы Стандарта Hearthstone {year} | HearthPulse",
-      "description": "Матрица матчапов актуальной меты Стандарта Hearthstone по данным HSGuru: винрейты архетипов против друг друга для Легенды и Алмаза 4-1.",
-      "dataTitle": "Матчапы Hearthstone: винрейты колод, {month}[ | HearthPulse]",
-      "dataDescription": "Матрица матчапов Стандарта Hearthstone (хс){asOf}: винрейт популярных архетипов против каждого. Все ранги, данные HSGuru.",
-      "sitemap": true
-    },
-    "/standard/meta": {
-      "policyRouteId": "standard-meta",
-      "navigationRouteId": "standard-meta",
-      "title": "Мета Hearthstone, {year}: колоды и винрейты | HearthPulse",
-      "description": "Мета Хартстоуна (хс) {year}: тир-лист колод Стандарта и Вольного формата, винрейт и популярность архетипов. Данные HSGuru.",
-      "dataTitle": "Мета Hearthstone, {month}: колоды и винрейты",
-      "dataDescription": "Мета Хартстоуна (хс){asOf}: тир-лист колод Стандарта.[ Лидер — {leader}.][ Винрейт и популярность архетипов.] Данные HSGuru.",
-      "sitemap": true
-    },
-    "/standard/meta/wild": {
-      "policyRouteId": "standard-meta-wild",
-      "title": "Мета Вольного формата Hearthstone, {year} | HearthPulse",
-      "description": "Мета Вольного формата Хартстоуна (хс) {year}: тир-лист колод Вольного, винрейт и популярность архетипов. Данные HSGuru.",
-      "dataTitle": "Мета Вольного формата Hearthstone, {month}: колоды",
-      "dataDescription": "Мета Вольного формата Хартстоуна (хс){asOf}: тир-лист колод Вольного.[ Лидер — {leader}.][ Винрейт и популярность архетипов.] Данные HSGuru.",
-      "sitemap": true
-    },
-    "/standard/fun-decks": {
-      "policyRouteId": "fun-decks",
-      "navigationRouteId": "fun-decks",
-      "title": "Фан-колоды Hearthstone {year} | HearthPulse",
-      "description": "Свежая подборка необычных и off-meta колод Hearthstone для Стандарта и Вольного режима: составы карт, винрейт, число игр и готовые коды.",
-      "sitemap": true
-    },
-    "/standard/archetypes": {
-      "policyRouteId": "constructed-archetypes",
-      "navigationRouteId": "constructed-archetypes",
-      "title": "Архетипы Hearthstone: винрейт, {year} | HearthPulse",
-      "description": "Архетипы колод Хартстоуна (хс) {year}: винрейт, популярность и число игр в Стандарте и Вольном формате. Данные HSGuru.",
-      "dataTitle": "Архетипы Hearthstone: винрейт, {month} | HearthPulse",
-      "dataDescription": "Архетипы колод Хартстоуна (хс){asOf}: {archetypes} {format} — винрейт, популярность и число игр. Данные HSGuru.",
-      "sitemap": true
-    },
-    "/standard/archetypes/wild": {
-      "policyRouteId": "constructed-archetypes-wild",
-      "title": "Архетипы Вольного формата Hearthstone: винрейт, {year}",
-      "description": "Вольный формат Хартстоуна (хс) {year}: архетипы колод — винрейт, популярность и число игр каждого архетипа. Данные HSGuru.",
-      "dataTitle": "Архетипы Вольного формата Hearthstone: винрейт, {month}",
-      "dataDescription": "Вольный формат Хартстоуна (хс){asOf}: {archetypes} — винрейт, популярность и число игр каждого архетипа. Данные HSGuru.",
-      "sitemap": true
-    },
-    "/standard/decks": {
-      "policyRouteId": "standard-decks-hub",
-      "title": "Лучшие колоды Hearthstone (хс), {year} | HearthPulse",
-      "description": "Лучшие колоды Хартстоуна (хс) в Стандарте {year}: лучший архетип каждого из 11 классов — винрейт, игры и код колоды. Данные HSGuru.",
-      "dataTitle": "Лучшие колоды Hearthstone (хс), {month}[ | HearthPulse]",
-      "dataDescription": "Лучшие колоды Хартстоуна (хс) в Стандарте{asOf}: лучший архетип каждого из 11 классов — винрейт, игры и код колоды. Данные HSGuru.",
-      "sitemap": true
-    },
-    "/standard/vicious-gold": {
-      "policyRouteId": "standard-vicious-gold",
-      "navigationRouteId": "standard-vicious-gold",
-      "title": "Vicious Syndicate Gold — мета Стандарта {year} | HearthPulse",
-      "description": "Распределение классов и колод, готовые сборки и Power Tier по всем доступным рангам Vicious Syndicate Live.",
-      "sitemap": true
-    },
     "/standard/deck-builder": {
       "policyRouteId": "deck-builder",
       "navigationRouteId": "deck-builder",
       "title": "Конструктор колод Hearthstone | HearthPulse",
       "description": "Соберите колоду Стандарта или Вольного режима: выберите класс, добавьте карты и сохраните картинку колоды.",
       "sitemap": false
-    },
-    "/standard/cards": {
-      "policyRouteId": "standard-cards",
-      "navigationRouteId": "standard-cards",
-      "title": "Карты Hearthstone {year}: Стандарт и Вольный | HearthPulse",
-      "description": "Все карты Hearthstone Стандарта и Вольного формата: поиск, фильтры по классу и дополнению, характеристики, история изменений и колоды с каждой картой.",
-      "sitemap": true
-    },
-    "/standard": {
-      "policyRouteId": "mode-hub-standard",
-      "title": "Стандарт Hearthstone (хс): колоды, мета и архетипы",
-      "description": "Колоды Хартстоуна (хс) в Стандарте: самые популярные архетипы с винрейтом на дату данных, мета, матчапы, фан-колоды, карты и патчноуты.",
-      "sitemap": true
-    },
-    "/wild": {
-      "policyRouteId": "mode-hub-wild",
-      "title": "Вольный формат Hearthstone (хс): колоды и карты",
-      "description": "Вольный формат Hearthstone: самые популярные архетипы Вольного с винрейтом на дату данных, карты Вольного и страницы с переключателем формата.",
-      "sitemap": true
     },
     "/articles": {
       "policyRouteId": "articles",
@@ -147,43 +63,11 @@
       "description": "Публичная галерея артов Манакоста в высоком качестве: просмотр и скачивание доступны всем пользователям.",
       "sitemap": true
     },
-    "/cosmetics": {
-      "policyRouteId": "cosmetics",
-      "navigationRouteId": "cosmetics",
-      "title": "Косметика Hearthstone: скины, монеты и питомцы | HearthPulse",
-      "description": "Полная библиотека косметики Hearthstone: скины героев с анимациями, косметические монеты, питомцы, арты, звуки и способы получения.",
-      "sitemap": true
-    },
-    "/cosmetics/heroes": {
-      "policyRouteId": "cosmetics-kind",
-      "title": "Скины героев Hearthstone: портреты и анимации | HearthPulse",
-      "description": "Галерея скинов героев Hearthstone с русскими названиями, фильтрами по классу, редкости и способу получения, анимациями и звуками.",
-      "sitemap": true
-    },
-    "/cosmetics/coins": {
-      "policyRouteId": "cosmetics-kind",
-      "title": "Косметические монеты Hearthstone | HearthPulse",
-      "description": "Все косметические монеты Hearthstone с изображениями карт, crop-артами и списками карт, которые генерируют монеты или связаны с ними.",
-      "sitemap": true
-    },
-    "/cosmetics/pets": {
-      "policyRouteId": "cosmetics-kind",
-      "title": "Питомцы Hearthstone: раскраски и End Screen | HearthPulse",
-      "description": "Галерея питомцев Hearthstone со всеми вариантами раскрасок, отдельными страницами, дополнительными артами и изображениями End Screen.",
-      "sitemap": true
-    },
     "/guides-archive": {
       "policyRouteId": "guides-archive",
       "navigationRouteId": "guides-archive",
       "title": "Архив гайдов Hearthstone | HearthPulse",
       "description": "Архив старых гайдов, мета-отчетов и материалов Koloda Hearthstone в удобном формате для чтения.",
-      "sitemap": true
-    },
-    "/leaderboards": {
-      "policyRouteId": "leaderboards",
-      "navigationRouteId": "leaderboards",
-      "title": "Таблицы лидеров Hearthstone: рейтинг Blizzard | HearthPulse",
-      "description": "Официальные таблицы лидеров Hearthstone по регионам Европа, Америка и Азия: Стандарт, Вольный, Поля сражений, Арена и Твист.",
       "sitemap": true
     },
     "/contests": {
@@ -192,13 +76,6 @@
       "title": "Конкурсы Манакоста | HearthPulse",
       "description": "Конкурсы для подписчиков Манакоста: участие, автоматическая проверка подписки и публикация ID победителей после завершения.",
       "sitemap": false
-    },
-    "/streamers": {
-      "policyRouteId": "streamers",
-      "navigationRouteId": "streamers",
-      "title": "Стримеры Hearthstone и их колоды | HearthPulse",
-      "description": "Колоды стримеров Hearthstone с кодами, классами и рангами Легенды, ссылки на Twitch и YouTube и кто сейчас в эфире.",
-      "sitemap": true
     },
     "/admin": {
       "policyRouteId": "admin-panel",

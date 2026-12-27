@@ -99,6 +99,7 @@ test('a search string reads the same with or without its question mark', async (
 
   assert.equal(withMark.indexPolicy, 'noindex-follow');
   assert.equal(withoutMark.indexPolicy, 'noindex-follow');
-  assert.equal(withMark.canonicalUrl, `${ORIGIN}/standard/cards/wild/`);
+  assert.equal(withMark.canonicalUrl, null);
+  assert.equal(withoutMark.canonicalUrl, null);
   assert.equal((await resolvePublicUrlPolicy('/', '?page=2')).indexPolicy, 'index');
 });

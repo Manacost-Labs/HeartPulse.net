@@ -26,7 +26,11 @@
       "hasTouch": true
     }
   ],
-  "defaultProfiles": ["compact-min", "phone-baseline", "medium"],
+  "defaultProfiles": [
+    "compact-min",
+    "phone-baseline",
+    "medium"
+  ],
   "touchTargetRatchets": {
     "all-p0": {
       "total": 297,
@@ -44,9 +48,19 @@
       "path": "/",
       "access": "subscriber",
       "state": "content",
-      "ready": { "selector": ".home-stage" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
+      "ready": {
+        "selector": ".app-landing__head h1"
+      },
+      "capture": {
+        "mode": "viewport",
+        "anchor": "top"
+      },
+      "checks": [
+        "overflow",
+        "runtime-errors",
+        "axe",
+        "targets"
+      ],
       "representative": true
     },
     {
@@ -55,9 +69,19 @@
       "path": "/articles",
       "access": "anonymous",
       "state": "content",
-      "ready": { "selector": ".article-image-shell img" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
+      "ready": {
+        "selector": ".article-image-shell img"
+      },
+      "capture": {
+        "mode": "viewport",
+        "anchor": "top"
+      },
+      "checks": [
+        "overflow",
+        "runtime-errors",
+        "axe",
+        "targets"
+      ],
       "representative": true
     },
     {
@@ -66,65 +90,20 @@
       "path": "/faq",
       "access": "anonymous",
       "state": "content",
-      "ready": { "selector": ".faq-page__questions details" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
+      "ready": {
+        "selector": ".faq-page__questions details"
+      },
+      "capture": {
+        "mode": "viewport",
+        "anchor": "top"
+      },
+      "checks": [
+        "overflow",
+        "runtime-errors",
+        "axe",
+        "targets"
+      ],
       "representative": false
-    },
-    {
-      "id": "standard-matchups-anonymous",
-      "routeId": "standard-matchups",
-      "path": "/standard/matchups",
-      "access": "anonymous",
-      "state": "paywall",
-      "ready": { "selector": ".arena-paywall" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": false
-    },
-    {
-      "id": "standard-meta-anonymous",
-      "routeId": "standard-meta",
-      "path": "/standard/meta",
-      "access": "anonymous",
-      "state": "content",
-      "ready": { "selector": ".standard-meta-card" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": true
-    },
-    {
-      "id": "constructed-archetypes-anonymous",
-      "routeId": "constructed-archetypes",
-      "path": "/standard/archetypes",
-      "access": "anonymous",
-      "state": "content",
-      "ready": { "selector": ".archetypes-ledger" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": false
-    },
-    {
-      "id": "vicious-gold-anonymous",
-      "routeId": "standard-vicious-gold",
-      "path": "/standard/vicious-gold",
-      "access": "anonymous",
-      "state": "paywall",
-      "ready": { "selector": ".arena-paywall" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": false
-    },
-    {
-      "id": "standard-cards",
-      "routeId": "standard-cards",
-      "path": "/standard/cards",
-      "access": "anonymous",
-      "state": "content",
-      "ready": { "selector": ".constructed-cards__gallery-card" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": true
     },
     {
       "id": "admin-denied",
@@ -132,54 +111,20 @@
       "path": "/admin",
       "access": "anonymous",
       "state": "denied",
-      "ready": { "selector": ".admin-access-state, .admin-access-card" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
+      "ready": {
+        "selector": ".admin-access-state, .admin-access-card"
+      },
+      "capture": {
+        "mode": "viewport",
+        "anchor": "top"
+      },
+      "checks": [
+        "overflow",
+        "runtime-errors",
+        "axe",
+        "targets"
+      ],
       "representative": true
-    },
-    {
-      "id": "standard-cards-format",
-      "routeId": "standard-cards-format",
-      "path": "/standard/cards/standard",
-      "access": "anonymous",
-      "state": "content",
-      "ready": { "selector": ".constructed-cards__gallery-card" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": false
-    },
-    {
-      "id": "standard-card-detail",
-      "routeId": "standard-card-detail",
-      "path": "/standard/cards/standard/CARD_QA_1",
-      "access": "anonymous",
-      "state": "content",
-      "ready": { "selector": ".constructed-card-detail__hero" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": true
-    },
-    {
-      "id": "standard-matchups-subscriber",
-      "routeId": "standard-matchups",
-      "path": "/standard/matchups",
-      "access": "subscriber",
-      "state": "content",
-      "ready": { "selector": ".standard-matchups" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": false
-    },
-    {
-      "id": "vicious-gold-subscriber",
-      "routeId": "standard-vicious-gold",
-      "path": "/standard/vicious-gold",
-      "access": "subscriber",
-      "state": "content",
-      "ready": { "selector": ".vsgold" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": false
     },
     {
       "id": "not-found",
@@ -188,31 +133,20 @@
       "access": "anonymous",
       "state": "not-found",
       "transport": "nginx-html",
-      "ready": { "selector": ".not-found-page", "text": "Страница не найдена" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": false
-    },
-    {
-      "id": "standard-meta-subscriber",
-      "routeId": "standard-meta",
-      "path": "/standard/meta",
-      "access": "subscriber",
-      "state": "content",
-      "ready": { "selector": ".standard-meta-card", "text": "Чётный Чернокнижник" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
-      "representative": true
-    },
-    {
-      "id": "constructed-archetypes-subscriber",
-      "routeId": "constructed-archetypes",
-      "path": "/standard/archetypes",
-      "access": "subscriber",
-      "state": "content",
-      "ready": { "selector": ".archetype-row", "text": "Чётный Чернокнижник" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
+      "ready": {
+        "selector": ".not-found-page",
+        "text": "Страница не найдена"
+      },
+      "capture": {
+        "mode": "viewport",
+        "anchor": "top"
+      },
+      "checks": [
+        "overflow",
+        "runtime-errors",
+        "axe",
+        "targets"
+      ],
       "representative": false
     },
     {
@@ -221,9 +155,19 @@
       "path": "/admin?section=standard-data",
       "access": "admin",
       "state": "content",
-      "ready": { "selector": ".admin-parser-control" },
-      "capture": { "mode": "viewport", "anchor": "top" },
-      "checks": ["overflow", "runtime-errors", "axe", "targets"],
+      "ready": {
+        "selector": ".admin-parser-control"
+      },
+      "capture": {
+        "mode": "viewport",
+        "anchor": "top"
+      },
+      "checks": [
+        "overflow",
+        "runtime-errors",
+        "axe",
+        "targets"
+      ],
       "representative": true
     }
   ]

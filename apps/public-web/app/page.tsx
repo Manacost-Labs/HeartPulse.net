@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { loadPublicHome } from '@/apps/public-web/lib/publicHome';
+import { TrackerLanding } from '@/apps/public-web/ui/TrackerLanding';
 import { HomePageClient } from '@/apps/public-web/ui/HomePageClient';
 import { type PageSearchParams } from '@/apps/public-web/lib/searchParams';
 import { seoPageMetadata } from '@/apps/public-web/lib/seoPageMetadata';
@@ -15,10 +15,9 @@ export async function generateMetadata({ searchParams }: { searchParams: PageSea
 }
 
 export default async function Page({ searchParams }: { searchParams: PageSearchParams }) {
-  if ('login' in await searchParams) return <HomePageClient summary={null} articles={[]} login />;
-  const { summary, articles } = await loadPublicHome();
+  if ('login' in await searchParams) return <HomePageClient login />;
   return <>
     <SeoStructuredData path="/" />
-    <HomePageClient summary={summary} articles={articles} login={false} />
+    <HomePageClient><TrackerLanding /></HomePageClient>
   </>;
 }

@@ -59,28 +59,7 @@ async function waitForDrawer(page, expected) {
 }
 
 /** Makes the menu list the mode holding a link, as a reader does: open the mode switch and choose the mode's banner. */
-async function openModeFor(page, linkSelector) {
-  const mode = await page.evaluate(selector => {
-    const link = document.querySelector(selector);
-    return link && link.getClientRects().length === 0 ? link.closest('.hp-nav-list')?.dataset.for ?? null : null;
-  }, linkSelector);
-  if (!mode) return;
-  const root = linkSelector.startsWith('#arena-mobile-menu') ? '#arena-mobile-menu' : '.arena-sidebar';
-  await page.click(`${root} details.hp-mode > summary`);
-  // The banners rise in one after another; press once the chosen one has settled.
-  await page.waitForFunction(selector => {
-    const card = document.querySelector(selector);
-    return card?.checkVisibility() && !card.getAnimations({ subtree: true }).length && getComputedStyle(card).opacity === '1';
-  }, {}, `${root} [data-mode-card][data-mode="${mode}"]`);
-  const destination = await page.$eval(`${root} [data-mode-card][data-mode="${mode}"]`, card => new URL(card.href).pathname);
-  await page.click(`${root} [data-mode-card][data-mode="${mode}"]`);
-  await page.waitForFunction(path => location.pathname === path && !document.querySelector('[data-navigation-progress="pending"]'), { timeout: 15_000 }, destination);
-  if (root === '#arena-mobile-menu' && !(await page.$eval(root, node => node.matches(':popover-open')))) {
-    await page.click('button[aria-controls="arena-mobile-menu"]');
-    await page.waitForFunction(selector => document.querySelector(selector)?.matches(':popover-open'), {}, root);
-  }
-  await page.waitForFunction(selector => document.querySelector(selector)?.getClientRects().length > 0, { timeout: 15_000 }, linkSelector);
-}
+
 
 test('the mobile drawer opens before hydration, animates both ways and closes as a page leaves', async () => {
   const express = http.createServer((request, response) => signedOut(response));
@@ -152,7 +131,7 @@ test('the mobile drawer opens before hydration, animates both ways and closes as
       menu.scrollTop = Math.min(160, Math.floor((menu.scrollHeight - menu.clientHeight) / 2));
       return menu.scrollTop;
     });
-    assert.ok(kept > 0, 'the drawer list is longer than a low phone window');
+    assert.equal(kept, 0, 'the two tracker links fit even in a short drawer');
     await page.keyboard.press('Escape');
     await waitForDrawer(page, { shown: false, locked: '' });
     await page.click('.arena-mobile-nav-toggle');
@@ -209,9 +188,8 @@ test('the mobile drawer opens before hydration, animates both ways and closes as
     // The drawer slides in on a transition: click once it is on screen.
     await page.waitForFunction(() => document.querySelector('#arena-mobile-menu').getBoundingClientRect().left >= 0
       && !document.querySelector('#arena-mobile-menu').getAnimations().length, { timeout: 5_000 });
-    await openModeFor(page, '#arena-mobile-menu .hp-nav-list a[href="/standard/matchups/"]');
-    await page.click('#arena-mobile-menu .hp-nav-list a[href="/standard/matchups/"]');
-    await page.waitForFunction(() => location.pathname === '/standard/matchups/' && document.readyState === 'complete', { timeout: 10_000 });
+    await page.click('#arena-mobile-menu a[href="/"]');
+    await page.waitForFunction(() => location.pathname === '/' && document.readyState === 'complete', { timeout: 10_000 });
     assert.equal(await page.evaluate(() => sessionStorage.getItem('left-at')), null, 'client navigation keeps the document');
     assert.deepEqual(await page.evaluate(() => ({
       position: document.body.style.position,

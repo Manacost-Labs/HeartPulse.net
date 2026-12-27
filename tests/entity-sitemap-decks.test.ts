@@ -43,10 +43,8 @@ test('the class keys of the segment are the classes the page serves and the rout
   assert.deepEqual(DECK_CLASSES.map(entry => entry.key), [...DECK_CLASS_KEYS]);
   assert.deepEqual(route?.pathParameters?.classKey?.allowedValues, [...DECK_CLASS_KEYS]);
   assert.equal(CLASS_DECKS_MIN_ARCHETYPES, 4);
-  // The deploy warm-up primes the hub and every class page (dynamic pages: no ISR copy to revalidate).
-  const warmed = DATA_PAGES.filter(page => page.path.startsWith('/standard/decks/'));
-  assert.deepEqual(warmed.map(page => page.path), ['/standard/decks/', ...DECK_CLASS_KEYS.map(key => `/standard/decks/${key}/`)]);
-  assert.ok(warmed.every(page => !('isr' in page)));
+  assert.deepEqual(DATA_PAGES.filter(page => page.path.startsWith('/standard/decks/')), [],
+    'permanent redirects must not warm an obsolete class page');
 });
 
 test('a class enters the segment exactly when its page is indexable', () => {

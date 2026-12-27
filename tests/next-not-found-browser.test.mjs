@@ -15,9 +15,9 @@ test('unknown Next HTML uses the public 404 shell without changing card-specific
     assert.match(html, /name="robots" content="noindex, nofollow"/);
     assert.match(html, /href="\/articles\/?"/);
 
-    const missingCard = await fetch(`${runtime.nextOrigin}/standard/cards/standard/missing-card-999999/`);
-    assert.equal(missingCard.status, 404);
-    assert.match(await missingCard.text(), /Карта не найдена/);
+    const moved = await fetch(`${runtime.nextOrigin}/standard/cards/standard/CATA_785/`, { redirect: 'manual' });
+    assert.equal(moved.status, 301);
+    assert.match(moved.headers.get('location'), /^https:\/\/hs-manacost\.ru\/library\//);
 
     browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
       headless: true, args: ['--no-sandbox'] });

@@ -3,12 +3,9 @@ import test from 'node:test';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startQaNextRuntime } from '../scripts/qa/nextRuntime.mjs';
 
-// The page search field of each Standard section that shares the field styles.
-// Every page also has the global header search, so the field is named.
+// Keep testing pointer and keyboard focus on the retained archive.
 const SEARCH_FIELDS = [
-  ['/standard/meta/', 'input[placeholder^="Найти архетип"]'],
-  ['/standard/archetypes/', 'input[placeholder^="Найти архетип"]'],
-  ['/standard/fun-decks/', 'input[placeholder="Найти колоду или класс"]'],
+  ['/guides-archive/', 'input[placeholder^="Поиск по архиву"]'],
 ];
 
 test('search fields keep their shape during pointer typing and retain a Tab indicator', async () => {

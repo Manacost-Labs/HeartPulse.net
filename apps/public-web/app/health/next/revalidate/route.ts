@@ -4,8 +4,7 @@ import { DATA_PAGE_PROBES, dataSourceAvailable, type DataPageProbePath } from '@
 import { isLocalRevalidateRequest } from '@/apps/public-web/lib/localRevalidateRequest';
 
 /** Prerendered pages whose build copy has no data (CI builds without the Express API). */
-const DATA_PAGES = ['/standard/meta', '/standard/meta/wild', '/articles', '/standard/matchups', '/standard/vicious-gold',
-  '/standard', '/wild', '/guides-archive'] as const satisfies readonly DataPageProbePath[];
+const DATA_PAGES = ['/articles', '/guides-archive'] as const satisfies readonly DataPageProbePath[];
 
 /**
  * Marks the prerendered data pages stale right after a deploy, so the next

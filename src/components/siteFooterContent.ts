@@ -17,18 +17,12 @@ const navigationLink = (id: NavigationId, label?: string): FooterLink => {
   return { label: label ?? route.label, href: canonicalPagePath(route.path) };
 };
 
-/**
- * The mode hubs (`apps/public-web/lib/modeHubs.ts`, #557): every page links to
- * them, so each mode landing gets its links from the whole site.
- */
-const MODE_HUB_LINKS: readonly FooterLink[] = [
-  { label: 'Стандарт', href: '/standard/' },
-  { label: 'Вольный формат', href: '/wild/' },
-];
-
 export const FOOTER_COLUMNS: readonly FooterColumn[] = [
-  { title: 'Режимы', navLabel: 'Режимы игры', links: MODE_HUB_LINKS },
-  { title: 'Разделы', navLabel: 'Навигация по сайту', links: (['home', 'standard-meta', 'standard-cards', 'articles', 'gallery'] as const).map(id => navigationLink(id)) },
+  { title: 'HearthPulse', navLabel: 'Навигация по сайту', links: [
+    navigationLink('home', 'О трекере'), { label: 'Мой профиль', href: '/?login' }] },
+  { title: 'Манакост', links: [
+    { label: 'Статистика Hearthstone', href: 'https://hs-manacost.ru/meta/', external: true },
+    { label: 'Колоды', href: 'https://hs-manacost.ru/hearthstone-top-decks/', external: true }] },
   { title: 'Сообщество', links: [
     { label: 'Telegram', href: 'https://t.me/manacost_ru', external: true },
     { label: 'Boosty', href: 'https://boosty.to/kolodahearthstone', external: true }] },

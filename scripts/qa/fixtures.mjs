@@ -305,6 +305,7 @@ export const fixtures = {
       { archetype: 'Rainbow Mage', archetypeLabel: 'Радужный Маг', winrate: 49.6, cells: [{ opponent: 'Control Warrior', opponentLabel: 'Контроль Воин', winrate: 45.2 }, { opponent: 'Rainbow Mage', opponentLabel: 'Радужный Маг', winrate: 50 }] },
     ],
   },
+  '/api/gallery': { items: [] },
   '/api/guides-archive': {
     page: 1,
     limit: 18,

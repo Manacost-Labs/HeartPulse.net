@@ -66,7 +66,7 @@ assert.equal(webVitalPayload({ ...lcp, value: Number.NaN }), null);
 assert.equal(webVitalPayload({ ...lcp, value: -1 }), null);
 
 assert.deepEqual(webVitalPage('/standard/cards/standard/CARD_QA_0002/', false),
-  { route: '/standard/cards/[format]/[cardId]/', device: 'mobile' });
+  { route: 'other', device: 'mobile' });
 assert.deepEqual(webVitalPage('/', true), { route: '/', device: 'desktop' });
 assert.deepEqual(webVitalPage('/no-such-page/', true), { route: 'other', device: 'desktop' });
 

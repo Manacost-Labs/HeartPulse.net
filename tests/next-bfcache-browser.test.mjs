@@ -5,27 +5,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
 import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
-import { OPEN_FRAME } from './fixtures/viciousGoldSentinels.mjs';
-
-// A well-formed paid report (the sentinel REPORT is for the open-frame field checks, not for drawing).
-const row = (deck, deckLabel, cls, classLabel, classIcon, frequency) => ({ deck, deckLabel, class: cls, classLabel, classIcon,
-  frequency, archetypeSlug: null, build: null });
-const REPORT = {
-  title: 'Vicious Syndicate Gold', format: 'Standard', games: 917_331, source: 'Vicious Syndicate Live',
-  sourceUrl: 'https://www.vicioussyndicate.com/data-reaper-live/', updatedAt: '2026-11-20T08:15:00.000Z', minimumDeckFrequency: 0.5,
-  timeRanges: { distribution: 'lastDay', tierLadder: 'lastWeek', tierMatchups: 'last2Weeks' },
-  classDistribution: [{ class: 'Warrior', classLabel: 'Воин', classIcon: 'warrior', frequency: 58.4 },
-    { class: 'Mage', classLabel: 'Маг', classIcon: 'mage', frequency: 41.6 }],
-  deckDistribution: [row('Dragon Warrior', 'Драконий Воин', 'Warrior', 'Воин', 'warrior', 17.73),
-    row('Protoss Mage', 'Протосс Маг', 'Mage', 'Маг', 'mage', 9.47)],
-  tierList: [{ rankBracket: 'All ranks', rankLabel: 'Все ранги', decks: [
-    { ...row('Protoss Mage', 'Протосс Маг', 'Mage', 'Маг', 'mage'), rank: 1, winrate: 54.91 }] }],
-  buildCoverage: { found: 0, total: 2 },
-};
+import { guide, serveTeaser } from './helpers/trackerGuide.mjs';
 
 const READER = { id: 'bf-reader', email: 'reader@example.test', name: 'Читатель Кэша', role: 'user' };
 const OTHER = { id: 'bf-other', email: 'other@example.test', name: 'Другой Посетитель', role: 'user' };
-const SUBSCRIBED = { hasAccess: true, entitlements: { standard: true, arena: true }, source: 'boosty', checkedAt: null,
+const SUBSCRIBED = { hasAccess: true, entitlements: { guidesArchive: true, standard: true, arena: true }, source: 'boosty', checkedAt: null,
   stale: false, message: '', boosty: { checked: true, hasAccess: true }, patreon: {}, telegram: {} };
 const UNSUBSCRIBED = { ...SUBSCRIBED, hasAccess: false, entitlements: {}, boosty: { checked: true, hasAccess: false } };
 const ACCOUNTS = { reader: { user: READER, subscription: SUBSCRIBED }, other: { user: OTHER, subscription: UNSUBSCRIBED } };
@@ -58,11 +42,9 @@ async function startGateway(nextOrigin) {
       if (gateway.subscriptionDelay === 'error') return json(503, { error: 'unavailable' });
       return setTimeout(() => json(200, account.subscription), gateway.subscriptionDelay);
     }
-    // VS Gold, the paid page of these scenarios: the open frame for everyone, the paid report only for the plan.
-    if (url.pathname === '/api/vicious-syndicate-gold/public') return json(200, OPEN_FRAME);
-    if (url.pathname === '/api/vicious-syndicate-gold' || url.pathname === '/api/vicious-syndicate-gold/builds') {
-      if (!account?.subscription.entitlements.standard) return json(401, { error: 'guest' });
-      return json(200, url.pathname.endsWith('/builds') ? { builds: [], buildCoverage: REPORT.buildCoverage } : REPORT);
+    if (url.pathname.startsWith('/api/guides-archive/')) {
+      if (!account?.subscription.entitlements.guidesArchive) return json(401, { error: 'guest' });
+      return json(200, guide);
     }
     if (url.pathname.startsWith('/api/')) return json(401, { error: 'guest' });
     const upstream = http.request(next, { method: request.method, path: request.url, headers: request.headers },
@@ -72,13 +54,7 @@ async function startGateway(nextOrigin) {
   return Object.assign(gateway, { server, origin: await listenLocal(server), sessions });
 }
 
-// Express as Next.js reads it on the server: VS Gold's open frame prints into the HTML; anything else is refused.
-function startExpress() {
-  return http.createServer((request, response) => {
-    if (new URL(request.url, 'http://express').pathname !== '/api/vicious-syndicate-gold/public') return response.writeHead(401).end();
-    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(OPEN_FRAME));
-  });
-}
+const startExpress = () => http.createServer(serveTeaser);
 
 // Navigates like a link the visitor follows (renderer-initiated, not prerendered).
 async function follow(page, path) {
@@ -98,8 +74,8 @@ async function watchRestore(page) {
     if (window.__restoreWatched) return;
     window.__restoreWatched = true;
     const snapshot = () => ({
-      // VS Gold's paid report: the open frame carries `data-locked`, the report does not.
-      paid: Boolean(document.querySelector('div.vsgold:not([data-locked])')),
+      // Only the paid text counts. A guest can see the excerpt.
+      paid: Boolean(document.querySelector('.guide-archive-reader:not(.guide-archive-excerpt)')),
       reader: document.body.textContent.includes('Читатель Кэша'),
       avatar: Boolean(document.querySelector('.arena-sidebar-profile-avatar')),
     });
@@ -119,10 +95,10 @@ async function restoredState(page, settled = 0) {
 }
 
 // Arena and Battlegrounds, whose pages were closed whole, moved to hs-manacost.ru: VS Gold is the paid page here.
-const PAID_PAGE = '/standard/vicious-gold/';
-const PAID_VIEW = 'div.vsgold:not([data-locked])';
+const PAID_PAGE = '/guides-archive/arena-100-percent/';
+const PAID_VIEW = '.guide-archive-reader:not(.guide-archive-excerpt)';
 // Where a guest's page settles: the open frame with its locks drawn.
-const LOCKED_VIEW = '.vsgold[data-locked][data-access-settled]';
+const LOCKED_VIEW = '.guide-archive-lock';
 
 async function openReader(browser, origin, account, path = PAID_PAGE, paid = PAID_VIEW) {
   const page = await browser.newPage();
@@ -162,15 +138,15 @@ test('public documents allow the back/forward cache and account documents keep n
     };
     // Only anonymous public documents invite the regional edge to keep a copy.
     const edge = async path => (await fetch(`${next.origin}${path}`, { redirect: 'manual' })).headers.get('x-hearthpulse-edge-cache');
-    for (const path of ['/', '/standard/matchups/', '/standard/vicious-gold/', '/guides-archive/', '/cosmetics/']) {
+    for (const path of ['/', '/articles/', '/guides-archive/']) {
       assert.equal(await header(path), '200 private, no-cache', path);
     }
-    assert.equal(await header('/standard/matchups/', { method: 'HEAD' }), '200 private, no-cache');
-    for (const path of ['/', '/?utm_source=x', '/standard/matchups/']) assert.equal(await edge(path), 'anonymous', path);
+    assert.equal(await header('/articles/', { method: 'HEAD' }), '200 private, no-cache');
+    for (const path of ['/', '/?utm_source=x', '/articles/']) assert.equal(await edge(path), 'anonymous', path);
     for (const path of ['/?login', '/?login=1', '/admin/', '/id/abc/', '/faq/']) assert.equal(await edge(path), null, path);
     // Like Cache-Control, the marker rides on every status of a listed family;
     // the edge stores only a 200, so this 503 is never kept.
-    assert.equal(await edge('/standard/cards/standard/CARD_QA_1/'), 'anonymous');
+    assert.equal(await edge('/standard/cards/standard/CARD_QA_1/'), null);
     // The account page, cookie-dependent admin documents, profiles and errors keep Next's no-store.
     const noStore = 'private, no-cache, no-store, max-age=0, must-revalidate';
     for (const path of ['/?login', '/admin/', '/deck-builder/', '/archetypes/']) {
@@ -180,7 +156,7 @@ test('public documents allow the back/forward cache and account documents keep n
       assert.equal(await header(path), `404 ${noStore}`, path);
     }
     // proxy.ts answers an unverifiable entity itself; its 503 is never cached.
-    assert.equal(await header('/standard/cards/standard/CARD_QA_1/'), '503 private, no-store');
+    assert.match(await header('/standard/cards/standard/CARD_QA_1/'), /^301 public/);
     // Arena and Battlegrounds moved to hs-manacost.ru: their old addresses are permanent redirects, never kept here.
     for (const path of ['/tierlist/', '/heroes/123/']) assert.match(await header(path), /^301 public, max-age=86400$/, path);
     // Prerendered support pages keep their own caching.
@@ -209,14 +185,14 @@ test('Back restores public pages from the back/forward cache and never shows a s
     cdp.on('Page.backForwardCacheNotUsed', event => notRestored.push(...event.notRestoredExplanations.map(item => item.reason)));
     await guest.goto(`${gateway.origin}${PAID_PAGE}`, { waitUntil: 'load' });
     await guest.waitForSelector(LOCKED_VIEW);
-    await guest.evaluate(() => scrollTo(0, 600));
+    const scrollOffset = await guest.evaluate(() => { scrollTo(0, 600); return scrollY; });
     await watchRestore(guest);
     await follow(guest, '/faq/');
     await back(guest);
     const guestState = await restoredState(guest);
     assert.deepEqual(notRestored, [], 'the guest page must be restorable');
     assert.equal(guestState.marker, true, 'Back must restore the same document, not reload it');
-    assert.equal(await guest.evaluate(() => scrollY), 600, 'the restored page keeps its scroll position');
+    assert.equal(await guest.evaluate(() => scrollY), scrollOffset, 'the restored page keeps its scroll position');
     await guest.close();
 
     // A phone visitor who leaves through the open menu comes back to a closed,
@@ -338,7 +314,7 @@ test('a restored page shows an account only with its confirmed subscription', as
         await reader.waitForSelector(LOCKED_VIEW, { timeout: 20000 });
         assert.equal(await reader.evaluate(() => document.body.textContent.includes('Читатель Кэша')), false,
           'a subscription that never answers leaves the restored page without the account');
-        assert.equal(await reader.$(PAID_VIEW), null, 'nor its paid report');
+        assert.equal(await reader.$(PAID_VIEW), null, 'nor its paid guide');
       } else {
         await reader.waitForSelector(PAID_VIEW, { timeout: 15000 });
       }
@@ -372,7 +348,7 @@ test('a restored page shows an account only with its confirmed subscription', as
       await guestPage.waitForSelector(LOCKED_VIEW, { timeout: 20000 });
       assert.equal(await guestPage.evaluate(() => document.body.textContent.includes('Читатель Кэша')), false,
         'a failed subscription check leaves the restored page without the account');
-      assert.equal(await guestPage.$(PAID_VIEW), null, 'nor its paid report');
+      assert.equal(await guestPage.$(PAID_VIEW), null, 'nor its paid guide');
     });
 
     await Promise.all([subscriber(2500), subscriber('hang'), signedInElsewhere(2500), signedInElsewhere('error')]);
@@ -467,39 +443,3 @@ async function openModeFor(page, linkSelector) {
   }
   await page.waitForFunction(selector => document.querySelector(selector)?.getClientRects().length > 0, { timeout: 15_000 }, linkSelector);
 }
-
-test('client routes revalidate shared access after revocation and account changes', async () => {
-  const legacy = http.createServer((_request, response) => response.writeHead(401).end());
-  let next, gateway, browser;
-  try {
-    next = await startNextServer({ legacyOrigin: await listenLocal(legacy) });
-    gateway = await startGateway(next.origin);
-    browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] });
-    const { page, pageErrors } = await openReader(browser, gateway.origin, 'reader');
-    await page.evaluate(() => { window.__sharedMenu = document.querySelector('.arena-sidebar'); });
-    assert.equal(await page.evaluate(() => window.__sharedMenu === document.querySelector('.arena-sidebar')), true);
-    gateway.sessions.delete('reader');
-    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/standard/matchups/"]');
-    await page.click('.arena-sidebar .hp-nav-list a[href="/standard/matchups/"]');
-    await page.waitForFunction(() => location.pathname === '/standard/matchups/' && !document.body.textContent.includes('Читатель Кэша'));
-    await page.evaluate(() => history.back());
-    await page.waitForFunction(() => location.pathname === '/standard/vicious-gold/');
-    await page.waitForSelector('.vsgold');
-    assert.equal(await page.$(PAID_VIEW), null, 'revoked access must not reappear on client Back');
-    await page.setCookie({ name: 'bf_session', value: 'other', url: gateway.origin });
-    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/standard/archetypes/"]');
-    await page.click('.arena-sidebar .hp-nav-list a[href="/standard/archetypes/"]');
-    await page.waitForFunction(() => location.pathname === '/standard/archetypes/');
-    await page.evaluate(() => history.back());
-    await page.waitForFunction(() => location.pathname === '/standard/vicious-gold/' && document.body.textContent.includes('Другой Посетитель'));
-    await page.waitForSelector('.vsgold');
-    assert.equal(await page.$(PAID_VIEW), null, 'the new account has no paid grants');
-    assert.equal(await page.evaluate(() => window.__sharedMenu === document.querySelector('.arena-sidebar')), true);
-    assert.deepEqual(pageErrors, []);
-  } finally {
-    if (browser) await browser.close();
-    if (gateway) await closeLocal(gateway.server);
-    if (next) await next.close();
-    await closeLocal(legacy);
-  }
-});

@@ -1,6 +1,6 @@
 import { isPlainNavigationClick } from '../routing/isPlainNavigationClick';
 import {
-  NavigationRouteLinks, NavigationModeLists, NavigationModePicker,
+  NavigationRouteLinks,
   type NavigationBadges, type NavigationRoute,
 } from './NavigationItems';
 import type { ReactNode, RefObject } from 'react';
@@ -8,8 +8,6 @@ import { BarChart3, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import {
   ADMIN_TABS,
   HOME_TABS,
-  STANDARD_TABS,
-  WILD_TABS,
   modeOfTab,
   type TabId,
 } from '../routing/navigationRoutes';
@@ -54,18 +52,13 @@ type TreeProps = Pick<PublicNavigationProps, 'activeTab' | 'activeItem' | 'pageM
   variant: 'mobile' | 'sidebar';
 };
 
-/** The mode switch and «Главная» stay above the list, in that order; the list scrolls on a low window while the switch's panel opens beside it. */
-function NavigationTree({ variant, activeTab, activeItem, pageMode: namedMode, appIsContestAdmin, badges, mode, onNavigate, visibleCommunityTabs }: TreeProps) {
+function NavigationTree({ variant, activeTab, activeItem, appIsContestAdmin, badges, onNavigate }: TreeProps) {
   const linkProps = { activeItem: activeItem === undefined ? activeTab : activeItem, variant, badges, onNavigate };
-  const pageMode = pageModeOf({ pageMode: namedMode, activeTab }) ?? null;
   return <>
     <div className="hp-nav-top">
-      <NavigationModePicker variant={variant} mode={mode} pageMode={pageMode} onNavigate={onNavigate} />
       <NavigationRouteLinks routes={HOME_TABS} {...linkProps} />
     </div>
     <div className="hp-nav-scroll">
-      <NavigationModeLists {...linkProps} pageMode={pageMode}
-        routesOf={{ standard: STANDARD_TABS, wild: WILD_TABS, community: visibleCommunityTabs }} />
       {appIsContestAdmin && <div className="hp-nav-admin">
         <NavigationRouteLinks routes={ADMIN_TABS} {...linkProps} />
       </div>}

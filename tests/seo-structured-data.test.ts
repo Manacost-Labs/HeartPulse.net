@@ -32,46 +32,9 @@ test('the home graph links its page to the site and the breadcrumb and marks the
   assert.equal(byType(graph, 'WebSite')!.breadcrumb, undefined, 'the site node is not a page in the trail');
 });
 
-test('a dataset is dated by its data, never by the clock of the server', async () => {
-  const dataset = byType((await seoStructuredDataGraph('/standard/archetypes/', { dateModified: UPDATED_AT }))!['@graph'], 'Dataset')!;
-  assert.equal(dataset.dateModified, '2026-10-28T23:00:04.000Z', 'the full instant the source gave');
-  assert.equal('license' in dataset, false, 'the site terms are not a licence for the data');
-  assert.equal('creator' in dataset, false, 'the site is not the creator of data it derives from other sources');
-  assert.equal(dataset.inLanguage, 'ru');
-  for (const facts of [{}, { dateModified: null }, { dateModified: '' }, { dateModified: 'вчера' }]) {
-    const undated = byType((await seoStructuredDataGraph('/standard/archetypes/', facts))!['@graph'], 'Dataset')!;
-    assert.equal('dateModified' in undated, false, `no public date, no dateModified: ${JSON.stringify(facts)}`);
-  }
-});
-
-test('the meta page describes its teaser as a dataset and dates the page by it', async () => {
-  const dated = (await seoStructuredDataGraph('/standard/meta/', { dateModified: UPDATED_AT }))!['@graph'];
-  assert.deepEqual(dated.map(node => node['@type']), ['Organization', 'BreadcrumbList', 'CollectionPage', 'Dataset']);
-  const collection = byType(dated, 'CollectionPage')!;
-  const dataset = byType(dated, 'Dataset')!;
-  assert.equal(dataset['@id'], 'https://hearthpulse.net/standard/meta/#dataset');
-  assert.deepEqual(collection.about, { '@id': 'https://hearthpulse.net/standard/meta/#dataset' });
-  assert.equal(collection.dateModified, '2026-10-28T23:00:04.000Z');
-  assert.equal(dataset.dateModified, '2026-10-28T23:00:04.000Z');
-  assert.deepEqual(dataset.isBasedOn, { '@type': 'Dataset', name: 'HSGuru: Meta', url: 'https://www.hsguru.com/meta' });
-  assert.deepEqual(dataset.variableMeasured, [
-    { '@type': 'PropertyValue', name: 'Винрейт', unitText: '%' },
-    { '@type': 'PropertyValue', name: 'Популярность', unitText: '%' },
-    { '@type': 'PropertyValue', name: 'Число игр' },
-  ]);
-
-  const undated = (await seoStructuredDataGraph('/standard/meta/'))!['@graph'];
-  assert.equal('dateModified' in byType(undated, 'CollectionPage')!, false);
-  assert.equal('dateModified' in byType(undated, 'Dataset')!, false);
-});
-
-test('the source address of the page replaces the registry one, but only an https address', async () => {
-  const origin = async (sourceUrl: string | null) =>
-    byType((await seoStructuredDataGraph('/standard/meta/', { sourceUrl }))!['@graph'], 'Dataset')!.isBasedOn;
-  assert.deepEqual(await origin('https://www.hsguru.com/meta?format=2&min_games=100'),
-    { '@type': 'Dataset', name: 'HSGuru: Meta', url: 'https://www.hsguru.com/meta?format=2&min_games=100' });
-  for (const unsafe of [null, '', 'http://www.hsguru.com/meta', 'javascript:alert(1)', 'not an address']) {
-    assert.equal((await origin(unsafe) as { url: string }).url, 'https://www.hsguru.com/meta', String(unsafe));
+test('moved pages have no local structured data', async () => {
+  for (const path of ['/standard/archetypes/', '/standard/meta/', '/cosmetics/', '/leaderboards/', '/streamers/']) {
+    assert.equal(await seoStructuredDataGraph(path, {dateModified: UPDATED_AT}), null);
   }
 });
 
@@ -85,10 +48,10 @@ test('only an https address on HSGuru is taken for the source of the data', () =
 });
 
 test('references to registered pages use their canonical trailing-slash URLs', async () => {
-  const graph = (await seoStructuredDataGraph('/standard/matchups'))!['@graph'];
+  const graph = (await seoStructuredDataGraph('/privacy'))!['@graph'];
   const trail = (byType(graph, 'BreadcrumbList')!.itemListElement as Array<{ item: string }>).map(entry => entry.item);
-  assert.deepEqual(trail, ['https://hearthpulse.net/', 'https://hearthpulse.net/standard/matchups/']);
-  assert.equal(byType(graph, 'BreadcrumbList')!['@id'], 'https://hearthpulse.net/standard/matchups/#breadcrumb');
+  assert.deepEqual(trail, ['https://hearthpulse.net/', 'https://hearthpulse.net/privacy/']);
+  assert.equal(byType(graph, 'BreadcrumbList')!['@id'], 'https://hearthpulse.net/privacy/#breadcrumb');
 });
 
 test('every structured-data entry belongs to a registered SEO page and builds a graph', async () => {
@@ -279,29 +242,20 @@ test('a cosmetic page is a graph of page, item, breadcrumb and organization, wit
   assert.deepEqual(steps.map(step => step.name), ['Главная', 'Косметика', 'Косметические монеты', 'Gallant Coin']);
 });
 
-test('only a page node links a breadcrumb: a dataset or a list has no such property, and a cosmetics listing has a trail', async () => {
+test('only page nodes link a breadcrumb', async () => {
   const PAGE_TYPES = ['WebPage', 'CollectionPage', 'ItemPage'];
   for (const path of Object.keys(registry.pages)) {
     for (const node of (await seoStructuredDataGraph(path, { items: [{ name: 'Х', url: 'https://hearthpulse.net/cosmetics/heroes/H/' }] }))!['@graph']) {
       if ('breadcrumb' in node) assert.ok(PAGE_TYPES.includes(String(node['@type'])), `${path} ${String(node['@type'])} has no breadcrumb property`);
     }
   }
-  const archetype = (await seoStructuredDataGraphOf('/standard/archetypes/standard/pure-paladin/', [
+  const archetype = await seoStructuredDataGraphOf('/standard/archetypes/standard/pure-paladin/', [
     { '@type': 'ItemPage', url: 'https://hearthpulse.net/standard/archetypes/standard/pure-paladin/' },
     { '@type': 'Dataset', name: 'Д', description: 'Д', url: 'https://hearthpulse.net/standard/archetypes/standard/pure-paladin/' },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'А', item: 'https://hearthpulse.net/standard/archetypes/' }] },
-  ]))!['@graph'];
-  assert.ok('breadcrumb' in byType(archetype, 'ItemPage')!);
-  assert.equal('breadcrumb' in byType(archetype, 'Dataset')!, false);
-  for (const [kind, section] of [['heroes', 'Скины героев'], ['coins', 'Косметические монеты'], ['pets', 'Питомцы']]) {
-    const graph = (await seoStructuredDataGraph(`/cosmetics/${kind}/`))!['@graph'];
-    const trail = byType(graph, 'BreadcrumbList')!;
-    assert.deepEqual((trail.itemListElement as Array<Record<string, unknown>>).map(step => [step.position, step.name, step.item]), [
-      [1, 'Главная', 'https://hearthpulse.net/'], [2, 'Косметика', 'https://hearthpulse.net/cosmetics/'],
-      [3, section, `https://hearthpulse.net/cosmetics/${kind}/`],
-    ]);
-    assert.deepEqual(byType(graph, 'CollectionPage')!.breadcrumb, { '@id': trail['@id'] });
-  }
+  ]);
+  assert.equal(archetype, null, 'redirects must not publish page or dataset markup');
+
 });
 
 test('a page that is not indexable prints no graph at all, organization included', async () => {
@@ -313,7 +267,7 @@ test('a list page names the entries it prints, at most 100, each once, only on i
   const entry = (index: number) => ({ name: `Карта ${index}`, url: `https://hearthpulse.net/cosmetics/heroes/HERO_${index}/` });
   const items = [...Array.from({ length: 130 }, (_, index) => entry(index + 1)),
     entry(1), { name: 'Чужая', url: 'https://example.com/x/' }, { name: ' ', url: 'https://hearthpulse.net/a/' }, { name: 'Битая', url: 'nope' }];
-  const graph = (await seoStructuredDataGraph('/cosmetics/', { items }))!['@graph'];
+  const graph = (await seoStructuredDataGraph('/gallery/', { items }))!['@graph'];
   const list = byType(graph, 'ItemList')!;
   const entries = list.itemListElement as Array<Record<string, unknown>>;
   assert.equal(entries.length, 100);
@@ -321,44 +275,15 @@ test('a list page names the entries it prints, at most 100, each once, only on i
   assert.deepEqual(entries.map(item => item.position), entries.map((_, index) => index + 1));
   assert.deepEqual(entries[0], { '@type': 'ListItem', position: 1, name: 'Карта 1', url: 'https://hearthpulse.net/cosmetics/heroes/HERO_1/' });
   assert.deepEqual(byType(graph, 'CollectionPage')!.mainEntity, { '@id': list['@id'] }, 'the collection is the list');
-  assertSelfContained({ '@graph': graph }, '/cosmetics/');
+  assertSelfContained({ '@graph': graph }, '/gallery/');
 
-  const short = byType((await seoStructuredDataGraph('/cosmetics/', { items: [entry(1), entry(2)] }))!['@graph'], 'ItemList')!;
+  const short = byType((await seoStructuredDataGraph('/gallery/', { items: [entry(1), entry(2)] }))!['@graph'], 'ItemList')!;
   assert.equal(short.numberOfItems, 2);
   for (const none of [undefined, [], [{ name: 'Чужая', url: 'https://example.com/x/' }]]) {
-    assert.equal(byType((await seoStructuredDataGraph('/cosmetics/', { items: none }))!['@graph'], 'ItemList'), undefined);
+    assert.equal(byType((await seoStructuredDataGraph('/gallery/', { items: none }))!['@graph'], 'ItemList'), undefined);
   }
   // A page that is no collection takes no list, and a list that is already a page's own is kept.
-  assert.equal(byType((await seoStructuredDataGraph('/standard/matchups/', { items: [entry(1)] }))!['@graph'], 'ItemList'), undefined);
-});
-
-test('every dataset names where its data comes from and which metrics it measures, without values', async () => {
-  const sources: Record<string, string[]> = {
-    '/standard/matchups': ['https://www.hsguru.com/matchups'],
-    '/standard/meta': ['https://www.hsguru.com/meta'],
-    '/standard/archetypes': ['https://www.hsguru.com/meta'],
-    '/standard/archetypes/wild': ['https://www.hsguru.com/meta'],
-    '/standard/vicious-gold': ['https://www.vicioussyndicate.com/data-reaper-live/'],
-  };
-  const metrics: Record<string, string[]> = {
-    '/standard/matchups': ['Винрейт в матчапе', 'Число игр'],
-    '/standard/meta': ['Винрейт', 'Популярность', 'Число игр'],
-    '/standard/archetypes': ['Винрейт', 'Популярность', 'Число игр'],
-    '/standard/archetypes/wild': ['Винрейт', 'Популярность', 'Число игр'],
-    '/standard/vicious-gold': ['Винрейт колоды', 'Частота колоды', 'Частота класса', 'Power Tier'],
-  };
-  for (const path of Object.keys(sources)) {
-    const dataset = byType((await seoStructuredDataGraph(path))!['@graph'], 'Dataset')!;
-    const origins = [dataset.isBasedOn].flat() as Array<Record<string, string>>;
-    assert.deepEqual(origins.map(origin => origin.url), sources[path], `${path} sources`);
-    for (const origin of origins) assert.deepEqual(Object.keys(origin).sort(), ['@type', 'name', 'url'], `${path} source node`);
-    const measured = dataset.variableMeasured as Array<Record<string, unknown>>;
-    assert.deepEqual(measured.map(variable => variable.name), metrics[path], `${path} metrics`);
-    for (const variable of measured) {
-      assert.equal(variable['@type'], 'PropertyValue');
-      assert.equal('value' in variable, false, `${path} ${variable.name} carries a name, not a number`);
-    }
-  }
+  assert.equal(byType((await seoStructuredDataGraph('/privacy/', { items: [entry(1)] }))!['@graph'], 'ItemList'), undefined);
 });
 
 test('no graph carries a window, a made-up property, a placeholder, a hard-coded size or a deck code', async () => {
@@ -401,7 +326,7 @@ test('an entity page names its primary image only when it has a picture', () => 
 test('pages without an entry, and the source registry itself, are left alone', async () => {
   assert.equal(await seoStructuredDataGraph('/standard/cards'), null);
   assert.equal(await seoStructuredDataGraph('/no-such-page'), null);
-  await seoStructuredDataGraph('/standard/matchups');
-  const dataset = registry.pages['/standard/matchups'].find(node => node['@type'] === 'Dataset')!;
-  assert.equal(dataset.dateModified, undefined, 'building a graph must not mutate the registry');
+  const before = JSON.stringify(registry.pages['/gallery']);
+  await seoStructuredDataGraph('/gallery');
+  assert.equal(JSON.stringify(registry.pages['/gallery']), before);
 });
