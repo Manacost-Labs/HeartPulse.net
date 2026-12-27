@@ -2,6 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:net';
 
 const root = process.cwd();
@@ -45,6 +46,24 @@ for (const [format, count] of [['standard', 500], ['wild', 3_000]]) {
   })), { expectedTotal: count, sourceUpdatedAt: now });
 }
 
+// The compiled server opens the archive read-only. Never rely on a host's installed guides.
+const guidesFile = join(temporaryRoot, 'guides.sqlite');
+const archive = new DatabaseSync(guidesFile);
+try {
+  archive.exec(`CREATE TABLE guides (
+    slug TEXT PRIMARY KEY, title TEXT, description TEXT, image TEXT, published_iso TEXT, published_at INTEGER,
+    menu_name TEXT, kind TEXT, kind_slug TEXT, free_html TEXT, body_html TEXT, short_html TEXT
+  )`);
+  const insert = archive.prepare('INSERT INTO guides (slug, title, free_html) VALUES (?, ?, ?)');
+  const excerpt = '<p>' + Array.from({ length: 170 }, (_, i) => `слово${i}.`).join(' ') + '</p>';
+  archive.exec('BEGIN');
+  // Exercise the default publication minimum with indexable excerpts.
+  for (let id = 1; id <= 500; id += 1) insert.run(`smoke-guide-${id}`, `Гайд ${id}`, excerpt);
+  archive.exec('COMMIT');
+} finally {
+  archive.close();
+}
+
 const child = spawn(process.execPath, ['build/server/index.js'], {
   cwd: root,
   env: {
@@ -56,6 +75,7 @@ const child = spawn(process.execPath, ['build/server/index.js'], {
     GITHUB_SHA: '',
     HOST: '127.0.0.1',
     KHA_VIP_PROFILES_FILE: join(temporaryRoot, 'profiles.json'),
+    OLD_GUIDES_DB_FILE: guidesFile,
     PORT: String(port),
     REDIS_ENABLED: '0',
     RELEASE_SHA: '',
@@ -123,6 +143,10 @@ try {
     || !sitemapIndex.body.includes('/sitemaps/guides-archive.xml')
     || sitemapIndex.body.includes('/sitemaps/standard-cards.xml')) {
     throw new Error('runtime sitemap index contract failed');
+  }
+  const guides = await requestText('/sitemaps/guides-archive.xml');
+  if (guides.response.status !== 200 || !guides.body.includes('/guides-archive/smoke-guide-1/</loc>')) {
+    throw new Error('runtime guide sitemap did not include the fixture');
   }
   const staticSitemap = await requestText('/sitemaps/static.xml');
   if (staticSitemap.response.status !== 200
