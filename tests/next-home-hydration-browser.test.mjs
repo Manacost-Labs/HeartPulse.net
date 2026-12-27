@@ -17,9 +17,9 @@ test('tracker hydrates without statistics, switches screens with lightbox, theme
       assert.match(await response.text(), /Январь 2027/);
       await page.waitForSelector('.app-landing__copy--ru h1', { visible: true });
       assert.equal(await page.$('.global-search__input'), null);
-      await page.waitForSelector('.app-landing__copy--ru img[src$="graphite-settings.webp"]', { visible: true, timeout: 3500 });
+      await page.waitForSelector('.app-landing__copy--ru img[src$="graphite-standard-v2.webp"]', { visible: true, timeout: 3500 });
       await page.click('#tracker-tab-ru-battlegrounds');
-      await page.waitForFunction(() => document.querySelector(".app-landing__copy--ru img[src$='tracker-overlay-bg-v1.webp']")?.naturalWidth === 1480);
+      await page.waitForFunction(() => document.querySelector(".app-landing__copy--ru img[src$='graphite-battlegrounds-v2.webp']")?.naturalWidth === 1260);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.equal(await page.$('a:is([href^="/standard/"],[href^="/gallery"],[href^="/cosmetics"],[href^="/leaderboards"],[href^="/streamers"])'), null);
       await page.click('label[for="app-landing-en"]');
