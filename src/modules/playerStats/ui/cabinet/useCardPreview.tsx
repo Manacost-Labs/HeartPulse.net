@@ -37,12 +37,16 @@ export function useCardPreview<List extends HTMLElement>(): {
   }, [shown]);
   /** `key` tells copies of one card apart. */
   const trigger = (card: Card, key = card.cardId) => {
-    const show = (event: FocusEvent<HTMLElement> | MouseEvent<HTMLElement>) => setOpen({ card, key, rect: event.currentTarget.getBoundingClientRect() });
+    const openAt = (element: HTMLElement) => setOpen({ card, key, rect: element.getBoundingClientRect() });
+    const show = (event: MouseEvent<HTMLElement>) => openAt(event.currentTarget);
+    // The focus may scroll the card into view, and a scroll closes the preview: it opens once that scroll is reported.
+    const showFocused = ({ currentTarget: element }: FocusEvent<HTMLElement>) => window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => { if (document.activeElement === element) openAt(element); }));
     return {
       type: 'button' as const,
       'aria-describedby': open?.key === key ? previewId : undefined,
       onPointerEnter: (event: PointerEvent<HTMLElement>) => { if (event.pointerType !== 'touch') show(event); },
-      onPointerLeave: close, onFocus: show, onBlur: close, onClick: show,
+      onPointerLeave: close, onFocus: showFocused, onBlur: close, onClick: show,
     };
   };
   const preview = open ? (
