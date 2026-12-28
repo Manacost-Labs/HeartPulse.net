@@ -81,7 +81,7 @@ test('a shared replay fits a phone, seeks to the tavern or the combat, and keeps
       await page.waitForFunction((s, value) => document.querySelector(s).contentDocument.title === 'step ' + value, {}, frame, step);
     }
     const top = await page.$eval(frame, element => element.getBoundingClientRect().top);
-    assert.ok(top >= 48, `player starts behind the sticky header at ${top}px`);
+    assert.ok(top >= 69, `player starts behind the sticky header at ${top}px`);
     await page.evaluate(() => {
       const message = { type: 'hearthpulse-replay:state', state: 'error', error: 'webgl-unavailable' };
       window.dispatchEvent(new MessageEvent('message', { origin: location.origin, source: window, data: message }));

@@ -348,12 +348,15 @@ async function auditPageTour(page, { label, expectedSteps = null, minSteps = 2, 
 const CSS_OWNER_MARKERS = {
   routeParchment: '.arena-paywall__preview', // src/route-parchment.css
   deferredRoutes: '.card-stats-tooltip-header', // src/features/DeferredRoutes.css
-  loginPanel: '.login-card__emblem', // src/modules/identity/ui/LoginPanel.css
+  loginPanel: '.login-mode-tab-active', // src/modules/identity/ui/LoginPanel.css
   homeArticles: '.arena-app-home .home-latest-articles__board', // HomeLatestArticles.css
   faq: '.faq-section__list', // src/components/FAQSection.css
   supportPrompt: '.support-prompt__trigger', // src/components/SupportPrompt.css
   siteFooter: '.arena-footer__columns', // src/components/SiteFooter.css
 };
+
+// The sign-in card stands on the art; on a phone the page itself is the card.
+const LOGIN_CARD_BACKGROUND = { desktop: 'rgb(21, 24, 29)', mobile: 'rgba(0, 0, 0, 0)' };
 
 async function loadedCssOwners(page, requiredOwners = []) {
   const deadline = Date.now() + 10_000;
@@ -637,7 +640,7 @@ function assertSharedMobileChrome(label, profileId, chrome) {
     '/developers/api/', '/api/v1/openapi.json', '/privacy/', '/terms/',
   ];
   const footerHeightMaximum = { 'compact-min': 1110, 'phone-baseline': 1045, medium: 520 }[profileId];
-  const expectedFooterColumns = profileId === 'medium' ? 2 : 1;
+  const expectedFooterColumns = profileId === 'medium' ? 4 : 2;
   const targetIsLargeEnough = target => target && target.width >= 44 && target.height >= 44;
   const valid = !chrome.header && !chrome.searchInput && !chrome.faqButton
     && chrome.footerColumnCount === expectedFooterColumns
@@ -2207,8 +2210,8 @@ for (const [device, viewport] of [
         headings: [...document.querySelectorAll('h1')].map(heading => heading.id),
         headerBackground: header ? getComputedStyle(header).backgroundColor : '',
         openSections: document.querySelectorAll('a.account-access__tile').length,
-        // «Мой профиль» and «Поделиться» are one plaque; the sign-out is its own tag in the plate's corner.
-        publicProfileActions: [...document.querySelectorAll('.account-hero__plaque > :is(a, button)')]
+        // The sign-out stands apart, in the plate's corner.
+        publicProfileActions: [...document.querySelectorAll('.account-hero .identity-plate__actions > :is(a, button)')]
           .map(action => action.textContent.trim()),
         signOut: [...document.querySelectorAll('.account-hero .account-logout')].map(action => action.textContent.trim()),
         contactsVisible: Boolean(document.querySelector('#account-settings input#account-telegram')?.getClientRects().length),
@@ -2227,18 +2230,18 @@ for (const [device, viewport] of [
     });
     if (profileState.title !== 'Личный кабинет — HearthPulse'
       || profileState.headings.join() !== 'account-title'
-      || profileState.headerBackground !== 'rgb(58, 6, 16)'
+      || profileState.headerBackground !== 'rgb(21, 24, 29)'
       || profileState.openSections < 1
-      || profileState.publicProfileActions.join('|') !== 'Мой профиль|Поделиться'
+      || profileState.publicProfileActions.join('|') !== 'Моя статистика|Мой профиль|Поделиться'
       || profileState.signOut.join('|') !== 'Выйти'
       || profileState.contactsVisible !== true
       || profileState.smallControls.length > 0
       || profileState.scrollWidth > profileState.clientWidth + 1) {
       failures.push(`profile [${device}]: account layout, access or targets regressed (${JSON.stringify(profileState)})`);
     }
-    if (device === 'mobile' && (profileState.routeShell.mainPadding !== '12px 0px 0px'
-      || profileState.routeShell.contentMaxWidth !== '100%'
-      || profileState.routeShell.contentPadding !== '0px 16px 32px')) {
+    if (device === 'mobile' && (profileState.routeShell.mainPadding !== '0px'
+      || profileState.routeShell.contentMaxWidth !== '1331.1px'
+      || profileState.routeShell.contentPadding !== '24px 17.55px 56px')) {
       failures.push(`profile [${device}]: responsive route shell changed (${JSON.stringify(profileState.routeShell)})`);
     }
     if (profileState.routeShell.plaqueContent !== 'none' || profileState.routeShell.plaqueBackground !== 'none') {
@@ -2256,19 +2259,20 @@ for (const [device, viewport] of [
       return {
         role: element.getAttribute('role'),
         color: getComputedStyle(element).color,
+        edge: getComputedStyle(element).borderLeftColor,
         inViewport: rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth,
         onTop: element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
       };
     });
     const successMessage = await accountMessage('.account-message--ok');
-    if (successMessage.role !== 'status' || successMessage.color !== 'rgb(35, 90, 47)' || !successMessage.inViewport || !successMessage.onTop) {
+    if (successMessage.role !== 'status' || successMessage.color !== 'rgb(231, 233, 236)' || successMessage.edge !== 'rgb(76, 199, 100)' || !successMessage.inViewport || !successMessage.onTop) {
       failures.push(`profile [${device}]: save confirmation is not a visible status (${JSON.stringify(successMessage)})`);
     }
     adminState.profileSaveFailure = true;
     await page.click('#account-settings button[type="submit"]');
     await page.waitForFunction(() => document.querySelector('.account-message--err')?.textContent?.includes('Контрольная ошибка сохранения'));
     const errorMessage = await accountMessage('.account-message--err');
-    if (errorMessage.role !== 'alert' || errorMessage.color !== 'rgb(122, 20, 20)' || !errorMessage.inViewport || !errorMessage.onTop) {
+    if (errorMessage.role !== 'alert' || errorMessage.color !== 'rgb(231, 233, 236)' || errorMessage.edge !== 'rgb(255, 111, 102)' || !errorMessage.inViewport || !errorMessage.onTop) {
       failures.push(`profile [${device}]: save error is not a visible alert (${JSON.stringify(errorMessage)})`);
     }
     adminState.profileSaveFailure = false;
@@ -2456,8 +2460,8 @@ for (const [device, viewport] of [
     loginState.stylesheetLoaded = (await loadedCssOwners(page)).loginPanel;
     if (!loginState.stylesheetLoaded
       || loginState.headings.join('|') !== 'Вход в HearthPulse'
-      || loginState.background !== 'rgb(251, 243, 220)'
-      || loginState.radius !== '16px'
+      || loginState.background !== LOGIN_CARD_BACKGROUND[device]
+      || loginState.radius !== '8px'
       || loginState.inputHeight < 48
       || loginState.smallestAction < 44
       || loginState.inlineOwners !== 0
@@ -2491,18 +2495,18 @@ for (const [device, viewport] of [
 
     await page.evaluate(() => [...document.querySelectorAll('.login-mode-tab')]
       .find(button => button.textContent?.trim() === 'Вход')?.click());
-    await page.click('.login-link-button--footer');
+    await page.click('.login-card > .login-link-button');
     await page.waitForFunction(() => document.querySelector('#login-card-title')?.textContent?.includes('Восстановление'));
     const resetState = await page.evaluate(() => ({
       title: document.querySelector('#login-card-title')?.textContent?.trim() || '',
       emailLabel: document.querySelector('.login-field > span')?.textContent?.trim() || '',
-      returnTarget: document.querySelector('.login-link-button--footer')?.getBoundingClientRect().height || 0,
+      returnTarget: document.querySelector('.login-card > .login-link-button')?.getBoundingClientRect().height || 0,
     }));
     if (!resetState.title.includes('Восстановление') || resetState.emailLabel !== 'Почта' || resetState.returnTarget < 44) {
       failures.push(`public auth [${device}]: reset mode changed (${JSON.stringify(resetState)})`);
     }
 
-    await page.click('.login-link-button--footer');
+    await page.click('.login-card > .login-link-button');
     await page.type('.login-field input[type="email"]', 'qa@example.test');
     await page.type('.login-password-field input', 'qa-password');
     await page.click('.login-submit');
@@ -2512,7 +2516,7 @@ for (const [device, viewport] of [
       radius: getComputedStyle(element).borderRadius,
       color: getComputedStyle(element).color,
     }));
-    if (messageState.role !== 'alert' || messageState.radius !== '10px' || messageState.color !== 'rgb(122, 20, 20)') {
+    if (messageState.role !== 'alert' || messageState.radius !== '0px' || messageState.color !== 'rgb(255, 147, 140)') {
       failures.push(`public auth [${device}]: error feedback changed (${JSON.stringify(messageState)})`);
     }
     const violationCount = await auditAccessibility(page, `public auth [${device}]`, '.login-page');
@@ -2678,6 +2682,9 @@ for (const [source, destination] of [
     await page.screenshot({ path: `${OUT}/tracker-home.png`, fullPage: true });
     await page.click('.app-landing__copy--ru .tracker-profile');
     await page.waitForSelector('.account-dashboard', { visible: true, timeout: 15000 });
+    // The account has the bar of the app; the sidebar of the site is on its other pages.
+    await page.goto(`${BASE}/privacy/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+    await waitForAuthenticatedShell(page);
     const toggle = '.arena-sidebar-compact-toggle';
     const initial = await page.$eval(toggle, button => button.getAttribute('aria-pressed'));
     for (const pressed of [initial === 'true' ? 'false' : 'true', initial]) {
@@ -2692,14 +2699,14 @@ for (const [source, destination] of [
   }
 }
 
-// Mobile drawer of the shell: navigation and background scroll lock. The landing has its own menu, so the profile is opened.
+// Mobile drawer of the shell: navigation and background scroll lock. The landing and the account have bars of their own; an unknown address keeps the shell of the site.
 {
   const page = await createQaPage();
   let stage = 'load';
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await mockApplicationApi(page, { authenticated: true });
   try {
-    await page.goto(`${BASE}/?login`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+    await page.goto(`${BASE}/no-such-page/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     await waitForAuthenticatedShell(page);
     stage = 'open';
     await page.click('.arena-mobile-nav-toggle');

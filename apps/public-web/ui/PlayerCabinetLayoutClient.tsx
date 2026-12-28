@@ -38,7 +38,7 @@ export function PlayerCabinetLayoutClient({ children }: { children: ReactNode })
     setAttempt(value => value + 1);
   };
   return <GraphitePageShell pathname={pathname} access={access} navigate={navigate}>
-    <CabinetLayout  state={state}
+    <CabinetLayout state={state}
       loginHref={loginUrlReturningTo(`${pathname}${search ?? ''}`)} onRetry={retry}>
       {children}
     </CabinetLayout>

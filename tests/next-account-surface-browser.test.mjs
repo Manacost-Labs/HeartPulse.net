@@ -107,11 +107,12 @@ test('the Next.js account page shows the plan and keeps settings usable', async 
       assert.equal(await page.$eval('.arena-content', content => getComputedStyle(content).backgroundColor), 'rgba(0, 0, 0, 0)');
       assert.equal(await overflows(), false, `account overflow at ${width}px`);
       assert.ok(await page.$eval('#account-settings input:not([type="checkbox"])', input => input.getBoundingClientRect().height) >= 44);
-      const small = await page.$$eval('.account-dashboard :is(a.account-button, button, .account-hero__action)', controls => controls
+      const small = await page.$$eval('.account-dashboard :is(a.account-button, button, .identity-plate__action)', controls => controls
         .filter(control => control.getClientRects().length && control.getBoundingClientRect().height < 40)
         .map(control => control.textContent.trim()));
       assert.deepEqual(small, [], `every account control is at least 40 px high at ${width}px`);
-      const actions = await page.$$eval('.account-hero__action', items => items.map(item => item.getBoundingClientRect().right));
+      const actions = await page.$$eval('.account-hero :is(.identity-plate__action, .account-logout)', items => items.map(item => item.getBoundingClientRect().right));
+      assert.ok(actions.length >= 4, `the plate has its actions at ${width}px`);
       assert.ok(actions.every(right => right <= width), `hero actions stay on screen at ${width}px`);
       assert.equal(await page.$$eval('.account-dashboard button', buttons => buttons.filter(button => button.textContent.trim() === 'Выйти').length), 1,
         'sign-out is offered once');

@@ -23,7 +23,7 @@
   aspect-ratio: 16 / 9;
   padding-bottom: var(--replay-panel, 192px);
 }
-.replay-page__player iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; scroll-margin-top: 56px; }
+.replay-page__player iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; scroll-margin-top: 80px; }
 .replay-page__board { margin: 0 0 20px; }
 .replay-page__board h2 { margin: 0 0 10px; color: var(--g-text); font: 600 22px/1.25 var(--g-heading); }
 .replay-page .replay-page__meta { margin: 0 0 6px; color: var(--g-text); font-size: 17px; }
