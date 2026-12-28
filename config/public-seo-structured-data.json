@@ -7,8 +7,11 @@
         "@id": "https://hearthpulse.net/#website",
         "url": "https://hearthpulse.net/",
         "name": "HearthPulse",
-        "description": "В январе 2027 года выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
-        "inLanguage": "ru",
+        "description": "Дек-трекер для Хартстоуна выйдет в январе 2027 года: оценки карт на муллигане, остаток колоды, шансы на бой на Полях сражений и повторы в 3D. Без рекламы.",
+        "inLanguage": [
+          "ru",
+          "en"
+        ],
         "publisher": {
           "@id": "https://hearthpulse.net/#org"
         }
@@ -16,8 +19,8 @@
       {
         "@type": "WebPage",
         "@id": "https://hearthpulse.net/#page",
-        "name": "HearthPulse — трекер для Hearthstone",
-        "description": "В январе 2027 года выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
+        "name": "HearthPulse — бесплатный дек-трекер для Hearthstone",
+        "description": "Дек-трекер для Хартстоуна выйдет в январе 2027 года: оценки карт на муллигане, остаток колоды, шансы на бой на Полях сражений и повторы в 3D. Без рекламы.",
         "url": "https://hearthpulse.net/",
         "isPartOf": {
           "@id": "https://hearthpulse.net/#website"
@@ -32,6 +35,150 @@
             "position": 1,
             "name": "Главная",
             "item": "https://hearthpulse.net"
+          }
+        ]
+      }
+    ],
+    "/en": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/en/#page",
+        "name": "HearthPulse — free Hearthstone deck tracker and overlay",
+        "description": "A free Hearthstone deck tracker, out in January 2027: mulligan grades, cards left in your deck, Battlegrounds fight odds and 3D replays. No ads, no Overwolf.",
+        "url": "https://hearthpulse.net/en/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/en/"
+          }
+        ]
+      }
+    ],
+    "/tracker/battlegrounds": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/tracker/battlegrounds/#page",
+        "name": "Трекер для Полей сражений Hearthstone — HearthPulse",
+        "description": "Трекер для Полей сражений: среднее место каждого героя, шансы на победу в бою, последний стол соперника и уровни таверны в лобби. Бесплатно, с января 2027.",
+        "url": "https://hearthpulse.net/tracker/battlegrounds/",
+        "inLanguage": "ru",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Поля сражений",
+            "item": "https://hearthpulse.net/tracker/battlegrounds/"
+          }
+        ]
+      }
+    ],
+    "/en/tracker/battlegrounds": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/en/tracker/battlegrounds/#page",
+        "name": "Hearthstone Battlegrounds tracker with odds — HearthPulse",
+        "description": "A free Battlegrounds tracker: average place of every hero, odds to win the fight, the last board of each opponent and tavern tiers. Out in January 2027.",
+        "url": "https://hearthpulse.net/en/tracker/battlegrounds/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/en/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Battlegrounds",
+            "item": "https://hearthpulse.net/en/tracker/battlegrounds/"
+          }
+        ]
+      }
+    ],
+    "/tracker/arena": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/tracker/arena/#page",
+        "name": "Трекер для Арены Hearthstone: оценка карт — HearthPulse",
+        "description": "Трекер для Арены Хартстоуна: оценка каждой карты прямо на драфте, кривая маны, средний балл колоды и история забегов. Бесплатно, с января 2027 года.",
+        "url": "https://hearthpulse.net/tracker/arena/",
+        "inLanguage": "ru",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Арена",
+            "item": "https://hearthpulse.net/tracker/arena/"
+          }
+        ]
+      }
+    ],
+    "/en/tracker/arena": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/en/tracker/arena/#page",
+        "name": "Hearthstone Arena tracker and draft helper — HearthPulse",
+        "description": "A free Arena tracker for Hearthstone: a grade over every card in the draft, mana curve, average deck score and a history of your runs. Out in January 2027.",
+        "url": "https://hearthpulse.net/en/tracker/arena/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/en/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Arena",
+            "item": "https://hearthpulse.net/en/tracker/arena/"
           }
         ]
       }

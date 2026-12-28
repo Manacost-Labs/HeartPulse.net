@@ -197,7 +197,7 @@ test('every SEO registry page takes its title, description and share metadata fr
     for (const [path, heading] of registryHeadings) byHeading.set(heading, [...(byHeading.get(heading) ?? []), path]);
     assert.deepEqual([...byHeading].filter(([, paths]) => paths.length > 1), [], 'registry pages with the same H1');
     for (const [path, heading] of Object.entries({
-      '/': 'Трекер Hearthstone, который подсказывает прямо над столом',
+      '/': 'Дек-трекер Hearthstone, который подсказывает прямо над столом',
     })) assert.equal(registryHeadings.get(path), heading, `${path} H1`);
 
     // What a visitor and a crawler get: every page's own title (up to 60 characters) and description (70-160), none repeated.

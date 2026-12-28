@@ -1,4 +1,3 @@
-import { TrackerHome } from './TrackerHome';
 import { APP_RELEASES_URL, type AppDownload, type AppDownloads } from '@/apps/public-web/lib/appDownloads';
 
 type Copy = {
@@ -46,51 +45,45 @@ const COPY: Copy[] = [
 const SHOTS = ['/main_assets/app/app-battlegrounds.webp', '/main_assets/app/app-standard.webp', '/main_assets/app/app-themes.webp'];
 const PLATFORMS: AppDownload['platform'][] = ['windows', 'mac-arm', 'mac-intel', 'linux'];
 
-export function TrackerLanding({ release }: { release?: AppDownloads }) {
-  const { version, downloads } = release ?? { version: null, downloads: [] };
+/** What the app is, three screenshots and the downloads (`/download/`), in both languages without JavaScript. */
+export function TrackerLanding({ release: { version, downloads } }: { release: AppDownloads }) {
   const link = (platform: AppDownload['platform']) => downloads.find(item => item.platform === platform)?.url ?? APP_RELEASES_URL;
   return (
-    <div className={release ? 'app-landing' : 'app-landing tracker-home'}>
+    <div className="app-landing">
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-ru" aria-label="Русский" defaultChecked />
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-en" aria-label="English" />
-      {release ? (
-        <nav className="app-landing__langs" aria-label="Язык / Language">
-          <label htmlFor="app-landing-ru" lang="ru">Русский</label>
-          <label htmlFor="app-landing-en" lang="en">English</label>
-        </nav>
-      ) : null}
+      <nav className="app-landing__langs" aria-label="Язык / Language">
+        <label htmlFor="app-landing-ru" lang="ru">Русский</label>
+        <label htmlFor="app-landing-en" lang="en">English</label>
+      </nav>
       {COPY.map(copy => (
         <section key={copy.lang} className={`app-landing__copy app-landing__copy--${copy.lang}`} lang={copy.lang}>
-          {release ? (
-            <>
-              <header className="app-landing__head">
-                <img src="/hearthpulse-logo.webp" width={64} height={69} alt="" />
-                <div>
-                  {copy.lang === 'ru' ? <h1>{copy.title}</h1> : <div role="heading" aria-level={1}>{copy.title}</div>}
-                  <p className="app-landing__lead">{copy.lead}</p>
-                </div>
-              </header>
-              <ul className="app-landing__points">{copy.points.map(point => <li key={point}>{point}</li>)}</ul>
-              <div className="app-landing__downloads">
-                {PLATFORMS.map((platform, index) => (
-                  <a key={platform} className={index === 0 ? 'app-landing__button app-landing__button--primary' : 'app-landing__button'} href={link(platform)}>
-                    {copy.buttons[platform]}
-                  </a>
-                ))}
-              </div>
-              <p className="app-landing__meta">
-                {version ? `${copy.version(version)} · ` : ''}<a href={APP_RELEASES_URL}>{copy.all}</a>
-              </p>
-              <div className="app-landing__shots">
-                {SHOTS.map((src, index) => (
-                  <figure key={src}>
-                    <img src={src} width={960} height={533} alt={copy.shots[index]} loading={index === 0 ? 'eager' : 'lazy'} />
-                    <figcaption>{copy.shots[index]}</figcaption>
-                  </figure>
-                ))}
-              </div>
-            </>
-          ) : <TrackerHome lang={copy.lang} />}
+          <header className="app-landing__head">
+            <img src="/hearthpulse-logo.webp" width={64} height={69} alt="" />
+            <div>
+              {copy.lang === 'ru' ? <h1>{copy.title}</h1> : <div role="heading" aria-level={1}>{copy.title}</div>}
+              <p className="app-landing__lead">{copy.lead}</p>
+            </div>
+          </header>
+          <ul className="app-landing__points">{copy.points.map(point => <li key={point}>{point}</li>)}</ul>
+          <div className="app-landing__downloads">
+            {PLATFORMS.map((platform, index) => (
+              <a key={platform} className={index === 0 ? 'app-landing__button app-landing__button--primary' : 'app-landing__button'} href={link(platform)}>
+                {copy.buttons[platform]}
+              </a>
+            ))}
+          </div>
+          <p className="app-landing__meta">
+            {version ? `${copy.version(version)} · ` : ''}<a href={APP_RELEASES_URL}>{copy.all}</a>
+          </p>
+          <div className="app-landing__shots">
+            {SHOTS.map((src, index) => (
+              <figure key={src}>
+                <img src={src} width={960} height={533} alt={copy.shots[index]} loading={index === 0 ? 'eager' : 'lazy'} />
+                <figcaption>{copy.shots[index]}</figcaption>
+              </figure>
+            ))}
+          </div>
         </section>
       ))}
     </div>

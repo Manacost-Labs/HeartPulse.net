@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
+import { trackerPath, type TrackerPage } from '@/src/app/routing/trackerPages';
 import { SceneWorld } from './SceneWorld';
 import { TrackerProfileLink } from './TrackerProfileLink';
 import type { MenuCopy, MenuGroup, MenuItem } from './trackerMenuCopy';
@@ -13,8 +14,6 @@ const COMPACT = '(max-width: 1023px)';
 const PREVIEW_SIZES = '(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 400px';
 /** Smaller movements are a finger resting on the screen, not a direction. */
 const SCROLL_STEP = 6;
-
-const itemHref = (item: MenuItem, lang: LandingLang) => item.href ?? `#${item.anchor}-${lang}`;
 
 /** The live picture of a group: the camera goes to the part of the table that the reader points at. */
 function Preview({ group, lang, pointed }: { group: MenuGroup; lang: LandingLang; pointed: number | null }) {
@@ -38,12 +37,12 @@ function Preview({ group, lang, pointed }: { group: MenuGroup; lang: LandingLang
   );
 }
 
-function Group({ group, lang, onChoose }: { group: MenuGroup; lang: LandingLang; onChoose: () => void }) {
+function Group({ group, lang, path, onChoose }: { group: MenuGroup; lang: LandingLang; path: string; onChoose: () => void }) {
   const [pointed, setPointed] = useState<number | null>(null);
   const choose = (item: MenuItem) => {
     onChoose();
-    if (!item.scene || !item.stop) return;
-    dispatchEvent(new CustomEvent<ShowStop>(SHOW_STOP_EVENT, { detail: { scene: item.scene, lang, stop: item.stop } }));
+    if (!item.scene || !item.stop || !item.href.startsWith('#')) return;
+    dispatchEvent(new CustomEvent<ShowStop>(SHOW_STOP_EVENT, { detail: { scene: item.scene, stop: item.stop } }));
   };
   return (
     <section className="tl-menu__group" onPointerLeave={() => setPointed(null)}>
@@ -52,7 +51,7 @@ function Group({ group, lang, onChoose }: { group: MenuGroup; lang: LandingLang;
       <ul>
         {group.items.map((item, index) => (
           <li key={item.label}>
-            <a href={itemHref(item, lang)} onPointerEnter={() => setPointed(index)} onFocus={() => setPointed(index)} onClick={() => choose(item)}>{item.label}</a>
+            <a href={item.href} aria-current={item.href === path ? 'page' : undefined} onPointerEnter={() => setPointed(index)} onFocus={() => setPointed(index)} onClick={() => choose(item)}>{item.label}</a>
           </li>
         ))}
       </ul>
@@ -61,12 +60,12 @@ function Group({ group, lang, onChoose }: { group: MenuGroup; lang: LandingLang;
 }
 
 /**
- * The bar and the menu of the tracker landing. The menu is a native popover, so it opens before React
+ * The bar and the menu of the tracker pages. The menu is a native popover, so it opens before React
  * hydrates and closes on Escape or a press outside by itself; a browser without popovers gets the same
  * menu through `data-open`. The bar leaves while the reader scrolls
  * down, returns on the way up and takes the colour of the band it lies on.
  */
-export function TrackerHeader({ lang, copy }: { lang: LandingLang; copy: MenuCopy }) {
+export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: TrackerPage; copy: MenuCopy }) {
   const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -75,6 +74,7 @@ export function TrackerHeader({ lang, copy }: { lang: LandingLang; copy: MenuCop
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuId = `tracker-menu-${lang}`;
+  const path = trackerPath(page, lang);
   const other = lang === 'ru' ? 'en' : 'ru';
   const close = () => {
     if (native) menuRef.current?.hidePopover();
@@ -106,8 +106,7 @@ export function TrackerHeader({ lang, copy }: { lang: LandingLang; copy: MenuCop
     let last = scrollY;
     const follow = () => {
       const header = headerRef.current;
-      // The copy in the other language is not on the page.
-      if (!header?.offsetHeight) return;
+      if (!header) return;
       const height = header.offsetHeight;
       const bands = [...document.querySelectorAll<HTMLElement>(`#tracker-${lang} > .tl-band`)];
       const band = bands.filter(item => item.getBoundingClientRect().top <= height).at(-1) ?? bands[0];
@@ -123,16 +122,14 @@ export function TrackerHeader({ lang, copy }: { lang: LandingLang; copy: MenuCop
     };
     follow();
     addEventListener('scroll', follow, { passive: true });
-    // The bar of the other language appears in the middle of the page: that is not a scroll down.
-    const appear = () => {
-      last = scrollY;
-      follow();
-    };
-    document.addEventListener('change', appear);
-    return () => {
-      removeEventListener('scroll', follow);
-      document.removeEventListener('change', appear);
-    };
+    return () => removeEventListener('scroll', follow);
+  }, [lang]);
+
+  // The document of the site is Russian; the English pages mark it for browsers and screen readers.
+  useEffect(() => {
+    if (lang === 'ru') return;
+    document.documentElement.lang = lang;
+    return () => { document.documentElement.lang = 'ru'; };
   }, [lang]);
 
   // The full-screen menu hides the page, so the keyboard stays between the bar and the menu.
@@ -148,15 +145,16 @@ export function TrackerHeader({ lang, copy }: { lang: LandingLang; copy: MenuCop
   return (
     <header ref={headerRef} className="tl-header" data-hidden={(hidden && !open) || undefined} data-scrolled={scrolled || undefined} data-open={open || undefined}>
       <nav aria-label={copy.label} onBlur={keepFocus} onKeyDown={closeOnEscape}>
-        <a className="tl-header__brand" href="/" aria-current="page">
+        <a className="tl-header__brand" href={trackerPath('home', lang)} aria-current={page === 'home' ? 'page' : undefined}>
           <img src="/hearthpulse-logo.webp" width={34} height={37} alt="" />
           <span>HearthPulse</span>
         </a>
         <button type="button" className="tl-header__features" popoverTarget={menuId} onClick={toggle}>
           {copy.features}<ChevronDown size={18} aria-hidden="true" />
         </button>
-        {copy.links.map(link => <a key={link.anchor} className="tl-header__link" href={`#${link.anchor}-${lang}`}>{link.label}</a>)}
-        <label className="tl-header__lang" htmlFor={`app-landing-${other}`} lang={other}>{copy.otherLanguage}</label>
+        {copy.links.map(link => <a key={link.label} className="tl-header__link" href={link.href}>{link.label}</a>)}
+        {/* A full load: the other language is another document. */}
+        <a className="tl-header__lang" href={trackerPath(page, other)} hrefLang={other} lang={other} data-native-navigation>{copy.otherLanguage}</a>
         <a className="tl-header__link" data-viewer="guest" href={SIGN_IN_URL}>{copy.signIn}</a>
         <TrackerProfileLink className="tl-button tl-header__cta" create={copy.profile} mine={copy.mine} />
         <button ref={toggleRef} type="button" className="tl-header__toggle" popoverTarget={menuId} onClick={toggle} aria-label={open ? copy.close : copy.open}>
@@ -164,10 +162,10 @@ export function TrackerHeader({ lang, copy }: { lang: LandingLang; copy: MenuCop
         </button>
         <div ref={menuRef} id={menuId} className="tl-menu" popover="auto" data-open={(open && !native) || undefined}>
           <div className="tl-menu__groups">
-            {copy.groups.map(group => <Group key={group.title} group={group} lang={lang} onChoose={close} />)}
+            {copy.groups.map(group => <Group key={group.title} group={group} lang={lang} path={path} onChoose={close} />)}
           </div>
           <div className="tl-menu__more">
-            {copy.links.map(link => <a key={link.anchor} href={`#${link.anchor}-${lang}`} onClick={close}>{link.label}</a>)}
+            {copy.links.map(link => <a key={link.label} href={link.href} onClick={close}>{link.label}</a>)}
             <a data-viewer="guest" href={SIGN_IN_URL}>{copy.signIn}</a>
             <TrackerProfileLink className="tl-button" create={copy.profile} mine={copy.mine} />
           </div>

@@ -6,12 +6,13 @@
  * copy of the default URL in `src/shared/seo/publicUrlPolicy.ts`). The legacy
  * `/assets/og-preview.png` keeps a copy of the default image for old links.
  */
-export const SHARE_IMAGE_VERSION = '20261027';
+export const SHARE_IMAGE_VERSION = '20261228';
 export const SHARE_IMAGE_WIDTH = 1200;
 export const SHARE_IMAGE_HEIGHT = 630;
 export const SHARE_IMAGE_ORIGIN = 'https://hearthpulse.net';
 
-export const SHARE_IMAGE_SECTIONS = ['default', 'standard', 'battlegrounds', 'arena', 'leaderboards', 'articles'] as const;
+export const SHARE_IMAGE_SECTIONS = ['default', 'standard', 'battlegrounds', 'arena', 'leaderboards', 'articles',
+  'tracker-en', 'tracker-battlegrounds', 'tracker-battlegrounds-en', 'tracker-arena', 'tracker-arena-en'] as const;
 export type ShareImageSection = typeof SHARE_IMAGE_SECTIONS[number];
 
 // Longest prefix wins; a prefix matches the path itself and everything below it.
@@ -21,6 +22,12 @@ const SECTION_PREFIXES: ReadonlyArray<readonly [string, ShareImageSection]> = [
   ['/leaderboards', 'leaderboards'],
   ['/articles', 'articles'],
   ['/guides-archive', 'articles'],
+  // The Russian home of the tracker is the default picture.
+  ['/en', 'tracker-en'],
+  ['/tracker/battlegrounds', 'tracker-battlegrounds'],
+  ['/en/tracker/battlegrounds', 'tracker-battlegrounds-en'],
+  ['/tracker/arena', 'tracker-arena'],
+  ['/en/tracker/arena', 'tracker-arena-en'],
 ];
 
 /** Site-relative URL of a section preview, versioned so caches refetch it after a re-render. */

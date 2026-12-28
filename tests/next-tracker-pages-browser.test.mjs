@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
+import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
+
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const SITE = 'https://hearthpulse.net';
+/** Every page of the tracker in both languages. */
+const PAIRS = [['/', '/en/'], ['/tracker/battlegrounds/', '/en/tracker/battlegrounds/'], ['/tracker/arena/', '/en/tracker/arena/']];
+const PAGES = PAIRS.flat();
+const isEnglish = path => path.startsWith('/en/');
+
+test('the pages of the tracker name each other as translations and send their language', async () => {
+  const pilot = await startPublicCardPilot({ pagesEnabled: true });
+  try {
+    for (const [ru, en] of PAIRS) {
+      for (const path of [ru, en]) {
+        const response = await fetch(pilot.origin + path);
+        assert.equal(response.status, 200, path);
+        const html = await response.text();
+        const links = [...html.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/gi)].map(([, language, href]) => [language, href]);
+        assert.deepEqual(Object.fromEntries(links), { ru: SITE + ru, en: SITE + en, 'x-default': SITE + en }, `${path} hreflang`);
+        assert.equal(links.length, 3, `${path} names every language once`);
+        const [locale, other] = isEnglish(path) ? ['en_US', 'ru_RU'] : ['ru_RU', 'en_US'];
+        assert.match(html, new RegExp(`property="og:locale" content="${locale}"`), path);
+        assert.match(html, new RegExp(`property="og:locale:alternate" content="${other}"`), path);
+        assert.equal(response.headers.get('content-language'), isEnglish(path) ? 'en' : null, path);
+        assert.equal(response.headers.get('x-hearthpulse-edge-cache'), 'anonymous', `${path} may be kept at the edge`);
+      }
+    }
+    // The account shares the address of the home page and has no translation.
+    const account = await (await fetch(`${pilot.origin}/?login`)).text();
+    assert.equal(/<link rel="alternate" hreflang/i.test(account), false, '/?login names no translation');
+  } finally {
+    await pilot.close();
+  }
+});
+
+test('the pages of the tracker fit every screen, speak one language and lead only to existing places', async () => {
+  const pilot = await startPublicCardPilot({ pagesEnabled: true });
+  let browser;
+  try {
+    browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox'] });
+    const page = await browser.newPage();
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const inside = new Set();
+    for (const path of PAGES) {
+      const lang = isEnglish(path) ? 'en' : 'ru';
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewport({ width, height: 900, hasTouch: width < 1024 });
+        await page.goto(pilot.origin + path, { waitUntil: 'load' });
+        await page.waitForSelector(`#tracker-${lang} h1`, { visible: true });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${path} ${width}px scrolls sideways`);
+      }
+      await page.waitForFunction(language => document.documentElement.lang === language, {}, lang);
+      const state = await page.evaluate(() => ({
+        headings: document.querySelectorAll('h1').length,
+        lost: [...document.querySelectorAll('.tracker-home a[href^="#"]')].filter(link => !document.querySelector(link.hash)).map(link => link.hash),
+        inside: [...document.querySelectorAll('.tracker-home a[href], footer a[href]')].map(link => new URL(link.href)).filter(url => url.origin === location.origin).map(url => url.pathname + url.hash),
+        // Names of the other language and of companies stay as they are.
+        cyrillic: [...document.querySelectorAll('.tracker-home, footer, [href="#main-content"]')].flatMap(node => node.textContent.match(/[А-Яа-яЁё][А-Яа-яЁё ,.-]*/g) ?? []),
+      }));
+      assert.equal(state.headings, 1, `${path} has one H1`);
+      assert.deepEqual(state.lost, [], `${path} menu anchors`);
+      if (lang === 'en') assert.deepEqual([...new Set(state.cyrillic)], ['Русский'], `${path} is in English`);
+      state.inside.forEach(target => inside.add(target));
+      await page.addScriptTag({ path: AXE });
+      const violations = await page.evaluate(async () => (await globalThis.axe.run('.tracker-home', { resultTypes: ['violations'] })).violations
+        .filter(({ impact }) => impact === 'critical' || impact === 'serious').map(({ id, nodes }) => `${id}: ${nodes[0].target}`));
+      assert.deepEqual(violations, [], `${path} accessibility`);
+    }
+    // A link to a place on another page of the tracker finds that place.
+    const documents = new Map();
+    for (const target of inside) {
+      const [path, hash] = target.split('#');
+      if (!documents.has(path)) {
+        const response = await fetch(pilot.origin + path);
+        assert.equal(response.status, 200, `${path} is linked from the tracker`);
+        documents.set(path, await response.text());
+      }
+      if (hash) assert.ok(documents.get(path).includes(`id="${hash}"`), `${target} leads to a place that exists`);
+    }
+
+    // The language is a link to the same page, not a switch over hidden text.
+    await page.goto(`${pilot.origin}/tracker/arena/`, { waitUntil: 'load' });
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('.tl-header__lang')]);
+    assert.equal(new URL(page.url()).pathname, '/en/tracker/arena/');
+    await page.goBack({ waitUntil: 'load' });
+    await page.waitForFunction(() => document.documentElement.lang === 'ru');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    await pilot.close();
+  }
+});
+
+test('both languages of the Arena page show the same cards and grades', () => {
+  const copy = readFileSync(new URL('../apps/public-web/ui/trackerArenaCopy.ts', import.meta.url), 'utf8');
+  const cards = [...copy.matchAll(/id: '([^']+)', name: '[^']+', tier: '([A-Z])', score: (\d+)/g)].map(([, id, tier, score]) => `${id} ${tier} ${score}`);
+  assert.equal(cards.length, 6);
+  assert.deepEqual(cards.slice(0, 3), cards.slice(3), 'both languages show the same draft');
+});

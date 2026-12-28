@@ -560,6 +560,7 @@
         "tests/next-support-prompt-browser.test.mjs",
         "tests/login-site-steady-browser.test.mjs",
         "tests/next-home-hydration-browser.test.mjs",
+        "tests/next-tracker-pages-browser.test.mjs",
         "tests/next-article-covers-browser.test.mjs",
         "tests/next-font-swap-browser.test.mjs",
         "tests/next-account-surface-browser.test.mjs",

@@ -13,7 +13,8 @@
  * `no-store`. Pages whose HTML depends on cookies (`/admin/`, `/deck-builder/`,
  * `/archetypes/`) and the account, connect and profile pages stay out.
  * Prerendered pages (`/faq/`) are not listed: they carry their own caching and
- * are restorable already. `/` is answered in `proxy.ts`, because a header rule
+ * are restorable already; the tracker pages among them only allow the edge copy
+ * (`TRACKER_DOCUMENT_SOURCES`). `/` is answered in `proxy.ts`, because a header rule
  * cannot leave out the empty `?login` query. Sources carry the trailing slash
  * of the canonical URLs.
  */
@@ -44,6 +45,23 @@ export function publicDocumentHeaders() {
   return PUBLIC_DOCUMENT_SOURCES.map(source => ({
     source,
     headers: Object.entries(PUBLIC_DOCUMENT_RESPONSE_HEADERS).map(([key, value]) => ({ key, value })),
+  }));
+}
+
+/**
+ * The prerendered pages of the tracker landing. A search or an ad brings most of
+ * their readers from far away, so the edge may answer them from its copy.
+ */
+export const TRACKER_DOCUMENT_SOURCES = ['/en/', '/tracker/:page(battlegrounds|arena)/', '/en/tracker/:page(battlegrounds|arena)/'];
+
+/** `headers()` entries of the tracker pages; the English ones also name their language, as the document shell is Russian. */
+export function trackerDocumentHeaders() {
+  return TRACKER_DOCUMENT_SOURCES.map(source => ({
+    source,
+    headers: [
+      { key: PUBLIC_DOCUMENT_EDGE_CACHE_HEADER, value: PUBLIC_DOCUMENT_EDGE_CACHE_VALUE },
+      ...(source.startsWith('/en/') ? [{ key: 'Content-Language', value: 'en' }] : []),
+    ],
   }));
 }
 

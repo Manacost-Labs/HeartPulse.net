@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { SceneWorld } from './SceneWorld';
-import { BOARD_SIZES, SHOW_STOP_EVENT, TOUR_SIZES, filmScenes, sceneAnchor, type LandingLang, type ShowStop } from './trackerScenes';
+import { BOARD_SIZES, SHOW_STOP_EVENT, TOUR_SIZES, filmScenes, sceneAnchor, type FilmId, type LandingLang, type ShowStop } from './trackerScenes';
 
 export type FilmCopy = {
   alt: string;
   overlay: string;
   pause: string;
   play: string;
-  /** What a player asks at the table and what the overlay answers. One per shot of `filmScenes`, in its order. */
+  /** What a player asks at the table and what the overlay answers. One per shot of the film (`filmScenes`), in its order. */
   shots: { question: string; answer: string }[];
 };
 
@@ -33,13 +33,14 @@ const Words = ({ text }: { text: string }) => text.split(' ').map((word, index) 
  * tables, each answered by the overlay, and the title again. It plays once; the buttons lead to any shot.
  * Without JavaScript or motion the title and the first table with its overlay stay.
  */
-export function TrackerFilm({ lang, copy, title, children }: {
+export function TrackerFilm({ film, lang, copy, title, children }: {
+  film: FilmId;
   lang: LandingLang;
   copy: FilmCopy;
   title: ReactNode;
   children: ReactNode;
 }) {
-  const { scenes, shots } = useMemo(() => filmScenes(lang), [lang]);
+  const { scenes, shots } = useMemo(() => filmScenes(film, lang), [film, lang]);
   const stageRef = useRef<HTMLDivElement>(null);
   /** 0 is the title, 1… are the questions. */
   const [shot, setShot] = useState(0);
@@ -54,7 +55,9 @@ export function TrackerFilm({ lang, copy, title, children }: {
   const answered = !shot || told === shot;
   const current = shot ? shots[shot - 1] : undefined;
   const Icon = playing ? Pause : Play;
-  const sceneId = current?.scene ?? 'mulligan';
+  /** The film opens and ends on this table, and stands on the page as its scene. */
+  const opening = scenes[0].id;
+  const sceneId = current?.scene ?? opening;
 
   // The other tables wait until the page has loaded: they must not slow the first screen down.
   useEffect(() => {
@@ -120,15 +123,16 @@ export function TrackerFilm({ lang, copy, title, children }: {
     taken.current = true;
     setPlaying(!playing);
   };
-  // «Муллиган» in the menu of the page opens the first shot; the other tables have scenes of their own below.
+  // The menu of the page opens a shot of the first table; the other tables have scenes of their own below.
   useEffect(() => {
     const onShow = (event: Event) => {
-      const { scene, lang: shown } = (event as CustomEvent<ShowStop>).detail;
-      if (scene === 'mulligan' && shown === lang) choose(1);
+      const { scene, stop } = (event as CustomEvent<ShowStop>).detail;
+      const index = scene === opening ? shots.findIndex(item => item.scene === scene && item.id === stop) : -1;
+      if (index >= 0) choose(index + 1);
     };
     addEventListener(SHOW_STOP_EVENT, onShow);
     return () => removeEventListener(SHOW_STOP_EVENT, onShow);
-  }, [choose, lang]);
+  }, [choose, opening, shots]);
   const switchOverlay = () => {
     taken.current = true;
     setPlaying(false);
@@ -137,13 +141,13 @@ export function TrackerFilm({ lang, copy, title, children }: {
   };
 
   return (
-    <div id={sceneAnchor('mulligan', lang)} className="ts ts--hero tf" data-entrance="load" data-shot={shot} data-playing={(playing && seen) || undefined}
+    <div id={sceneAnchor(opening, lang)} className="ts ts--hero tf" data-entrance="load" data-shot={shot} data-playing={(playing && seen) || undefined}
       style={{ '--shot': `${SHOT_MS}ms` } as CSSProperties}>
       <div className="ts-stage tf-stage" ref={stageRef}>
         {scenes.map(({ id, data }, index) => (index === 0 || loaded) && (
           <div key={id} className="tf-layer" data-scene={id} data-shown={id === sceneId}>
             <SceneWorld data={data} lang={lang} stop={id === sceneId ? current?.id : undefined} alt={index === 0 ? copy.alt : ''}
-              first={index === 0 && lang === 'ru'} overlay={overlay && answered && id === sceneId}
+              first={index === 0} overlay={overlay && answered && id === sceneId}
               sizes={index === 0 ? BOARD_SIZES : TOUR_SIZES} />
           </div>
         ))}

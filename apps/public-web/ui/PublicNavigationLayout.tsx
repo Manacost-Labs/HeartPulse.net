@@ -3,6 +3,7 @@ import { useCallback, useMemo, useOptimistic, useState, type ReactNode } from 'r
 import { usePathname } from 'next/navigation';
 import { PublicNavigationController } from '@/src/app/shell/PublicNavigationController';
 import { PublicNavigationContext } from '@/src/app/shell/PublicNavigationContext';
+import { SkipLink } from '@/src/app/shell/SkipLink';
 import { tabFromPath } from '@/src/app/routing/navigationRoutes';
 import { RouteTransition } from '@/src/shared/ui/RouteTransition';
 import { PublicNavigationBridge } from './PublicNavigationBridge';
@@ -29,7 +30,7 @@ export function PublicNavigationLayout({ children }: { children: ReactNode }) {
   return <PublicAccessContext.Provider value={accessStore}>
     <PublicNavigationContext.Provider value={publicPage ? reportUpdatedAt : null}>
       {publicPage && <>
-        <a className="arena-skip-link" href="#main-content">К основному содержимому</a>
+        <SkipLink pathname={pathname} />
         <PublicNavigationController activeTab={tabFromPath(destination.path)} location={destination} pathname={pathname} access={access} navigate={navigate}
           updatedAtLabel={updatedAt.pathname === pathname ? updatedAt.label : 'Нет данных'} />
       </>}

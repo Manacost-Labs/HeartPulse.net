@@ -599,6 +599,13 @@ for (const route of inventory.routes) {
       `${route.id} filters and errors must retain their robots policy`);
     continue;
   }
+  if (route.id.startsWith('tracker-')) {
+    // The tracker landing in both languages: prerendered, so the page itself owns every header but the errors' robots.
+    expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
+    assert.match(firstMatchingRegexLocation(`${path}/`)?.body || '', /add_header X-Robots-Tag \$arena_next_html_robots_header always;/,
+      `${route.id} errors must be noindex`);
+    continue;
+  }
   if (path.startsWith('/standard/cards') || ['/faq', '/privacy', '/terms', '/developers/api', '/articles', '/contests', '/streamers', '/leaderboards', '/standard/matchups', '/standard/meta', '/standard/meta/wild', '/standard/fun-decks', '/standard/patches', '/standard/radar', '/standard/vicious-gold', '/standard/archetypes', '/standard/archetypes/wild', '/standard/deck-builder', '/standard/decks', '/standard/decks/deathknight'].includes(path)) {
     expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
     continue;
@@ -702,6 +709,10 @@ for (const invalidPath of [
   '/admin/unknown',
   '/arena/draft',
   '/arena/draft/',
+  '/en/faq',
+  '/tracker',
+  '/tracker/standard/',
+  '/en/tracker',
 ]) {
   const htmlMatch = matchingRegexLocations(invalidPath)
     .some(location => location.body.includes('return 301') || location.body.includes('@arena_spa_noindex;'));

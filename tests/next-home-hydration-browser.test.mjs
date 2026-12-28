@@ -3,7 +3,7 @@ import test from 'node:test';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 
-const RU = '.app-landing__copy--ru';
+const RU = '#tracker-ru';
 const MATCH = `${RU} .tl-band--match`;
 const BATTLEGROUNDS = `${RU} .tl-band--battlegrounds`;
 const HEADER = '#tracker-ru .tl-header';
@@ -27,17 +27,14 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
       await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0, {}, `${RU} .ts--hero .ts-board img`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px has no sideways scroll`);
       // The camera never shows anything past the edge of the table, wherever it looks.
-      const gaps = await page.evaluate(() => [...document.querySelectorAll('.app-landing__copy--ru .ts-stage')].map(stage => {
+      const gaps = await page.evaluate(() => [...document.querySelectorAll('#tracker-ru .ts-stage')].map(stage => {
         const frame = stage.getBoundingClientRect(); const world = stage.querySelector('.ts-world').getBoundingClientRect();
         return Math.max(world.left - frame.left, frame.right - world.right, world.top - frame.top, frame.bottom - world.bottom);
       }));
       assert.equal(gaps.length, 3);
       assert.ok(gaps.every(gap => gap < 1.5), `${width}px: table covers its frame (${gaps})`);
       assert.equal(await page.$('a:is([href^="/standard/"],[href^="/gallery"],[href^="/cosmetics"],[href^="/leaderboards"],[href^="/streamers"])'), null);
-      await page.click('label[for="app-landing-en"]');
-      await page.waitForSelector('.app-landing__copy--en', { visible: true });
-      await page.click('label[for="app-landing-ru"]');
-      assert.ok(await page.$('.app-landing a[href="https://hs-manacost.ru/meta/"]'));
+      assert.ok(await page.$(`${RU} a[href="https://hs-manacost.ru/meta/"]`));
     }
 
     await page.setViewport({ width: 1440, height: 900 });
@@ -141,7 +138,7 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
     assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME');
     assert.equal(await page.$eval(`${RU} .tl-replay iframe`, frame => new URL(frame.src).searchParams.get('src')), '/main_assets/app/scenes/demo-fight.txt');
     await page.evaluate(() => {
-      const frame = document.querySelector('.app-landing__copy--ru .tl-replay iframe');
+      const frame = document.querySelector('#tracker-ru .tl-replay iframe');
       dispatchEvent(new MessageEvent('message', { origin: location.origin, source: frame.contentWindow, data: { type: 'hearthpulse-replay:state', state: 'error', error: 'no-webgl' } }));
     });
     await page.waitForFunction(selector => document.querySelector(selector)?.textContent.length > 0, {}, `${RU} .tl-replay__status`);
@@ -204,16 +201,6 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
     await scrollStep(-200);
     await page.waitForSelector(`${HEADER}:not([data-hidden])`);
 
-    // Changing the language in the bar keeps the reader where they are.
-    const place = await page.evaluate(() => scrollY);
-    await settled(HEADER);
-    await page.click(`${HEADER}__lang`);
-    await page.waitForSelector('#tracker-en', { visible: true });
-    assert.ok(await page.evaluate(() => scrollY) > place / 2, 'the language switch does not lead to the top');
-    await settled('#tracker-en .tl-header');
-    await page.click('#tracker-en .tl-header__lang');
-    await page.waitForSelector('#tracker-ru', { visible: true });
-
     // Every link of the menus leads to a place on the page.
     assert.deepEqual(await page.$$eval('.tl-header a[href^="#"]', links => links.filter(link => !document.querySelector(link.hash)).map(link => link.hash)), []);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -254,8 +241,6 @@ test('every scene and every text is readable without JavaScript', async () => {
     await page.waitForSelector(MENU, { visible: true });
     await page.keyboard.press('Escape');
     await page.waitForSelector(MENU, { hidden: true });
-    await page.click('label[for="app-landing-en"]');
-    assert.equal(await page.$eval('.app-landing__copy--en', node => getComputedStyle(node).display), 'block');
   } finally {
     await browser?.close();
     await pilot.close();

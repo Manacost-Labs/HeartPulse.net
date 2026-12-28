@@ -62,7 +62,6 @@ export function shareImageHtml({ kicker, title, subtitle, art, palette }) {
   }
   .art > * { position: relative; }
   .art img, .art svg { filter: drop-shadow(0 12px 14px rgba(46, 22, 11, 0.38)); }
-  .art-grid { display: grid; grid-template-columns: repeat(2, 136px); gap: 22px 26px; }
   .art-fan { display: grid; place-items: center; width: 360px; height: 300px; }
   .art-fan > img { grid-area: 1 / 1; }
   .art-trophy svg { width: 100%; height: 100%; }

@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_SECTIONS, SHARE_IMAGE_WIDTH } from '../shared/shareImages.ts';
 import { SHARE_IMAGE_CONTENT } from './share-images/sections.mjs';
 import { shareImageHtml } from './share-images/template.mjs';
+import { trackerImageHtml } from './share-images/tracker.mjs';
 
 /*
  * Renders the link-preview images into public/assets/og/hearthpulse-<section>.png
@@ -24,7 +25,8 @@ const only = process.argv.find(arg => arg.startsWith('--only='))?.slice(7);
 const sections = only ? SHARE_IMAGE_SECTIONS.filter(section => section === only) : SHARE_IMAGE_SECTIONS;
 if (!sections.length) throw new Error(`Unknown share image section: ${only}`);
 
-const pages = new Map(sections.map(section => [`/__share/${section}`, shareImageHtml(SHARE_IMAGE_CONTENT[section])]));
+const html = content => (content.lang ? trackerImageHtml(content) : shareImageHtml(content));
+const pages = new Map(sections.map(section => [`/__share/${section}`, html(SHARE_IMAGE_CONTENT[section])]));
 
 // Serves only the template pages and files under public/; the browser never leaves 127.0.0.1.
 const server = createServer(async (request, response) => {

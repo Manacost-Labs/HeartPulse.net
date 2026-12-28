@@ -53,6 +53,9 @@ viewer's account or paid data to another.
 
 ## Shared copy at the regional edge
 
+- The prerendered pages of the tracker landing (`/en/`, `/tracker/…/`,
+  `/en/tracker/…/`, `TRACKER_DOCUMENT_SOURCES`) send only the marker: their
+  own `Cache-Control` already lets the browser restore them.
 - The marker is set with `Cache-Control`, so a `404`, `500` or the `503` of
   `proxy.ts` inside a listed family carries it too; the edge never stores
   those.

@@ -30,6 +30,10 @@ export type PublicSeoPage = {
   dataTitle?: string;
   /** Description with live data (`SEO_DATA_TOKENS`). Unrendered template. */
   dataDescription?: string;
+  /** Language of an English page; a page without it is Russian. */
+  language?: 'en';
+  /** Path of the same page in the other language; both pages name each other. */
+  translation?: string;
   sitemap: boolean;
 };
 
@@ -53,6 +57,18 @@ function normalizeLookupPath(pathname: string): string {
   const withoutQuery = String(pathname || '/').split(/[?#]/, 1)[0] || '/';
   const absolute = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`;
   return absolute.replace(/\/+$/, '') || '/';
+}
+
+/** Search engines ignore a language pair unless both pages name each other and both are indexed. */
+function assertTranslation(all: Record<string, RawSeoPage>, pathname: string, page: RawSeoPage): void {
+  if (page.translation === undefined) {
+    if (page.language) throw new Error(`English SEO page needs its Russian page: ${pathname}`);
+    return;
+  }
+  const other = all[page.translation];
+  if (!other || other.translation !== pathname || other.language === page.language || !page.sitemap || !other.sitemap) {
+    throw new Error(`SEO translation is not reciprocal: ${pathname} -> ${page.translation}`);
+  }
 }
 
 function validateRegistry(value: unknown): readonly PublicSeoPage[] {
@@ -93,6 +109,11 @@ function validateRegistry(value: unknown): readonly PublicSeoPage[] {
       navigationRouteIds.add(page.navigationRouteId);
     }
 
+    if (page.language !== undefined && page.language !== 'en') {
+      throw new Error(`Unsupported SEO page language: ${pathname}`);
+    }
+    assertTranslation(registry.pages as Record<string, RawSeoPage>, pathname, page);
+
     return Object.freeze({
       pathname,
       policyRouteId: page.policyRouteId,
@@ -100,6 +121,8 @@ function validateRegistry(value: unknown): readonly PublicSeoPage[] {
       title: renderSeoTemplate(page.title.trim()),
       description: renderSeoTemplate(page.description.trim()),
       ...(page.dataTitle ? { dataTitle: page.dataTitle.trim(), dataDescription: page.dataDescription?.trim() } : {}),
+      ...(page.language ? { language: page.language } : {}),
+      ...(page.translation ? { translation: page.translation } : {}),
       sitemap: page.sitemap,
     });
   });

@@ -1,11 +1,13 @@
+import type { TrackerLang } from '@/src/app/routing/trackerPages';
+
 /**
  * The game scenes of the tracker landing. A scene is a 16:9 frame of the real table with the overlay
  * pieces as separate transparent pictures; every position is a percentage of that frame, measured on
  * the 3840×2160 offscreen render they were cut from (docs/specs/tracker-site.md).
  */
-export type LandingLang = 'ru' | 'en';
+export type LandingLang = TrackerLang;
 export type SceneId = 'mulligan' | 'match' | 'battlegrounds';
-type BoardId = 'mulligan' | 'match' | 'heroes' | 'fight';
+export type BoardId = 'mulligan' | 'match' | 'heroes' | 'fight';
 
 /** `at`: how far down the frame the point `y` stands, the middle by default. */
 export type Camera = { x: number; y: number; zoom: number; at?: number };
@@ -35,7 +37,7 @@ export type SceneData = {
 
 /** The menu names a scene and its stop; the scene (`TrackerScene.tsx`) moves its camera there. */
 export const SHOW_STOP_EVENT = 'tracker:show-stop';
-export type ShowStop = { scene: SceneId; lang: LandingLang; stop: string };
+export type ShowStop = { scene: SceneId; stop: string };
 export const sceneAnchor = (scene: SceneId, lang: LandingLang) => `tracker-scene-${scene}-${lang}`;
 
 /** Both lead to the account page; the first opens its registration form. */
@@ -127,29 +129,41 @@ export function sceneData(id: SceneId, lang: LandingLang): SceneData {
   };
 }
 
+export type FilmId = 'home' | 'battlegrounds';
 export type FilmShot = { scene: SceneId; id: string; board: BoardId };
 
-/**
- * The advertisement of the first screen (`TrackerFilm.tsx`): the same three tables seen by other cameras. On a
- * wide screen the words stand under the action, so every answer is kept in the upper two thirds of the frame:
- * `at` holds its top edge there on a low screen too.
- */
-export function filmScenes(lang: LandingLang): { scenes: { id: SceneId; data: SceneData }[]; shots: FilmShot[] } {
-  const film = (id: SceneId, rest: Shot, stops: SceneData['stops']) => ({ id, data: { ...sceneData(id, lang), rest, stops } });
-  const scenes = [
-    film('mulligan', shot('mulligan', [0, 0.36, 1.24], [0.5, 0.42, 1.04]), [
+// The whole height of the table: a phone sees the average place of all four heroes.
+const HERO = { id: 'hero', shot: shot('heroes', [0.5, 0.2, 1.05, 0.16], [0.503, 0.35, 1]) };
+const ODDS = { id: 'odds', shot: shot('fight', [0.5, 0, 2.1], [0.5, 0, 1.9]) };
+
+const FILMS: Record<FilmId, { id: SceneId; rest: Shot; stops: SceneData['stops'] }[]> = {
+  home: [
+    { id: 'mulligan', rest: shot('mulligan', [0, 0.36, 1.24], [0.5, 0.42, 1.04]), stops: [
       { id: 'keep', shot: shot('mulligan', [0.5, 0.19, 1.12, 0.05], [0.5, 0.42, 1.04]) },
-    ]),
-    film('match', shot('match', [0.5, 0, 1], [0.5, 0, 1.04]), [
+    ] },
+    { id: 'match', rest: shot('match', [0.5, 0, 1], [0.5, 0, 1.04]), stops: [
       { id: 'left', shot: shot('match', [1, 0.33, 1.4], [1, 0.2, 1.7]) },
       { id: 'drawn', shot: shot('match', [0.497, 0, 2.3], [0.478, 0, 1.9]) },
       { id: 'likely', shot: shot('match', [0.8, 0.2, 1.5], [0.788, 0.16, 1.9]) },
-    ]),
-    film('battlegrounds', shot('fight', [0.5, 0, 1], [0.5, 0, 1]), [
-      // The whole height of the table: a phone sees the average place of all four heroes.
-      { id: 'hero', shot: shot('heroes', [0.5, 0.2, 1.05, 0.16], [0.503, 0.35, 1]) },
-      { id: 'odds', shot: shot('fight', [0.5, 0, 2.1], [0.5, 0, 1.9]) },
-    ]),
-  ];
+    ] },
+    { id: 'battlegrounds', rest: shot('fight', [0.5, 0, 1], [0.5, 0, 1]), stops: [HERO, ODDS] },
+  ],
+  battlegrounds: [
+    { id: 'battlegrounds', rest: shot('fight', [0.2, 0.36, 1.2], [0.5, 0.3, 1.1]), stops: [
+      HERO,
+      ODDS,
+      { id: 'table', shot: shot('fight', [0.5, 0.05, 1.6, 0.16], [0.5, 0.1, 1.6]) },
+      { id: 'lobby', shot: shot('fight', [0.2, 0, 1.4], [0.245, 0.28, 2]) },
+    ] },
+  ],
+};
+
+/**
+ * The advertisement of a first screen (`TrackerFilm.tsx`): the tables seen by other cameras. On a wide screen
+ * the words stand under the action, so every answer is kept in the upper two thirds of the frame: `at` holds
+ * its top edge there on a low screen too.
+ */
+export function filmScenes(film: FilmId, lang: LandingLang): { scenes: { id: SceneId; data: SceneData }[]; shots: FilmShot[] } {
+  const scenes = FILMS[film].map(({ id, rest, stops }) => ({ id, data: { ...sceneData(id, lang), rest, stops } }));
   return { scenes, shots: scenes.flatMap(({ id, data }) => data.stops.map(stop => ({ scene: id, id: stop.id, board: stop.shot.board }))) };
 }

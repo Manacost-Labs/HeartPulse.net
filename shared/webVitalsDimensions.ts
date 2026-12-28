@@ -24,6 +24,9 @@ export const WEB_VITAL_ROUTE_TEMPLATES = [
   '/deck-builder/',
   '/developers/api/',
   '/download/',
+  '/en/',
+  '/en/tracker/arena/',
+  '/en/tracker/battlegrounds/',
   '/faq/',
   '/gallery/',
   '/guides-archive/',
@@ -44,6 +47,8 @@ export const WEB_VITAL_ROUTE_TEMPLATES = [
   '/replay/[id]/',
   '/standard/deck-builder/',
   '/terms/',
+  '/tracker/arena/',
+  '/tracker/battlegrounds/',
   '/u/[nickname]/',
 ] as const;
 
