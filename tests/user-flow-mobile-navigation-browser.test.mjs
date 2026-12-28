@@ -19,7 +19,7 @@ test('on a 390 px phone a guest opens the menu, keeps focus inside it, closes it
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${runtime.origin}/`, { waitUntil: 'domcontentloaded' });
-    await findByRole(page, 'heading', 'Трекер Hearthstone, который подсказывает прямо над столом');
+    await findByRole(page, 'heading', 'Дек-трекер Hearthstone, который подсказывает прямо над столом');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'the page fits the phone');
 
     // The landing: its own menu, the keyboard stays between the bar and the menu, and a link closes it.

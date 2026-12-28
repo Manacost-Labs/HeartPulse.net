@@ -1,14 +1,15 @@
 import './tracker-arena.css';
-import { GradeMedal } from './GradeMedal';
 import { ModeStats, ModeStory } from './TrackerMode';
 import { TrackerPanels } from './TrackerPanels';
 import { TrackerActions, TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions } from './TrackerParts';
 import { TrackerPlatforms } from './TrackerPlatforms';
-import { ARENA_COPY, type ArenaCopy } from './trackerArenaCopy';
+import { ARENA_COPY, type ArenaCopy, type OfferedCard } from './trackerArenaCopy';
 import { TRACKER_COPY } from './trackerLandingCopy';
 import { sceneFile, type LandingLang } from './trackerScenes';
 
 const cardFile = (id: string, lang: LandingLang, width: number) => `/main_assets/app/arena/${id}-${lang}-2026-12-${width}.webp`;
+/** The grade as the overlay of the program draws it: a picture of the program, not a tier badge of the site. */
+const gradeFile = ({ tier, score }: OfferedCard) => `/main_assets/app/arena/grade-${tier.toLowerCase()}-${score}-2026-12.webp`;
 
 /** Three cards of a real draft under the grades the program gives them. */
 function Offer({ lang, copy }: { lang: LandingLang; copy: ArenaCopy['offer'] }) {
@@ -17,7 +18,7 @@ function Offer({ lang, copy }: { lang: LandingLang; copy: ArenaCopy['offer'] }) 
     <ul className="ta-offer">
       {copy.cards.map(card => (
         <li key={card.id} data-best={card.score === top || undefined}>
-          <GradeMedal tier={card.tier} score={card.score} best={card.score === top} />
+          <img className="ta-medal" src={gradeFile(card)} width={336} height={312} alt="" />
           <img src={cardFile(card.id, lang, 462)} srcSet={`${cardFile(card.id, lang, 231)} 231w, ${cardFile(card.id, lang, 462)} 462w`}
             sizes="(max-width: 767px) 30vw, (max-width: 1199px) 25vw, 270px" width={462} height={640} alt={copy.grade(card)}
             fetchPriority={card.score === top ? 'high' : undefined} />
