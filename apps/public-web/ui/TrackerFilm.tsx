@@ -43,14 +43,17 @@ export function TrackerFilm({ lang, copy, title, children }: {
   const stageRef = useRef<HTMLDivElement>(null);
   /** 0 is the title, 1… are the questions. */
   const [shot, setShot] = useState(0);
-  const [answered, setAnswered] = useState(true);
+  /** The last shot whose answer has come. */
+  const [told, setTold] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [seen, setSeen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [overlay, setOverlay] = useState(true);
   /** Somebody already took the film over: it must not start by itself. */
   const taken = useRef(false);
+  const answered = !shot || told === shot;
   const current = shot ? shots[shot - 1] : undefined;
+  const Icon = playing ? Pause : Play;
   const sceneId = current?.scene ?? 'mulligan';
 
   // The other tables wait until the page has loaded: they must not slow the first screen down.
@@ -82,10 +85,9 @@ export function TrackerFilm({ lang, copy, title, children }: {
   }, []);
 
   useEffect(() => {
-    if (answered) return;
-    const timer = setTimeout(() => setAnswered(true), ANSWER_MS);
+    const timer = setTimeout(() => setTold(shot), ANSWER_MS);
     return () => clearTimeout(timer);
-  }, [answered, shot]);
+  }, [shot]);
 
   useEffect(() => {
     if (!playing || !seen) return;
@@ -100,8 +102,7 @@ export function TrackerFilm({ lang, copy, title, children }: {
         return;
       }
       setShot(next);
-      setAnswered(next === 0);
-      if (next === 0) setPlaying(false);
+      setPlaying(next > 0);
     };
     timer = window.setTimeout(cut, shot ? SHOT_MS : TITLE_MS);
     return () => clearTimeout(timer);
@@ -111,7 +112,6 @@ export function TrackerFilm({ lang, copy, title, children }: {
     taken.current = true;
     setLoaded(true);
     setPlaying(play);
-    setAnswered(index === 0);
     setShot(index);
   }, []);
   const toggle = () => {
@@ -132,7 +132,7 @@ export function TrackerFilm({ lang, copy, title, children }: {
   const switchOverlay = () => {
     taken.current = true;
     setPlaying(false);
-    setAnswered(true);
+    setTold(shot);
     setOverlay(value => !value);
   };
 
@@ -163,7 +163,7 @@ export function TrackerFilm({ lang, copy, title, children }: {
       </div>
       <div className="tf-controls">
         <button type="button" className="tf-play" aria-label={playing ? copy.pause : copy.play} onClick={toggle}>
-          {playing ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
+          <Icon size={20} aria-hidden="true" />
         </button>
         <ul>
           {copy.shots.map(({ question }, index) => (

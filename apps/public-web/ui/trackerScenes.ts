@@ -90,12 +90,12 @@ export function sceneData(id: SceneId, lang: LandingLang): SceneData {
         { id: 'likely', shot: shot('match', [0.86, 0.2, 1.9], [0.788, 0.22, 2.4]) },
       ],
       pieces: [
+        { id: 'deck', src: own('match-deck'), board: 'match', x: 86.46, y: 7.04, w: 13.54, width: 520, height: 1468, enter: 'right' },
+        { id: 'likely', src: own('match-likely'), board: 'match', x: 72.08, y: 7.04, w: 13.54, width: 520, height: 732, enter: 'right', notAt: 'left' },
         { id: 'opponent', src: own('match-opp'), board: 'match', x: 0, y: 7.04, w: 13.54, width: 520, height: 198, enter: 'left' },
         ...HAND.map(([x, y], index): ScenePiece => ({
           id: `mark-${index + 1}`, src: both(`match-mark-${index + 1}`), board: 'match', x, y, w: 1.46, width: 56, height: 44, enter: 'pop',
         })),
-        { id: 'likely', src: own('match-likely'), board: 'match', x: 72.08, y: 7.04, w: 13.54, width: 520, height: 732, enter: 'right' },
-        { id: 'deck', src: own('match-deck'), board: 'match', x: 86.46, y: 7.04, w: 13.54, width: 520, height: 1468, enter: 'right' },
       ],
     };
   }
