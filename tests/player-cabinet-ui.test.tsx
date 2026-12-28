@@ -96,6 +96,15 @@ test('Обзор shows every mode, the trends and the latest games linking to th
   assert.match(html, /href="\/me\/games\/\?period=30"[^>]*>Вся история/);
 });
 
+test('an Arena run whose games were not uploaded still counts on the Arena card', () => {
+  const html = renderToStaticMarkup(
+    <CabinetProvider value={{ modes: { battlegrounds: 0, standard: 0, wild: 0, arena: 1 } }}>
+      <CabinetOverviewBody overview={{ ...OVERVIEW_DUOS_ONLY_FIXTURE, arena: { ...OVERVIEW_FIXTURE.arena, games: 0, runs: 1 } }} filters={parseCabinetFilters('')} />
+    </CabinetProvider>,
+  );
+  assert.match(html, /data-mode="arena"[\s\S]*?Лучший забег/);
+});
+
 test('an account with only Duos games sees its Duos numbers and modes without games say so', () => {
   const html = renderToStaticMarkup(
     <CabinetProvider value={{ modes: { battlegrounds: 28, standard: 0, wild: 4, arena: 0 } }}>

@@ -74,8 +74,10 @@ invalid statistics field.
 - `duos`: boolean, default `false`.
 - `ratingBefore`, `ratingAfter`: 0–30 000 or null. The app cannot always read
   the rating after a game. The best and current rating then come from what is
-  known of each game (`knownRatings`: before, then after); such a game has no
-  point on the line and no change.
+  known of each game (`knownRatings`: before, then after). Such a game has no
+  point on the line and no change of its own; the summary's change and a hero's
+  net rating take it from the next game's `ratingBefore` of the same queue
+  (`ratingMoves`, at most 500 points: more is a season reset).
 - `anomalyCardId`: card id or null.
 - `races`: at most 6 of `BEAST`, `DEMON`, `DRAGON`, `ELEMENTAL`, `MECHANICAL`,
   `MURLOC`, `NAGA`, `PIRATE`, `QUILBOAR`, `UNDEAD`.

@@ -153,12 +153,12 @@ function CardLists({ lists, names }: { lists: GameCardLists; names: Names }) {
 
 function Opponents({ game, names, cardMeta }: { game: GameDetail; names: Names; cardMeta?: Record<string, BoardCardMeta> }) {
   if (game.mode === 'battlegrounds') {
-    const { heroCardId, finalBoard, combats, heroOptions } = game.battlegrounds;
+    const { heroCardId, duos, finalBoard, combats, heroOptions } = game.battlegrounds;
     const others = heroOptions.flatMap(option => (option !== heroCardId && names[option] ? [names[option]] : []));
     return (
       <>
         <div className="player-cabinet-game-links">
-          <a className="player-cabinet-link" href={cabinetPath({ section: 'battlegrounds', heroCardId })}>Статистика героя<ArrowRight size={15} aria-hidden="true" /></a>
+          <a className="player-cabinet-link" href={cabinetHref({ section: 'battlegrounds', heroCardId }, { duos: duos || null })}>Статистика героя<ArrowRight size={15} aria-hidden="true" /></a>
           <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId })}>Все игры этим героем<ArrowRight size={15} aria-hidden="true" /></a>
         </div>
         {finalBoard.length ? <div className="player-cabinet-block"><h3>Стол в конце игры</h3><MinionBoard board={finalBoard} names={names} cardMeta={cardMeta} /></div> : null}

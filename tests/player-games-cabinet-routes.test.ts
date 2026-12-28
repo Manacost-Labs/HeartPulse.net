@@ -112,6 +112,7 @@ try {
   assert.ok(!all.games.some((game: { id: string }) => game.id === runRecord || game.id === otherGame));
   assert.equal(all.truncated, false);
   assert.equal(all.games.find((game: { id: string }) => game.id === standardGame).replayId, 'Ab3dE5gH9k');
+  assert.deepEqual(all.games.find((game: { id: string }) => game.id === standardGame).rank, { starLevel: 40, stars: 2, legendRank: null });
   assert.equal(all.cards.BG20_HERO_242, 'name:BG20_HERO_242', 'hero names of the page');
 
   assert.equal((await json('/account/games?mode=battlegrounds')).pagination.totalItems, 3);

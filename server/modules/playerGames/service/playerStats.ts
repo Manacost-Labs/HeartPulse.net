@@ -14,7 +14,7 @@ import {
 import { statisticsFromEvent } from '../schema/gameSchema.js';
 import { buildArenaStats } from './arenaStats.js';
 import { countModes } from './availableModes.js';
-import { buildBattlegroundsStats, type BattlegroundsGlobal } from './battlegroundsStats.js';
+import { buildBattlegroundsStats, ratingMoves, type BattlegroundsGlobal } from './battlegroundsStats.js';
 import { buildConstructedStats } from './constructedStats.js';
 import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 import { createResultCache, createTtlCache } from './statsCaches.js';
@@ -193,15 +193,15 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
     scope: PlayerStatsScope = null): Promise<PlayerStats> {
       const { games, runs } = readStatisticsGames(dependencies.loadEvents, now(), userId, EVENT_TYPES[query.mode], query.period, until);
       if (query.mode === 'battlegrounds') {
-        const bgGames = games.filter((game): game is Extract<PlayerGame, { mode: 'battlegrounds' }> =>
-          game.mode === 'battlegrounds' && game.battlegrounds.duos === query.duos
-          && (!scope?.heroCardId || game.battlegrounds.heroCardId === scope.heroCardId));
+        const queueGames = games.filter((game): game is Extract<PlayerGame, { mode: 'battlegrounds' }> =>
+          game.mode === 'battlegrounds' && game.battlegrounds.duos === query.duos);
+        const bgGames = scope?.heroCardId ? queueGames.filter(game => game.battlegrounds.heroCardId === scope.heroCardId) : queueGames;
         const counts = new Map<string, number>();
         for (const game of bgGames) counts.set(game.battlegrounds.heroCardId, (counts.get(game.battlegrounds.heroCardId) ?? 0) + 1);
         const heroOrder = [...counts.keys()].sort((left, right) => (counts.get(right) ?? 0) - (counts.get(left) ?? 0));
         const globalData = globalAllowed && bgGames.length ? await battlegroundsGlobal(query, heroOrder) : null;
         const stats = buildBattlegroundsStats(bgGames, { period: query.period, duos: query.duos,
-          global: { availability: availability(globalAllowed, Boolean(globalData)), mmr: query.mmr } }, globalData);
+          global: { availability: availability(globalAllowed, Boolean(globalData)), mmr: query.mmr } }, globalData, ratingMoves(queueGames));
         const [cards, cardMeta] = await Promise.all([
           names({ ...stats, cards: {} }),
           boardMeta({ ...stats, cards: {} }),

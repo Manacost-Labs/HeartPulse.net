@@ -31,7 +31,7 @@ const { CabinetGameBody, CabinetGameNotFound } = await import('../src/modules/pl
 const filters = (search: string) => historyFilters(parseCabinetFilters(search));
 
 test('the average-wins line ends at the summary average, oldest finished run first', () => {
-  const points = arenaAverageWinsTrend(ARENA_STATS_FIXTURE.runs);
+  const points = arenaAverageWinsTrend(ARENA_STATS_FIXTURE.runs, ARENA_STATS_FIXTURE.summary);
   assert.equal(points.length, ARENA_STATS_FIXTURE.runs.length - 1, 'the run still being played is left out, as in the summary');
   assert.ok(points.every((point, index) => index === 0 || point.startedAt >= points[index - 1].startedAt));
   assert.equal(points[0].value, points[0].run.wins);

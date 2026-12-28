@@ -45,8 +45,8 @@ function ArenaSummary({ stats }: { stats: ArenaStats }) {
   return <CabinetKpis items={items} />;
 }
 
-function AverageWinsTrend({ runs }: { runs: readonly ArenaRun[] }) {
-  const points = useMemo(() => arenaAverageWinsTrend(runs), [runs]);
+function AverageWinsTrend({ runs, summary }: Pick<ArenaStats, 'runs' | 'summary'>) {
+  const points = useMemo(() => arenaAverageWinsTrend(runs, summary), [runs, summary]);
   if (points.length < 2) return null;
   const format = (value: number) => formatNumber(value, 2);
   return (
@@ -155,7 +155,7 @@ export function CabinetArenaBody({ stats, latest, filters }: { stats: ArenaStats
     <>
       <CabinetSection id="cabinet-arena-summary" title="Результаты" lead>
         <ArenaSummary stats={stats} />
-        <AverageWinsTrend runs={stats.runs} />
+        <AverageWinsTrend runs={stats.runs} summary={stats.summary} />
       </CabinetSection>
       {stats.runs.length ? <ArenaRuns runs={stats.runs} /> : null}
       {stats.classes.length ? <ArenaClasses classes={stats.classes} /> : null}

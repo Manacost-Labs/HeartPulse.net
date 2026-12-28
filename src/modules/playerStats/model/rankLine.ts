@@ -25,12 +25,14 @@ function levelTicks(low: number, high: number): number[] {
 /**
  * How a rank series is drawn. Legend is one star level, so a player who spent
  * the whole series there would get a flat line: that series shows the Legend
- * place instead, with a smaller place higher.
+ * place instead, with a smaller place higher. A game whose place the app could
+ * not read is left out of it.
  */
 export function rankLine<T extends Ranked>(series: readonly T[]): RankLine<T> {
-  if (series.length > 0 && series.every(point => point.rank.starLevel >= LEGEND && point.rank.legendRank !== null)) {
+  const placed = series.filter(point => point.rank.legendRank !== null);
+  if (placed.length > 0 && placed.length >= Math.min(2, series.length) && series.every(point => point.rank.starLevel >= LEGEND)) {
     return {
-      points: series.map(point => ({ ...point, value: -Number(point.rank.legendRank) })),
+      points: placed.map(point => ({ ...point, value: -Number(point.rank.legendRank) })),
       ticks: (low, high) => roundTicks(low, high).filter(tick => tick < 0),
       formatValue: value => `№${formatNumber(-value)}`,
     };

@@ -191,7 +191,7 @@ Data: `GET /api/account/game-stats/overview?period=` (one request).
   shape) and the Standard/Wild rank line (`RankTimeline`), each only when it
   has at least two points; four lines stand two and two, on phones they stack.
   A line played wholly in Legend plots the place («№2 500», the better the
-  higher), any other the ranks (`model/rankLine.ts`).
+  higher; a game without a known place is left out), any other the ranks (`model/rankLine.ts`).
 - «Последние игры»: the newest ten games of every mode, each a row linking to
   `/me/games/<id>/` (mode icon, class or hero, opponent, result or place, rank
   or rating after, date, «Повтор» when a web replay exists), and «Вся история»

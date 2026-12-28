@@ -4,7 +4,7 @@
  * only order, group and normalize what it answered.
  */
 import type { CabinetFilters } from './cabinetRoutes';
-import type { ArenaRun, HearthstoneClass, PlayerStatsMode } from './stats';
+import type { ArenaRun, ArenaStats, HearthstoneClass, PlayerStatsMode } from './stats';
 
 /** Class names after «против» («Рыцарь смерти против Мага»). */
 export const CLASS_GENITIVE: Record<HearthstoneClass, string> = {
@@ -29,13 +29,16 @@ export function arenaRunIsGood({ wins, losses, underground }: Pick<ArenaRun, 'wi
 /**
  * Average wins per run after each finished run, oldest first: the last point
  * equals the summary's `averageWins`, which leaves out the run still being
- * played too.
+ * played too. The answer lists the newest runs only: the wins of the older ones
+ * come from the summary.
  */
-export function arenaAverageWinsTrend(runs: readonly ArenaRun[]): Array<{ id: string; startedAt: number; value: number; run: ArenaRun }> {
-  let wins = 0;
-  return runs.filter(run => run.complete).sort((left, right) => left.startedAt - right.startedAt).map((run, index) => {
+export function arenaAverageWinsTrend(runs: readonly ArenaRun[], summary: Pick<ArenaStats['summary'], 'runs' | 'averageWins'>): Array<{ id: string; startedAt: number; value: number; run: ArenaRun }> {
+  const finished = runs.filter(run => run.complete);
+  const older = summary.averageWins === null ? 0 : Math.max(0, summary.runs - runs.length);
+  let wins = older ? Math.max(0, (summary.averageWins ?? 0) * (older + finished.length) - finished.reduce((sum, run) => sum + run.wins, 0)) : 0;
+  return finished.sort((left, right) => left.startedAt - right.startedAt).map((run, index) => {
     wins += run.wins;
-    return { id: run.runId, startedAt: run.startedAt, value: wins / (index + 1), run };
+    return { id: run.runId, startedAt: run.startedAt, value: wins / (older + index + 1), run };
   });
 }
 

@@ -145,7 +145,7 @@ export function summaryItems(stats: PlayerStats, text: ProfileStatsText): Summar
     const now = summary.currentRank ? rankLabel(summary.currentRank) : null;
     // «Легенда №820» is too long for the header's display face: the place goes to the caption.
     const [value, place] = best.split(' №');
-    const caption = [place ? `№${place}` : null, now && now !== best ? `${text.now} ${now}` : null].filter(Boolean).join(', ');
+    const caption = [place ? `№${place}` : null, now && now !== best ? `${text.lastRank} ${now}` : null].filter(Boolean).join(', ');
     items.push({ id: 'rank', label: text.bestRank, value, caption: caption || undefined });
   }
   items.push({ id: 'time', label: text.timePlayed, value: hours(summary.timePlayedSeconds) });
@@ -178,7 +178,7 @@ function arenaItems(stats: ArenaStats, text: ProfileStatsText, hours: (seconds: 
     { id: 'best', label: text.bestRun, value: summary.bestRun ? `${summary.bestRun.wins}–${summary.bestRun.losses}` : '—',
       caption: full ? `${text.fullRuns} ${formatNumber(full)}` : undefined },
     { id: 'winrate', label: text.gameWinrate, value: formatPercent(summary.gameWinrate), tone: winrateTone(summary.gameWinrate),
-      caption: `${formatNumber(summary.wins)}–${formatNumber(summary.losses)}` },
+      caption: formatRecord({ games: stats.games, wins: summary.wins, ties: stats.games - summary.wins - summary.losses }) },
     { id: 'time', label: text.timePlayed, value: hours(summary.timePlayedSeconds) },
   ];
 }

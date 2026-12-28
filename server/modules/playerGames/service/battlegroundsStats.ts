@@ -22,6 +22,33 @@ function ratingDelta(game: BattlegroundsGame): number | null {
   return ratingBefore !== null && ratingAfter !== null ? ratingAfter - ratingBefore : null;
 }
 
+/** A bigger step between two games is a season reset or a break, not one game. */
+const MAX_RATING_MOVE = 500;
+
+/**
+ * What each game (newest or oldest first, one queue) did to the rating, by game
+ * id. When the app missed the rating after a game, the one before the next game
+ * tells it, so the total agrees with the current rating.
+ */
+export function ratingMoves(games: readonly BattlegroundsGame[]): Map<string, number> {
+  const moves = new Map<string, number>();
+  const chronological = [...games].sort((left, right) => left.startedAt - right.startedAt);
+  chronological.forEach((game, index) => {
+    const own = ratingDelta(game);
+    if (own !== null) { moves.set(game.id, own); return; }
+    const { ratingBefore, ratingAfter } = game.battlegrounds;
+    const next = chronological[index + 1]?.battlegrounds.ratingBefore ?? null;
+    if (ratingAfter !== null || ratingBefore === null || next === null) return;
+    if (Math.abs(next - ratingBefore) <= MAX_RATING_MOVE) moves.set(game.id, next - ratingBefore);
+  });
+  return moves;
+}
+
+const totalMove = (games: readonly BattlegroundsGame[], moves: ReadonlyMap<string, number>): number | null => {
+  const known = games.flatMap(game => moves.get(game.id) ?? []);
+  return known.length ? known.reduce((sum, value) => sum + value, 0) : null;
+};
+
 function placementCounts(games: readonly BattlegroundsGame[], slots: number): number[] {
   const counts = Array<number>(slots).fill(0);
   for (const game of games) counts[game.battlegrounds.placement - 1] += 1;
@@ -29,8 +56,7 @@ function placementCounts(games: readonly BattlegroundsGame[], slots: number): nu
 }
 
 function heroStats(heroCardId: string, games: BattlegroundsGame[], slots: number, offered: number,
-  global: BattlegroundsGlobal | null): BattlegroundsHeroStats {
-  const deltas = games.map(ratingDelta).filter((value): value is number => value !== null);
+  moves: ReadonlyMap<string, number>, global: BattlegroundsGlobal | null): BattlegroundsHeroStats {
   const rounds = new Map<number, { wins: number; total: number }>();
   for (const game of games) {
     for (const combat of game.battlegrounds.combats) {
@@ -45,7 +71,7 @@ function heroStats(heroCardId: string, games: BattlegroundsGame[], slots: number
   return {
     heroCardId,
     games: games.length,
-    netRating: deltas.length ? deltas.reduce((sum, value) => sum + value, 0) : null,
+    netRating: totalMove(games, moves),
     averagePlacement: average(games.reduce((sum, game) => sum + game.battlegrounds.placement, 0), games.length) ?? 0,
     placements: placementCounts(games, slots),
     combat: [...rounds.entries()].sort(([left], [right]) => left - right)
@@ -65,19 +91,20 @@ function heroStats(heroCardId: string, games: BattlegroundsGame[], slots: number
  * Aggregates Battlegrounds games (newest first) into the account statistics.
  * A hero counts as offered and picked only in games whose client reported the
  * hero choice with that hero among the options, so the pick rate stays within
- * 0–100% and is not diluted by games without that data.
+ * 0–100% and is not diluted by games without that data. One hero's games take
+ * `moves` from the whole queue, whose next game may be another hero's.
  */
 export function buildBattlegroundsStats(
   games: readonly BattlegroundsGame[],
   options: Pick<BattlegroundsStats, 'period' | 'duos' | 'global'>,
   global: BattlegroundsGlobal | null,
+  moves: ReadonlyMap<string, number> = ratingMoves(games),
 ): Omit<BattlegroundsStats, 'cards'> {
   const slots = options.duos ? 4 : 8;
   const chronological = [...games].sort((left, right) => left.startedAt - right.startedAt);
   const rated = chronological.filter(game => game.battlegrounds.ratingAfter !== null);
   // The rating after a game is sometimes not read in time; the one before the next game then still counts.
   const ratings = chronological.flatMap(game => knownRatings(game.battlegrounds));
-  const deltas = chronological.map(ratingDelta).filter((value): value is number => value !== null);
   const placements = placementCounts(games, slots);
   const byHero = new Map<string, BattlegroundsGame[]>();
   const offeredByHero = new Map<string, number>();
@@ -97,7 +124,7 @@ export function buildBattlegroundsStats(
     summary: {
       highestRating: ratings.length ? Math.max(...ratings) : null,
       currentRating: ratings.at(-1) ?? null,
-      ratingChange: deltas.length ? deltas.reduce((sum, value) => sum + value, 0) : null,
+      ratingChange: totalMove(games, moves),
       averagePlacement: average(games.reduce((sum, game) => sum + game.battlegrounds.placement, 0), games.length),
       placements,
       top4Rate: rate(placements.slice(0, slots / 2).reduce((sum, value) => sum + value, 0), games.length),
@@ -116,7 +143,7 @@ export function buildBattlegroundsStats(
       board: game.battlegrounds.finalBoard,
     })),
     heroes: [...byHero.entries()]
-      .map(([heroCardId, heroGames]) => heroStats(heroCardId, heroGames, slots, offeredByHero.get(heroCardId) ?? 0, global))
+      .map(([heroCardId, heroGames]) => heroStats(heroCardId, heroGames, slots, offeredByHero.get(heroCardId) ?? 0, moves, global))
       .sort((left, right) => right.games - left.games || left.averagePlacement - right.averagePlacement),
     recentGames: recentBattlegroundsGames(games),
     global: options.global,
