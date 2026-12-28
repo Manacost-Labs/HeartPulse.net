@@ -80,15 +80,17 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
 
     // The 3D player loads only on a press, with the made-up fight that the site itself serves.
     assert.equal(await page.$('.tl-replay iframe'), null);
-    const demo = await fetch(`${pilot.origin}/main_assets/app/scenes/demo-fight.hpr`);
+    const demo = await fetch(`${pilot.origin}/main_assets/app/scenes/demo-fight.txt`);
     assert.equal(demo.status, 200);
+    // Production answers 404 to file types it does not know, such as .hpr.
+    assert.match(demo.headers.get('content-type') ?? '', /^text\/plain/);
     assert.doesNotMatch(await demo.text(), /battletag/i);
     await page.evaluate(() => { HTMLCanvasElement.prototype.getContext = () => ({ getExtension: () => null }); });
     await page.focus(`${RU} .tl-replay__poster`);
     await page.keyboard.press('Enter');
     await page.waitForSelector(`${RU} .tl-replay iframe`);
     assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME');
-    assert.equal(await page.$eval(`${RU} .tl-replay iframe`, frame => new URL(frame.src).searchParams.get('src')), '/main_assets/app/scenes/demo-fight.hpr');
+    assert.equal(await page.$eval(`${RU} .tl-replay iframe`, frame => new URL(frame.src).searchParams.get('src')), '/main_assets/app/scenes/demo-fight.txt');
     await page.evaluate(() => {
       const frame = document.querySelector('.app-landing__copy--ru .tl-replay iframe');
       dispatchEvent(new MessageEvent('message', { origin: location.origin, source: frame.contentWindow, data: { type: 'hearthpulse-replay:state', state: 'error', error: 'no-webgl' } }));
