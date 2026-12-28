@@ -27,7 +27,7 @@ function services(loadArchetypeNames?: LoadArchetypeNames, constructedArchetypes
   return { stats, cabinet: createCabinetService(stats, (_userId, id) => events.find(item => item.eventId === id) ?? null) };
 }
 const query = { mode: 'standard', period: 'all', duos: false, mmr: 'TOP_50_PERCENT' } as const;
-const everyGame = { mode: 'standard', duos: null, period: 'all', playerClass: null, opponentClass: null, heroCardId: null, deckId: null, page: 1 } as const;
+const everyGame = { mode: 'standard', duos: null, period: 'all', playerClass: null, opponentClass: null, heroCardId: null, deckId: null, underground: null, result: null, search: null, timeZone: 'UTC', page: 1 } as const;
 
 test('one archetype has one name in the statistics, the history and the game, whatever language the app used', async () => {
   const { stats, cabinet } = services(names);

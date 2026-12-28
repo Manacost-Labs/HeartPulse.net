@@ -1,3 +1,4 @@
+import type { DeckCardInfo } from '../modules/playerGames/public.js';
 import type { BoardCardMeta, MinionKeyword } from '../shared/minionBoard.js';
 
 const CACHE_TTL_MS = 24 * 60 * 60_000;
@@ -7,6 +8,7 @@ const CARD_ID = /^[A-Za-z0-9_]{2,64}$/;
 type RawCard = {
   id?: unknown;
   name?: unknown;
+  cost?: unknown;
   dbfId?: unknown;
   attack?: unknown;
   health?: unknown;
@@ -48,6 +50,7 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
   let idsByDbf = new Map<number, string>();
   let dbfById = new Map<string, number>();
   let metaById = new Map<string, BoardCardMeta>();
+  let deckCardByDbf = new Map<number, DeckCardInfo>();
   let expiresAt = 0;
   let pending: Promise<Map<string, string>> | null = null;
 
@@ -85,11 +88,18 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
 
   async function load(): Promise<Map<string, string>> {
     if (names && expiresAt > now()) return names;
+    const refresh = download();
+    // Yesterday's names are good enough while the day's download is on its way.
+    return names?.size ? names : refresh;
+  }
+
+  function download(): Promise<Map<string, string>> {
     pending ??= fetchJson(options.url).then(payload => {
       const list = Array.isArray(payload) ? (payload as RawCard[]) : [];
       const next = new Map<string, string>();
       const nextByDbf = new Map<number, string>();
       const nextDbfById = new Map<string, number>();
+      const nextDeckCards = new Map<number, DeckCardInfo>();
       for (const card of list) {
         const id = card?.id;
         const name = card?.name;
@@ -99,12 +109,14 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
           if (Number.isSafeInteger(dbfId) && (dbfId as number) > 0) {
             nextByDbf.set(dbfId as number, id);
             nextDbfById.set(id, dbfId as number);
+            nextDeckCards.set(dbfId as number, { cardId: id, name, cost: nonNegInt(card.cost) ?? 0, legendary: card.rarity === 'LEGENDARY' });
           }
         }
       }
       names = next;
       idsByDbf = nextByDbf;
       dbfById = nextDbfById;
+      deckCardByDbf = nextDeckCards;
       metaById = buildMeta(list);
       expiresAt = now() + CACHE_TTL_MS;
       return next;
@@ -127,6 +139,11 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
     await load();
     return Object.fromEntries(dbfIds.flatMap(dbfId => (idsByDbf.has(dbfId) ? [[dbfId, idsByDbf.get(dbfId) as string]] : [])));
   };
+  /** Name, cost and rarity of deck dbf ids (unknown ids are left out). */
+  const deckCards = async (dbfIds: number[]): Promise<Record<number, DeckCardInfo>> => {
+    await load();
+    return Object.fromEntries(dbfIds.flatMap(dbfId => (deckCardByDbf.has(dbfId) ? [[dbfId, deckCardByDbf.get(dbfId) as DeckCardInfo]] : [])));
+  };
   /** The dbf id of a card id (a hero for a deck code), or null. */
   const dbfIdOf = async (cardId: string): Promise<number | null> => {
     await load();
@@ -137,5 +154,5 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
     await load();
     return Object.fromEntries(cardIds.flatMap(id => (metaById.has(id) ? [[id, metaById.get(id) as BoardCardMeta]] : [])));
   };
-  return Object.assign(lookup, { cardIdsByDbf, dbfIdOf, cardMeta });
+  return Object.assign(lookup, { cardIdsByDbf, dbfIdOf, cardMeta, deckCards });
 }

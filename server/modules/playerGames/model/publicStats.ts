@@ -20,6 +20,9 @@ export function publicPlayerStats(stats: PlayerStats): PlayerStats {
         ...stats,
         global: { ...stats.global, availability: 'none' },
         recentGames: [],
+        // The strongest board and the lanes link to the owner's games.
+        strongest: null,
+        placeGames: [],
         ratingSeries: stats.ratingSeries.map((game, index) => ({ ...game, id: String(index + 1), startedAt: day(game.startedAt) })),
       };
     case 'arena': {
@@ -27,12 +30,14 @@ export function publicPlayerStats(stats: PlayerStats): PlayerStats {
       const position = new Map(stats.runs.map((run, index) => [run.runId, String(index + 1)]));
       const project = (run: ArenaRun): ArenaRun => ({
         ...run, runId: position.get(run.runId) ?? '0', startedAt: day(run.startedAt), lastPlayedAt: day(run.lastPlayedAt),
+        deckCode: null, keyCards: [],
       });
       const { bestRun } = stats.summary;
       return {
         ...stats,
         summary: { ...stats.summary, bestRun: bestRun ? project(bestRun) : null },
         recentGames: [],
+        cards: {},
         runs: stats.runs.map(project),
       };
     }

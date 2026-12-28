@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { DECK_ID_PATTERN, GAME_ID_PATTERN, HERO_CARD_ID_PATTERN, type GameHistoryFilters } from '../model/cabinet.js';
+import { DECK_ID_PATTERN, GAME_ID_PATTERN, HERO_CARD_ID_PATTERN, MAX_SEARCH_LENGTH, type GameHistoryFilters } from '../model/cabinet.js';
 import { HEARTHSTONE_CLASSES, PLAYER_GAME_MODES, type HearthstoneClass, type PlayerGameMode } from '../model/game.js';
 import { GLOBAL_MMR_FILTERS, STATS_PERIODS, type GlobalMmrFilter, type StatsPeriod } from '../model/stats.js';
 import type { CabinetService } from '../service/cabinet.js';
@@ -34,10 +34,28 @@ function pageNumber(value: unknown): number | undefined {
   return page >= 1 && page <= MAX_PAGE ? page : undefined;
 }
 
+/** The search text without its outer spaces; an empty one is no search. */
+function searchText(value: unknown): string | null | undefined {
+  if (value === undefined) return null;
+  return typeof value === 'string' && value.length <= MAX_SEARCH_LENGTH ? value.trim() || null : undefined;
+}
+
+/** An IANA time zone the runtime knows. */
+function timeZoneOf(value: unknown): string | undefined {
+  if (value === undefined) return 'UTC';
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_+/-]{1,64}$/.test(value)) return undefined;
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Reads the history filters, or null for a value the API does not know or a
  * combination that can match nothing by construction (a hero outside
- * Battlegrounds, a deck outside Standard and Wild, a class in Battlegrounds).
+ * Battlegrounds, a deck outside Standard and Wild, a class in Battlegrounds,
+ * one of the two Arenas outside Arena).
  */
 export function historyFilters(query: Request['query']): GameHistoryFilters | null {
   const mode = oneOf<PlayerGameMode>(query.mode, PLAYER_GAME_MODES, null);
@@ -48,20 +66,29 @@ export function historyFilters(query: Request['query']): GameHistoryFilters | nu
   const heroCardId = matching(query.hero, HERO_CARD_ID_PATTERN);
   const deckId = matching(query.deck, DECK_ID_PATTERN);
   const page = pageNumber(query.page);
-  if ([mode, period, duos, playerClass, opponentClass, heroCardId, deckId, page].includes(undefined)) return null;
+  const underground = oneOf(query.underground, ['0', '1'], null);
+  const result = oneOf(query.result, ['win', 'loss'] as const, null);
+  const search = searchText(query.search);
+  const timeZone = timeZoneOf(query.tz);
+  if ([mode, period, duos, playerClass, opponentClass, heroCardId, deckId, page, underground, result, search, timeZone].includes(undefined)) return null;
   const battlegroundsOnly = duos !== null || Boolean(heroCardId);
   const classed = Boolean(playerClass || opponentClass);
   if (battlegroundsOnly && (deckId || classed || (mode && mode !== 'battlegrounds'))) return null;
   if (deckId && mode && mode !== 'standard' && mode !== 'wild') return null;
   if (classed && mode === 'battlegrounds') return null;
+  if (underground !== null && (battlegroundsOnly || deckId || (mode && mode !== 'arena'))) return null;
   return {
-    mode: mode ?? (battlegroundsOnly ? 'battlegrounds' : null),
+    mode: mode ?? (battlegroundsOnly ? 'battlegrounds' : underground !== null ? 'arena' : null),
     duos: duos === null ? null : duos === '1',
     period: period as StatsPeriod,
     playerClass: playerClass ?? null,
     opponentClass: opponentClass ?? null,
     heroCardId: heroCardId ?? null,
     deckId: deckId ?? null,
+    underground: underground === null ? null : underground === '1',
+    result: result ?? null,
+    search: search ?? null,
+    timeZone: timeZone as string,
     page: page as number,
   };
 }

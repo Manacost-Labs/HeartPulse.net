@@ -2,6 +2,7 @@ import { knownRatings, type PlayerGame } from '../model/game.js';
 import type { GlobalBattlegroundsHero } from '../model/globalSources.js';
 import { recentBattlegroundsGames } from './recentGames.js';
 import {
+  MAX_PLACE_GAMES,
   MAX_SERIES_POINTS,
   average,
   rate,
@@ -54,6 +55,28 @@ function placementCounts(games: readonly BattlegroundsGame[], slots: number): nu
   const counts = Array<number>(slots).fill(0);
   for (const game of games) counts[game.battlegrounds.placement - 1] += 1;
   return counts;
+}
+
+/** The final board with the most attack and health together; the later game wins a tie, as in the app. `games` come newest first. */
+export function strongestBoard(games: readonly BattlegroundsGame[]): BattlegroundsStats['strongest'] {
+  let best: BattlegroundsGame | null = null;
+  let strength = 0;
+  for (const game of games) {
+    const own = game.battlegrounds.finalBoard.reduce((sum, minion) => sum + minion.attack + minion.health, 0);
+    if (own > strength) [best, strength] = [game, own];
+  }
+  if (!best) return null;
+  const { heroCardId, placement, ratingAfter, tavernTier, finalBoard } = best.battlegrounds;
+  return { id: best.id, startedAt: best.startedAt, heroCardId, placement, rating: ratingAfter, delta: ratingDelta(best), tavernTier, board: finalBoard };
+}
+
+function placeGames(games: readonly BattlegroundsGame[], slots: number): BattlegroundsStats['placeGames'] {
+  const lanes: BattlegroundsStats['placeGames'] = Array.from({ length: slots }, () => []);
+  for (const game of games) {
+    const lane = lanes[game.battlegrounds.placement - 1];
+    if (lane.length < MAX_PLACE_GAMES) lane.push({ id: game.id, heroCardId: game.battlegrounds.heroCardId });
+  }
+  return lanes;
 }
 
 function heroStats(heroCardId: string, games: BattlegroundsGame[], slots: number, offered: number,
@@ -143,6 +166,8 @@ export function buildBattlegroundsStats(
       tavernTier: game.battlegrounds.tavernTier,
       board: game.battlegrounds.finalBoard,
     })),
+    strongest: strongestBoard(games),
+    placeGames: placeGames(games, slots),
     heroes: [...byHero.entries()]
       .map(([heroCardId, heroGames]) => heroStats(heroCardId, heroGames, slots, offeredByHero.get(heroCardId) ?? 0, moves, global))
       .sort((left, right) => right.games - left.games || left.averagePlacement - right.averagePlacement),

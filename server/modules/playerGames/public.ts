@@ -6,6 +6,7 @@ export {
   type GlobalBattlegroundsHero,
   type GlobalStatisticsSources,
 } from './model/globalSources.js';
+export type { DeckCardInfo, ResolveDeckCards } from './model/deckCards.js';
 export type { GlobalMmrFilter, PlayerStats } from './model/stats.js';
 export { statisticsFromEvent, validateStatisticsPayload } from './schema/gameSchema.js';
 export type { LoadArchetypeNames } from './service/archetypeNames.js';

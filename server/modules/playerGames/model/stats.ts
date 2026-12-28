@@ -81,6 +81,20 @@ export type BattlegroundsHeroStats = {
   } | null;
 };
 
+/** Games shown one by one beside each place. */
+export const MAX_PLACE_GAMES = 40;
+
+export type StrongestBoard = {
+  id: string;
+  startedAt: number;
+  heroCardId: string;
+  placement: number;
+  rating: number | null;
+  delta: number | null;
+  tavernTier: number | null;
+  board: BoardMinion[];
+};
+
 export type BattlegroundsStats = {
   mode: 'battlegrounds';
   period: StatsPeriod;
@@ -107,12 +121,19 @@ export type BattlegroundsStats = {
     tavernTier: number | null;
     board: BoardMinion[];
   }>;
+  /** The strongest final board of the answer (`strongestBoard`); null without a saved board and in the public copy. */
+  strongest: StrongestBoard | null;
+  /** The latest games per place, newest first, at most `MAX_PLACE_GAMES` a place: the lanes of portraits. */
+  placeGames: Array<Array<{ id: string; heroCardId: string }>>;
   heroes: BattlegroundsHeroStats[];
   recentGames: RecentBattlegroundsGame[];
   global: { availability: GlobalAvailability; mmr: GlobalMmrFilter };
   cards: Record<string, string>;
   cardMeta?: Record<string, BoardCardMeta>;
 };
+
+/** The app's lengths of a game, in turns. */
+export const GAME_LENGTHS = [{ from: 1, to: 5 }, { from: 6, to: 7 }, { from: 8, to: 9 }, { from: 10, to: 11 }, { from: 12, to: null }] as const;
 
 export type ConstructedStats = {
   mode: 'standard' | 'wild';
@@ -131,21 +152,29 @@ export type ConstructedStats = {
     bestRank: LadderRank | null;
     first: WinLoss;
     coin: WinLoss;
+    /** The run of equal results the newest games make; a tie is skipped, as in the app. Null without a decided game. */
+    streak: { result: 'win' | 'loss'; games: number } | null;
   };
   rankSeries: Array<{ id: string; startedAt: number; result: string; playerClass: HearthstoneClass; rank: LadderRank; value: number }>;
   decks: Array<WinLoss & { key: string;
     /** URL-safe id of the deck for `/me/<format>/decks/<id>/` (`deckIdOf(key)`). */
     id: string; deckCode: string | null; deckName: string | null; archetype: string | null; playerClass: HearthstoneClass; lastPlayedAt: number;
     /** The deck's latest results, oldest first, at most `MAX_DECK_RESULTS`: the deck's win rate line. */
-    results: Array<'win' | 'loss' | 'tie'> }>;
+    results: Array<'win' | 'loss' | 'tie'>;
+    /** Card ids of the cards the deck is known by (`keyCardsOf`); empty when its code does not read. */
+    keyCards: string[] }>;
   archetypes: Array<WinLoss & { archetype: string; playerClass: HearthstoneClass; globalWinrate: number | null }>;
   classes: Array<WinLoss & { playerClass: HearthstoneClass; globalWinrate: number | null }>;
   opponentClasses: Array<WinLoss & { opponentClass: HearthstoneClass }>;
   /** Every game of the answer whose opponent archetype the tracker recognised, by class and archetype, most met first. */
   opponentArchetypes: Array<WinLoss & { opponentArchetype: string; opponentClass: HearthstoneClass }>;
   matchups: Array<WinLoss & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass }>;
+  /** Results by the length of a game in turns; every length of `GAME_LENGTHS`, played or not. */
+  lengths: Array<WinLoss & { from: number; to: number | null }>;
   recentGames: RecentConstructedGame[];
   global: { availability: GlobalAvailability };
+  /** Names of the decks' key cards. */
+  cards: Record<string, string>;
 };
 
 export type ArenaRun = {
@@ -158,6 +187,9 @@ export type ArenaRun = {
   lastPlayedAt: number;
   complete: boolean;
   underground: boolean;
+  /** The deck of the run's newest game; null when the app sent none, and in the public copy. */
+  deckCode: string | null;
+  keyCards: string[];
 };
 
 /** `averageWins` covers finished runs only. */
@@ -186,6 +218,8 @@ export type ArenaStats = {
   classes: Array<{ playerClass: HearthstoneClass; runs: number; averageWins: number | null; games: number; wins: number; ties?: number }>;
   recentGames: RecentArenaGame[];
   global: { availability: GlobalAvailability };
+  /** Names of the runs' key cards. */
+  cards: Record<string, string>;
 };
 
 export type PlayerStats = BattlegroundsStats | ConstructedStats | ArenaStats;

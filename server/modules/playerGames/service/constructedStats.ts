@@ -1,6 +1,6 @@
 import { gameRank, ladderValue, type HearthstoneClass, type LadderRank, type PlayerGame } from '../model/game.js';
 import { archetypeKey, classKey, type GlobalArchetype } from '../model/globalSources.js';
-import { MAX_DECK_RESULTS, MAX_SERIES_POINTS, average, rate, type ConstructedStats, type WinLoss } from '../model/stats.js';
+import { GAME_LENGTHS, MAX_DECK_RESULTS, MAX_SERIES_POINTS, average, rate, type ConstructedStats, type WinLoss } from '../model/stats.js';
 import { asSent, type NameArchetype } from './archetypeNames.js';
 import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 import { recentConstructedGames } from './recentGames.js';
@@ -24,6 +24,22 @@ function betterRank(left: LadderRank | null, right: LadderRank): LadderRank {
     return (right.legendRank ?? Infinity) < (left.legendRank ?? Infinity) ? right : left;
   }
   return ladderValue(right) > ladderValue(left) ? right : left;
+}
+
+/** The newest games' run of equal results; ties are skipped. `games` come newest first. */
+function streakOf(games: readonly ConstructedGame[]): ConstructedStats['summary']['streak'] {
+  const decided = games.flatMap(game => (game.result === 'tie' ? [] : [game.result]));
+  if (!decided.length) return null;
+  const end = decided.findIndex(result => result !== decided[0]);
+  return { result: decided[0], games: end < 0 ? decided.length : end };
+}
+
+function byLength(games: readonly ConstructedGame[]): ConstructedStats['lengths'] {
+  return GAME_LENGTHS.map(({ from, to }) => {
+    const own = games.filter(({ turns }) => turns !== null && turns >= from && (to === null || turns <= to));
+    const ties = own.filter(game => game.result === 'tie').length;
+    return { from, to, games: own.length, wins: own.filter(game => game.result === 'win').length, ...(ties ? { ties } : {}) };
+  });
 }
 
 function globalWinrates(global: readonly GlobalArchetype[] | null) {
@@ -75,7 +91,7 @@ export function buildConstructedStats(
     const detail = game.constructed;
     const deckKey = constructedDeckKey(detail);
     const deck = tally(decks, deckKey, () => ({ key: deckKey, id: deckIdOf(deckKey), deckCode: detail.deckCode, deckName: detail.deckName,
-      archetype: detail.archetype && name(detail.archetype), playerClass: detail.playerClass, lastPlayedAt: game.startedAt, games: 0, wins: 0, results: [] }), game);
+      archetype: detail.archetype && name(detail.archetype), playerClass: detail.playerClass, lastPlayedAt: game.startedAt, games: 0, wins: 0, results: [], keyCards: [] }), game);
     deck.lastPlayedAt = Math.max(deck.lastPlayedAt, game.startedAt);
     // Games arrive newest first, so the first results seen are the latest ones; reversed below.
     if (deck.results.length < MAX_DECK_RESULTS) deck.results.push(game.result);
@@ -134,6 +150,7 @@ export function buildConstructedStats(
       bestRank,
       first,
       coin,
+      streak: streakOf(games),
     },
     rankSeries: ranked.slice(-MAX_SERIES_POINTS).map(({ game, rank }) => ({
       id: game.id,
@@ -149,7 +166,9 @@ export function buildConstructedStats(
     opponentClasses: byGames(opponents),
     opponentArchetypes: byGames(opponentArchetypes),
     matchups: [...matchups.values()],
+    lengths: byLength(games),
     recentGames: recentConstructedGames(games, name),
     global: options.global,
+    cards: {},
   };
 }
