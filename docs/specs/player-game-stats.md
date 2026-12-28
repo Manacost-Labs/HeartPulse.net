@@ -283,21 +283,21 @@ mode choice only for such a mode, and opens Battlegrounds on Duos when Solo
 has no games (`openOnDuos`); while off (404) or without events it shows
 «Пока игр нет», what will appear and «Установить Hearthpulse» (`/download/`).
 
-The views (`src/features/playerStats`, profile redesign of 2026-11-07) put
-one dark header strip on top: the mode and period switches and four numbers
-of the shown mode (Standard and Wild: win rate, games, best rank, time;
-Battlegrounds: best rating, average place, games, time; Arena: average wins,
-best run, game win rate, time). Below it, Standard and Wild show deck cards
-(class art, the key cards of a readable code, win rate against 50%, record,
-the line of `decks[].results`),
-the rank line, a matchup heat grid (own classes × opponent classes plus
-«Всего»; turned on phones; under five games uncoloured) and «Последние
-игры» with the replay's link preview and «Смотреть». Battlegrounds shows
-the placement columns, the rating line, the strongest final board of the games
-on that line, heroes with portraits and the latest games; Arena its runs and classes. There are no separate class, archetype or
-opponent tables: the decks and the heat grid carry the same numbers. The
-derived values live in `src/modules/playerStats/model/profileView.ts`, the
-Russian and English copy in `model/profileText.ts`.
+The views (`src/features/playerStats`, profile redesign of 2026-11-07) put one
+dark header strip on top: the mode and period switches and four numbers of the
+shown mode (Standard and Wild: win rate, games, best rank, time; Battlegrounds:
+best rating, average place, games, time; Arena: average wins, best run, game
+win rate, time). Below it, Standard and Wild show deck cards (class art, the
+key cards of a readable code, win rate against 50%, record, the line of
+`decks[].results`), the rank line, a matchup heat grid (own classes × opponent
+classes plus «Всего»; turned on phones; under five games uncoloured) and
+«Последние игры» with the replay's link preview and «Смотреть». Battlegrounds
+shows the placement columns, the rating line, the strongest final board of the
+games on that line, heroes with portraits and the latest games; Arena its runs
+and classes. There are no separate class, archetype or opponent tables: the
+decks and the heat grid carry the same numbers. The derived values live in
+`src/modules/playerStats/model/profileView.ts`, the Russian and English copy in
+`model/profileText.ts`.
 Version 2 events are accepted in both states.
 
 An owner may show the same statistics on their public profile; the public
