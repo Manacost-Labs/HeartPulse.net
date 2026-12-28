@@ -153,6 +153,31 @@ test('cardNameLookup.cardMeta resolves base stats, golden premium stats, rarity 
   });
 });
 
+test('cardNameLookup keeps the names it has while a new list loads, fails or comes back empty', async () => {
+  const DAY = 24 * 60 * 60_000;
+  let time = 0;
+  let calls = 0;
+  let next: () => Promise<unknown> = async () => [{ id: 'CS2_029', name: 'Огненный шар', dbfId: 315, cost: 4 }];
+  const lookup = createCardNameLookup({ url: 'https://example.invalid/cards.json', now: () => time, fetchJson: () => { calls += 1; return next(); } });
+  const known = { CS2_029: 'Огненный шар' };
+  const settled = () => new Promise(resolve => { setImmediate(resolve); });
+  assert.deepEqual(await lookup(['CS2_029']), known);
+  for (const answer of [async () => [], async () => { throw new Error('down'); }]) {
+    time += DAY + 1;
+    next = answer;
+    assert.deepEqual(await lookup(['CS2_029']), known, 'yesterday\'s names answer at once');
+    await settled();
+    assert.deepEqual(await lookup(['CS2_029']), known);
+    assert.deepEqual(await lookup.deckCards([315]), { 315: { cardId: 'CS2_029', name: 'Огненный шар', cost: 4, legendary: false } });
+  }
+  time += DAY + 1;
+  next = async () => [{ id: 'CS2_029', name: 'Огненный шар 2', dbfId: 315, cost: 4 }];
+  await lookup(['CS2_029']);
+  await settled();
+  assert.deepEqual(await lookup(['CS2_029']), { CS2_029: 'Огненный шар 2' });
+  assert.equal(calls, 4, 'one download a day');
+});
+
 test('Battlegrounds replay sanitizer keeps extended board keyword tags without leaking hidden zones', () => {
   const hpr = [
     'HPR4',

@@ -1,9 +1,19 @@
-import type { ArenaRun, PlayerStats } from './stats.js';
+import type { ArenaRun, BattlegroundsStats, PlayerStats } from './stats.js';
 
 const DAY_MS = 86_400_000;
 
 /** The UTC start of the day: a visitor sees on which days someone played, not at what time. */
 const day = (time: number): number => Math.floor(time / DAY_MS) * DAY_MS;
+
+/** Names and metadata of the cards the public copy still shows: the owner's answer also names those of the boards left out. */
+function publicCards({ cards, cardMeta, ratingSeries, heroes }: BattlegroundsStats): Pick<BattlegroundsStats, 'cards' | 'cardMeta'> {
+  const shown = new Set(heroes.map(hero => hero.heroCardId));
+  for (const { heroCardId, anomalyCardId, board } of ratingSeries) {
+    for (const id of [heroCardId, anomalyCardId, ...board.map(minion => minion.cardId)]) if (id) shown.add(id);
+  }
+  const only = <T>(byId: Record<string, T>) => Object.fromEntries(Object.entries(byId).filter(([id]) => shown.has(id)));
+  return { cards: only(cards), ...(cardMeta ? { cardMeta: only(cardMeta) } : {}) };
+}
 
 /**
  * The statistics as anyone may see them on `/id/<n>/`. The owner's own view
@@ -18,6 +28,7 @@ export function publicPlayerStats(stats: PlayerStats): PlayerStats {
     case 'battlegrounds':
       return {
         ...stats,
+        ...publicCards(stats),
         global: { ...stats.global, availability: 'none' },
         recentGames: [],
         // The strongest board and the lanes link to the owner's games.

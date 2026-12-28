@@ -49,9 +49,7 @@ export function nextHeroSort(current: HeroSort, key: HeroSortKey): HeroSort {
   return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' };
 }
 
-/** «Последние игры» of the mode answer as history rows; the boards come from the rating line, which has the same games. */
-export function battlegroundsGamesAsHistory(stats: Pick<BattlegroundsStats, 'recentGames' | 'ratingSeries' | 'duos'>, limit = 10): HistoryGame[] {
-  const points = new Map(stats.ratingSeries.map(point => [point.id, point]));
-  return stats.recentGames.slice(0, limit).map(game => ({ ...game, mode: 'battlegrounds' as const, duos: stats.duos,
-    tavernTier: points.get(game.id)?.tavernTier, board: points.get(game.id)?.board }));
+/** «Последние игры» of the mode answer as history rows. */
+export function battlegroundsGamesAsHistory(stats: Pick<BattlegroundsStats, 'recentGames' | 'duos'>, limit = 10): HistoryGame[] {
+  return stats.recentGames.slice(0, limit).map(game => ({ ...game, mode: 'battlegrounds' as const, duos: stats.duos }));
 }

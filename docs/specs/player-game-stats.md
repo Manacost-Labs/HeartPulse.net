@@ -335,7 +335,9 @@ account drops its cache.
   win rate by turn, times offered/picked when the client sent hero options),
   `strongest` (the final board with the most attack and health together and
   its game; null without a board) and `placeGames` (per place, the newest 40
-  games: id and hero). The public copy has neither.
+  games: id and hero). `recentGames` have `tavernTier` and the final `board`,
+  with or without a rating. The public copy has none of these, and `cards`
+  and `cardMeta` there name only what it shows.
 - Standard and Wild: `summary` (games, wins, win rate, average duration and
   turns, time played, best and current rank, coin/first split, `streak` of
   equal results up to the newest game; ranks as read under
@@ -416,7 +418,7 @@ read 503.
   or `1`; implies Arena), `result` (`win`, `loss`), `search` (at most 60
   characters; every word must be in the hero's name, or in the deck,
   archetype or class names), `tz` (an IANA time zone for `days`, UTC when
-  absent), `page` (1–10 000).
+  absent or unknown to the server), `page` (1–10 000).
   Answer: `games` (rows: `id`, `mode`, `startedAt`, `durationSeconds`, `result`,
   `turns`, `replayId`; Battlegrounds `heroCardId`, `placement`, `duos`,
   `ratingAfter`, `delta`; Standard and Wild `playerClass`, `opponentClass`,

@@ -41,6 +41,8 @@ export function recentBattlegroundsGames(games: readonly Game<'battlegrounds'>[]
       placement: game.battlegrounds.placement,
       ratingAfter,
       delta: ratingBefore !== null && ratingAfter !== null ? ratingAfter - ratingBefore : null,
+      tavernTier: game.battlegrounds.tavernTier,
+      board: game.battlegrounds.finalBoard,
     };
   });
 }

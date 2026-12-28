@@ -11,7 +11,7 @@ import { gamesAreStale, historyDayGroups, historyFilters, historyMode, historyMo
 import { cabinetQuery, parseCabinetFilters } from '../src/modules/playerStats/model/cabinetRoutes';
 import { sortWinrateRows, winrateBreakdowns } from '../src/modules/playerStats/model/constructedCabinet';
 import { formatHistoryDay } from '../src/modules/playerStats/model/format';
-import { heroCombatRate } from '../src/modules/playerStats/model/heroTable';
+import { heroCombatRate, heroGamesLimit } from '../src/modules/playerStats/model/heroTable';
 import { ARENA_STATS_FIXTURE, HISTORY_FIXTURE } from '../src/modules/playerStats/ui/cabinet/cabinetGamesFixtures';
 import { BATTLEGROUNDS_STATS_FIXTURE } from '../src/modules/playerStats/ui/cabinet/cabinetBattlegroundsFixtures';
 import { LATEST_GAMES_FIXTURE, OVERVIEW_FIXTURE } from '../src/modules/playerStats/ui/cabinet/cabinetFixtures';
@@ -108,6 +108,13 @@ test('the combat rate weighs every turn by its rounds', () => {
   assert.equal(heroCombatRate({ combat: [] }), null);
 });
 
+test('a hero limit the shown games do not reach gives way to all heroes', () => {
+  assert.deepEqual(heroGamesLimit([{ games: 12 }, { games: 2 }], 10), { limits: [1, 3, 5, 10], minGames: 10 });
+  assert.deepEqual(heroGamesLimit([{ games: 4 }], 10), { limits: [1, 3], minGames: 1 }, 'another period with fewer games');
+  assert.deepEqual(heroGamesLimit([{ games: 2 }], 10), { limits: [1], minGames: 1 });
+  assert.deepEqual(heroGamesLimit([], 3), { limits: [], minGames: 1 });
+});
+
 test('Обзор opens with the last game and the last decks and asks about old games', () => {
   const html = inCabinet(<CabinetOverviewBody overview={{ ...OVERVIEW_FIXTURE, lastGameAt: Date.now() - DAY }} filters={all} />);
   assert.match(html, /<h2 id="cabinet-last-game-title">Последняя игра<\/h2><p class="player-cabinet-stage__figure" data-tone="better">2-е место/);
@@ -127,6 +134,7 @@ test('Поля сражений show the strongest board, a lane per place and t
   assert.equal(html.match(/<ol class="player-cabinet-lanes"[\s\S]*?<\/ol>/)?.[0].match(/<li/g)?.length, 8);
   const rows = battlegroundsGamesAsHistory(BATTLEGROUNDS_STATS_FIXTURE);
   assert.ok(rows.every(row => row.mode === 'battlegrounds' && row.board?.length === 4 && row.tavernTier === 6));
+  assert.ok(rows.some(row => row.mode === 'battlegrounds' && row.ratingAfter === null), 'a game without a rating keeps its board');
   const older = inCabinet(<CabinetBattlegroundsBody filters={all}
     stats={{ ...BATTLEGROUNDS_STATS_FIXTURE, strongest: undefined, placeGames: undefined }} />);
   assert.doesNotMatch(older, /Самый сильный стол|player-cabinet-lanes/);

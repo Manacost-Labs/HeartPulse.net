@@ -10,7 +10,7 @@ import {
 } from '../../model/cabinetBattlegrounds';
 import { cabinetHref, type CabinetFilters } from '../../model/cabinetRoutes';
 import { cardImageUrl, formatNumber, formatPercent, formatSigned } from '../../model/format';
-import { HERO_MIN_GAMES, heroCombatRate, heroPickRate, heroTopHalfRate } from '../../model/heroTable';
+import { heroCombatRate, heroGamesLimit, heroPickRate, heroTopHalfRate } from '../../model/heroTable';
 import type { GlobalAvailability, HeroStats } from '../../model/stats';
 import { VsGlobal } from '../VsGlobal';
 import { CabinetSegmented } from './CabinetParts';
@@ -88,7 +88,7 @@ function SortHeader({ column, sort, onSort }: { column: Column; sort: HeroSort; 
   );
 }
 
-const MIN_GAMES = HERO_MIN_GAMES.map(games => ({ value: String(games), label: games === 1 ? 'Все герои' : `От ${games} игр` }));
+const limitOption = (games: number) => ({ value: String(games), label: games === 1 ? 'Все герои' : `От ${games} игр` });
 
 /**
  * Every hero of the answer in a table the player sorts by any number; the
@@ -103,11 +103,9 @@ export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
   filters: Pick<CabinetFilters, 'period' | 'duos' | 'mmr'>;
 }) {
   const [sort, setSort] = useState<HeroSort>(DEFAULT_HERO_SORT);
-  const [minGames, setMinGames] = useState('1');
-  const rows = useMemo(() => sortHeroes(heroes.filter(hero => hero.games >= Number(minGames)), sort), [heroes, sort, minGames]);
-  const mostPlayed = Math.max(0, ...heroes.map(hero => hero.games));
-  // Only the limits some hero reaches, so a choice never empties the table.
-  const limits = MIN_GAMES.filter(({ value }) => Number(value) <= mostPlayed);
+  const [chosen, setChosen] = useState(1);
+  const { limits, minGames } = heroGamesLimit(heroes, chosen);
+  const rows = useMemo(() => sortHeroes(heroes.filter(hero => hero.games >= minGames), sort), [heroes, sort, minGames]);
   const fought = heroes.some(hero => hero.combat.length > 0);
   // Not every game comes with a rating; a column of dashes tells nothing, and a phone shows the top-4 share instead.
   const rated = heroes.some(hero => hero.netRating !== null);
@@ -123,7 +121,8 @@ export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
   const hrefFilters = { period: filters.period, duos: filters.duos, mmr: filters.mmr };
   return (
     <>
-      {limits.length > 1 ? <CabinetSegmented label="Минимум игр на герое" value={minGames} options={limits} onChange={setMinGames} /> : null}
+      {limits.length > 1 ? <CabinetSegmented label="Минимум игр на герое" value={String(minGames)} options={limits.map(limitOption)}
+        onChange={value => setChosen(Number(value))} /> : null}
       <div className="player-cabinet-table" role="region" aria-label="Таблица героев" tabIndex={0}>
         <table>
           <thead>

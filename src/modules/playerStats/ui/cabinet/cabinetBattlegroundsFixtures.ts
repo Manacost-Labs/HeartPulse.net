@@ -93,7 +93,9 @@ export const BATTLEGROUNDS_STATS_FIXTURE: BattlegroundsStats = {
   recentGames: [...series].reverse().slice(0, 12).map((point, index) => ({
     id: point.id, startedAt: point.startedAt, durationSeconds: 1_380, result: point.placement <= 4 ? 'win' as const : 'loss' as const,
     turns: 13, replayId: index % 4 === 0 ? `bgReplay${index}a` : null, heroCardId: point.heroCardId, placement: point.placement,
-    ratingAfter: point.rating, delta: point.delta })),
+    // The app missed the rating after every third game; its board is there all the same.
+    ratingAfter: index % 3 === 2 ? null : point.rating, delta: index % 3 === 2 ? null : point.delta,
+    tavernTier: point.tavernTier, board: point.board })),
   global: { availability: 'subscription', mmr: 'TOP_50_PERCENT' },
   cards: Object.fromEntries([...HEROES, ...MINIONS]),
 };

@@ -56,6 +56,8 @@ export type RecentBattlegroundsGame = RecentGameBase & {
   placement: number;
   ratingAfter: number | null;
   delta: number | null;
+  tavernTier: number | null;
+  board: BoardMinion[];
 };
 export type RecentArenaGame = RecentGameBase & {
   playerClass: HearthstoneClass;

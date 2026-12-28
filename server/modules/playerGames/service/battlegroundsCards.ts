@@ -11,7 +11,7 @@ export type CardReaders = {
 };
 
 function boardIds(stats: Answer): string[] {
-  const boards = [...stats.ratingSeries.map(point => point.board), stats.strongest?.board ?? []];
+  const boards = [...stats.ratingSeries.map(point => point.board), ...stats.recentGames.map(game => game.board), stats.strongest?.board ?? []];
   return [...new Set(boards.flat().map(minion => minion.cardId))];
 }
 

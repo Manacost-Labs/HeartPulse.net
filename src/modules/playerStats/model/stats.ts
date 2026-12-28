@@ -27,7 +27,9 @@ export type RecentConstructedGame = RecentGameBase & { playerClass: HearthstoneC
   deckName: string | null; archetype: string | null; opponentArchetype: string | null; ranked: boolean; rankAfter: LadderRank | null;
   /** The rank the game shows: after it, else before it; null for Casual. An older server sends only `rankAfter`. */
   rank?: LadderRank | null };
-export type RecentBattlegroundsGame = RecentGameBase & { heroCardId: string; placement: number; ratingAfter: number | null; delta: number | null };
+export type RecentBattlegroundsGame = RecentGameBase & { heroCardId: string; placement: number; ratingAfter: number | null; delta: number | null;
+  /** The final board, in the owner's answer; an older server sends neither. */
+  tavernTier?: number | null; board?: BoardMinion[] };
 export type RecentArenaGame = RecentGameBase & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass; gameNumber: number;
   underground: boolean };
 

@@ -40,14 +40,14 @@ function searchText(value: unknown): string | null | undefined {
   return typeof value === 'string' && value.length <= MAX_SEARCH_LENGTH ? value.trim() || null : undefined;
 }
 
-/** An IANA time zone the runtime knows. */
+/** The viewer's time zone. The browser sends it unasked, so one this runtime does not know costs UTC days, not the page. */
 function timeZoneOf(value: unknown): string | undefined {
   if (value === undefined) return 'UTC';
-  if (typeof value !== 'string' || !/^[A-Za-z0-9_+/-]{1,64}$/.test(value)) return undefined;
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_+:/-]{1,64}$/.test(value)) return undefined;
   try {
     return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
   } catch {
-    return undefined;
+    return 'UTC';
   }
 }
 

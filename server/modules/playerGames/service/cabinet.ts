@@ -192,10 +192,12 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     async overview(userId: string, period: StatsPeriod): Promise<StatsOverview> {
       const load = (mode: 'battlegrounds' | 'standard' | 'wild' | 'arena', duos = false) =>
         stats.load(userId, { mode, period, duos, mmr: 'TOP_50_PERCENT' }, false);
-      const [solo, duos, standard, wild, arena, all, ever] = await Promise.all([
+      const [solo, duos, standard, wild, arena, all] = await Promise.all([
         load('battlegrounds'), load('battlegrounds', true), load('standard'), load('wild'), load('arena'),
-        rowsOf(userId, 'all', period), rowsOf(userId, 'all', 'all'),
-      ]) as [BattlegroundsStats, BattlegroundsStats, ConstructedStats, ConstructedStats, ArenaStats, HistoryRows, HistoryRows];
+        rowsOf(userId, 'all', period),
+      ]) as [BattlegroundsStats, BattlegroundsStats, ConstructedStats, ConstructedStats, ArenaStats, HistoryRows];
+      // The newest game of the period is the newest of all; only an empty period has to look further back.
+      const newest = all.rows[0] ?? (period === 'all' ? undefined : (await rowsOf(userId, 'all', 'all')).rows[0]);
       const decks = [...standard.decks.map(deck => ({ ...deck, format: 'standard' as const })), ...wild.decks.map(deck => ({ ...deck, format: 'wild' as const }))]
         .sort((left, right) => right.lastPlayedAt - left.lastPlayedAt).slice(0, OVERVIEW_LATEST_DECKS);
       const latest = await present(userId, all.rows.slice(0, OVERVIEW_LATEST_GAMES));
@@ -209,7 +211,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
         arena: { runs, games: arena.games, averageWins, gameWinrate, bestRun },
         latestGames: latest.games,
         latestDecks: decks,
-        lastGameAt: ever.rows[0]?.startedAt ?? null,
+        lastGameAt: newest?.startedAt ?? null,
         cards: { ...standard.cards, ...wild.cards, ...latest.cards },
         ...(latest.cardMeta ? { cardMeta: latest.cardMeta } : {}),
       };

@@ -100,7 +100,7 @@ try {
   // Unknown values and impossible combinations are 400.
   for (const query of ['period=year', 'mode=mercenaries', 'mode=standard&hero=BG20_HERO_242', 'mode=battlegrounds&class=MAGE',
     'page=0', 'page=abc', 'duos=1&mode=arena', 'deck=short', 'deck=AAAAAAAAAAAAAAAA&hero=BG20_HERO_242', 'class=NOBODY',
-    'underground=2', 'underground=1&mode=standard', 'result=tie', 'tz=Nowhere/City', `search=${'я'.repeat(61)}`]) {
+    'underground=2', 'underground=1&mode=standard', 'result=tie', 'tz=Europe/Berlin&tz=UTC', `tz=${'a'.repeat(65)}`, 'tz=a%20b', `search=${'я'.repeat(61)}`]) {
     assert.equal((await get(`/account/games?${query}`)).status, 400, query);
   }
   assert.equal((await get('/account/game-stats/overview?period=year')).status, 400);
@@ -144,6 +144,10 @@ try {
   assert.deepEqual(all.days[2], { day: at(5).slice(0, 10), games: 2, wins: 1, losses: 1, averagePlacement: null });
   assert.deepEqual(all.days[4], { day: at(2).slice(0, 10), games: 2, wins: 0, losses: 0, averagePlacement: 4.5 });
   assert.equal((await json('/account/games?mode=standard&tz=Pacific/Kiritimati')).days[1].day, at(5).slice(0, 10), '15:00 UTC is the next day at +14');
+  // The browser sends its zone unasked: one the server does not know costs UTC days, not the history.
+  for (const zone of ['Etc/Unknown', 'Nowhere/City', 'UTC']) {
+    assert.equal((await json(`/account/games?mode=standard&tz=${zone}`)).days[1].day, at(4).slice(0, 10), zone);
+  }
 
   // A row shows its final board, or the cards its deck is known by.
   const row = (id: string) => all.games.find((game: { id: string }) => game.id === id);
@@ -197,6 +201,8 @@ try {
   const secondPage = await json('/account/games?mode=arena&page=2');
   assert.equal(secondPage.games.length, 4);
   assert.equal(secondPage.games.at(-1).id, arenaFirst, 'the oldest game is last');
+  assert.deepEqual(secondPage.days[0], firstPage.days.at(-1), 'a day over two pages has one sum on both');
+  assert.equal(secondPage.days[0].games, 24);
   assert.equal((await json('/account/games?mode=arena&page=9')).games.length, 0);
 
   // One game: own only; a stranger's, a missing, a malformed id and a run record all answer the same 404.

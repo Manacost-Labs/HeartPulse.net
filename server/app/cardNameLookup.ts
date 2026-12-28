@@ -114,6 +114,8 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
           }
         }
       }
+      // An answer without cards is a failed download: the names known so far stay.
+      if (!next.size) throw new Error('HearthstoneJSON returned no cards');
       names = next;
       idsByDbf = nextByDbf;
       dbfById = nextDbfById;
