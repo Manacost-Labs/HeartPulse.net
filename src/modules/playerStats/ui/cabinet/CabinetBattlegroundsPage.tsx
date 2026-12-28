@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, History, LineChart, Swords, Trophy } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { gameStatsFromPayload, gameStatsUrl } from '../../api/gameStatsApi';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import { useCabinetQuery } from '../../hooks/useCabinetQuery';
@@ -10,26 +10,26 @@ import { PlacementBars } from '../PlacementBars';
 import { RatingTimeline } from '../RatingTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
 import { useCabinet } from './CabinetContext';
-import { CabinetGlobalNote, CabinetHeroTable, CabinetKpis, signTone, type CabinetKpi } from './CabinetBattlegroundsParts';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
+import { CabinetGlobalNote, CabinetHeroTable, signTone } from './CabinetBattlegroundsParts';
+import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 
 const parseBattlegrounds = (payload: unknown) => gameStatsFromPayload(payload, 'battlegrounds') as BattlegroundsStats | null;
 
 function summaryKpis(stats: BattlegroundsStats): CabinetKpi[] {
   const { summary } = stats;
   const items: CabinetKpi[] = [
-    { id: 'games', label: 'Игр', value: formatNumber(stats.games) },
-    { id: 'average', label: 'Среднее место', value: formatNumber(summary.averagePlacement, 2) },
-    { id: 'top', label: stats.duos ? 'Топ-2' : 'Топ-4', value: formatPercent(summary.top4Rate) },
-    { id: 'first', label: 'Первых мест', value: formatNumber(summary.firstPlaces) },
+    { label: 'Игр', value: formatNumber(stats.games) },
+    { label: 'Среднее место', value: formatNumber(summary.averagePlacement, 2) },
+    { label: stats.duos ? 'Топ-2' : 'Топ-4', value: formatPercent(summary.top4Rate) },
+    { label: 'Первых мест', value: formatNumber(summary.firstPlaces) },
   ];
-  if (summary.currentRating !== null) items.push({ id: 'rating', label: 'Рейтинг сейчас', value: formatNumber(summary.currentRating) });
+  if (summary.currentRating !== null) items.push({ label: 'Рейтинг сейчас', value: formatNumber(summary.currentRating) });
   if (summary.ratingChange !== null) {
-    items.push({ id: 'change', label: 'Изменение', value: formatSigned(summary.ratingChange), tone: signTone(summary.ratingChange) });
+    items.push({ label: 'Изменение', value: formatSigned(summary.ratingChange), tone: signTone(summary.ratingChange) });
   }
   // The best rating equal to the current one would show the same number twice.
-  if (summary.highestRating !== null && summary.highestRating !== summary.currentRating) items.push({ id: 'best', label: 'Лучший рейтинг', value: formatNumber(summary.highestRating) });
-  items.push({ id: 'time', label: 'В игре', value: formatDuration(summary.timePlayedSeconds) });
+  if (summary.highestRating !== null && summary.highestRating !== summary.currentRating) items.push({ label: 'Лучший рейтинг', value: formatNumber(summary.highestRating) });
+  items.push({ label: 'В игре', value: formatDuration(summary.timePlayedSeconds) });
   return items;
 }
 
@@ -45,28 +45,25 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
   const withGlobal = stats.global.availability === 'available';
   return (
     <>
-      <CabinetSection id="bg-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты за период"
-        description={stats.duos ? 'Игры вдвоём: место команды из четырёх.' : 'Соло: место из восьми игроков.'}>
+      <CabinetSection id="bg-summary" title="Результаты за период" lead>
         <CabinetKpis items={summaryKpis(stats)} label="Итоги Полей сражений" />
       </CabinetSection>
       <div className="player-cabinet-pair">
-        <CabinetSection id="bg-places" icon={<BarChart3 size={15} aria-hidden="true" />} eyebrow="Места" title="Распределение мест"
-          description="Доля игр на каждом месте; черта — ваше среднее место.">
+        <CabinetSection id="bg-places" title="Распределение мест"
+          description="Черта — среднее место.">
           <PlacementBars counts={stats.summary.placements} average={stats.summary.averagePlacement} label="Распределение мест" />
         </CabinetSection>
         {stats.ratingSeries.length > 1 ? (
-          <CabinetSection id="bg-rating" icon={<LineChart size={15} aria-hidden="true" />} eyebrow="Рейтинг" title="Рейтинг по играм"
-            description="После каждой игры; точка открывает героя, место и финальный стол.">
+          <CabinetSection id="bg-rating" title="Рейтинг по играм">
             <RatingTimeline points={stats.ratingSeries} names={stats.cards} cardMeta={stats.cardMeta} />
           </CabinetSection>
         ) : null}
       </div>
-      <CabinetSection id="bg-heroes" icon={<Swords size={15} aria-hidden="true" />} eyebrow="Герои" title="Ваши герои"
-        description="Нажмите на заголовок столбца, чтобы отсортировать, на строку — чтобы открыть героя.">
+      <CabinetSection id="bg-heroes" title="Ваши герои">
         <CabinetGlobalNote availability={stats.global.availability} />
         <CabinetHeroTable heroes={stats.heroes} names={stats.cards} duos={stats.duos} withGlobal={withGlobal} filters={filters} />
       </CabinetSection>
-      <CabinetSection id="bg-latest" icon={<History size={15} aria-hidden="true" />} eyebrow="История" title="Последние игры"
+      <CabinetSection id="bg-latest" title="Последние игры"
         actions={<a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { ...bracket, mode: 'battlegrounds' })}>
           Вся история<ArrowRight size={15} aria-hidden="true" /></a>}>
         <ul className="player-cabinet-games">
@@ -86,8 +83,7 @@ export function CabinetBattlegroundsPage() {
   const withGlobal = stats.data?.global.availability === 'available';
   return (
     <>
-      <CabinetPageHeader eyebrow="Моя статистика" title="Поля сражений"
-        description="Места, рейтинг и герои по вашим играм из приложения Hearthpulse." />
+      <CabinetPageHeader title="Поля сражений" />
       {filters ? (
         <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })}
           duos={filters.duos === true} onDuos={duos => setFilters({ duos: duos || null })}

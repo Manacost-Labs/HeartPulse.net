@@ -85,11 +85,11 @@ test('while the decision is saved both choices are locked', () => {
 test('the result tells the visitor what happened and that no password was shared', () => {
   const approved = render({ state: 'approved', userCode: 'ABCD-2345', user, authorization });
   assert.deepEqual(steps(approved), ['✓ Код устройства', '✓ Проверка доступа', '3 Готово (текущий)']);
-  assert.ok(visibleText(approved).includes('Подключение подтверждено Manacost Tracker подключён'));
+  assert.ok(visibleText(approved).includes('Manacost Tracker подключён'));
   assert.ok(visibleText(approved).includes('Пароль и данные входа не передавались'));
   assert.deepEqual(buttons(approved), []);
   const denied = render({ state: 'denied', userCode: 'ABCD-2345', user, authorization });
-  assert.ok(visibleText(denied).includes('Запрос отклонён Доступ не предоставлен'));
+  assert.ok(visibleText(denied).includes('Доступ не предоставлен'));
 });
 
 test('a signed-out visitor is asked to sign in before the code', () => {

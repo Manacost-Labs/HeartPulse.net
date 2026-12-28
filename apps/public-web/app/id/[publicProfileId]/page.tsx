@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import '@/src/route-parchment.css';
 import { loadPublicProfile, publicProfileMetadata } from '@/apps/public-web/lib/publicProfile';
 import { PublicProfilePageClient } from '@/apps/public-web/ui/PublicProfilePageClient';
+import { GRAPHITE_VIEWPORT } from '@/apps/public-web/lib/graphiteViewport';
+
+export const viewport = GRAPHITE_VIEWPORT;
 
 type Props = { params: Promise<{ publicProfileId: string }> };
 export const dynamic = 'force-dynamic';

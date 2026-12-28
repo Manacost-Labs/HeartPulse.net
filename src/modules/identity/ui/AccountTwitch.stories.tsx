@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
+import './AccountPlanSection.css';
 import AccountTwitch from './AccountTwitch';
 import './AccountDashboard.css';
 
@@ -10,7 +11,7 @@ const meta = {
   component: AccountTwitch,
   args: { initial: { configured: true, linked: false, login: null, displayName: null } },
   decorators: [Story => <div className="account-dashboard" style={{ maxWidth: 760, margin: '0 auto', padding: 16 }}><Story /></div>],
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof AccountTwitch>;
 export default meta;
 type Story = StoryObj<typeof meta>;

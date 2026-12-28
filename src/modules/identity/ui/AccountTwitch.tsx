@@ -66,8 +66,6 @@ export default function AccountTwitch({ initial }: { initial?: TwitchLinkState |
     <section id="account-twitch" className="account-section account-twitch" aria-labelledby="account-twitch-title">
       <AccountSectionHead
         id="account-twitch-title"
-        icon={<Twitch size={15} aria-hidden="true" />}
-        eyebrow="Стрим"
         title="Twitch-расширение"
         description={link.linked
           ? <>Привязан канал <strong>{link.displayName || link.login}</strong>. Зрители видят в расширении оставшиеся карты вашей колоды — без руки, порядка колоды и карт соперника.</>

@@ -1,11 +1,11 @@
 import { useMemo, type MouseEvent } from 'react';
-import { ChevronLeft, ChevronRight, History, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useGameHistory } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import type { GameHistoryPage } from '../../model/cabinet';
 import { historyFilters, historyMode, historyModePatch, historyNarrowed, pageWindow } from '../../model/cabinetGames';
 import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
-import { CLASS_LABELS, MODE_LABELS, formatNumber, pluralGames } from '../../model/format';
+import { CLASS_LABELS, MODE_LABELS, pluralGames } from '../../model/format';
 import type { HearthstoneClass, PlayerStatsMode } from '../../model/stats';
 import { CabinetGameRow } from './CabinetGameRow';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSegmented, CabinetSkeleton } from './CabinetParts';
@@ -107,10 +107,8 @@ export function CabinetHistoryBody({ history, filters, onPage }: { history: Game
       : <CabinetEmpty title="Пока игр нет" text="Игры появятся здесь после первой партии с запущенным Hearthpulse." />;
   }
   return (
-    <CabinetSection id="cabinet-history" icon={<History size={15} aria-hidden="true" />} eyebrow="История" title="Игры"
-      description={history.truncated
-        ? `Последние ${formatNumber(totalItems)} игр: более старые в истории не показываются.`
-        : `${pluralGames(totalItems)}, сначала новые.`}>
+    <CabinetSection id="cabinet-history" title={history.truncated ? `Последние ${pluralGames(totalItems)}` : pluralGames(totalItems)}
+      description={history.truncated ? 'Более старые игры в истории не показываются.' : undefined}>
       <ul className="player-cabinet-games">
         {history.games.map(game => <CabinetGameRow key={game.id} game={game} names={history.cards} />)}
       </ul>
@@ -140,7 +138,7 @@ export function CabinetHistoryPage() {
   };
   return (
     <>
-      <CabinetPageHeader eyebrow="Моя статистика" title="История игр" description="Все загруженные игры: откройте любую, чтобы увидеть подробности и повтор." />
+      <CabinetPageHeader title="История игр" />
       {filters ? <CabinetHistoryFilters filters={filters} names={filterNames(history.data, filters)} setFilters={setFilters} /> : null}
       <div className="player-cabinet-stack" aria-busy={history.status === 'loading' || undefined}>
         {history.status === 'error' ? <CabinetError message={history.message} onRetry={history.retry} /> : null}

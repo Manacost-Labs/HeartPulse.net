@@ -113,14 +113,14 @@ payload with `success: true`.
   reads it through `fetchPublicExpress()` without cookies and copies only the
   contract's fields). Missing and blocked profiles are the site's `404`.
   The page (`PublicProfileCard`) is one identity plate — portrait (the
-  initials, or the site mark before a nickname exists), «Профиль игрока»,
+  initials, or the site mark before a nickname exists),
   the display name, the member-since month, the «Подписчик» badge and
   «Скопировать ссылку» — then, when `showsStats` is true, the statistics
   (`src/features/playerStats/PublicPlayerStats.tsx`): their header strip
   (mode, period, four main numbers) inside the identity plate, and the
-  account's statistics views in a wooden frame under it, fed from the public
+  account's statistics views under it, fed from the public
   copy, dates without times, each deck card with a button to copy its deck
-  code. Without games the frame says the statistics will appear here and
+  code. Without games a line says the statistics will appear here and
   links «Установить Hearthpulse» (`/download/`). Then one section about HearthPulse that
   invites the visitor to create a profile («Мой кабинет» for a signed-in
   viewer).

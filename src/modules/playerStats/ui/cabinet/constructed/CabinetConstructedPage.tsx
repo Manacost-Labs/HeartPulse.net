@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { ArrowRight, Grid3x3, History, Layers, Swords, Trophy, TrendingUp } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useGameHistory } from '../../../hooks/cabinetData';
 import { useCabinetFilters } from '../../../hooks/useCabinetFilters';
 import { useConstructedStats } from '../../../hooks/useConstructedStats';
@@ -11,24 +11,22 @@ import { MODE_LABELS, formatDuration, formatNumber, formatPercent, rankLabel } f
 import type { ConstructedStats } from '../../../model/stats';
 import { RankTimeline } from '../../RankTimeline';
 import { CabinetGameRow } from '../CabinetGameRow';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from '../CabinetParts';
+import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from '../CabinetParts';
 import { CabinetDeckTable, toneWord } from './CabinetDeckTable';
 import { CabinetWinrateRows } from './CabinetWinrateRows';
 import './CabinetConstructed.css';
 
 type Format = 'standard' | 'wild';
-type Metric = { label: string; value: string; caption?: string; tone?: 'better' | 'worse' };
 /** Rows of «Последние игры» on a mode or deck page; the rest is one link away in История игр. */
 const LATEST_ROWS = 10;
-const FORMAT_GENITIVE: Record<Format, string> = { standard: 'Стандарта', wild: 'Вольного' };
 
 /**
  * The constructed answer's numbers in one row of tiles; a number without data
  * is left out. A deck page leaves out the rank: it belongs to the account, not the deck.
  */
-export function constructedMetrics(stats: Pick<ConstructedStats, 'games' | 'summary'>, { rank = true } = {}): Metric[] {
+export function constructedMetrics(stats: Pick<ConstructedStats, 'games' | 'summary'>, { rank = true } = {}): CabinetKpi[] {
   const { summary } = stats;
-  const metrics: Metric[] = [
+  const metrics: CabinetKpi[] = [
     { label: 'Винрейт', value: formatPercent(summary.winrate), tone: toneWord(winrateTone(summary.winrate)),
       caption: `${formatNumber(summary.wins)}–${formatNumber(summary.losses)}${summary.ties ? `–${formatNumber(summary.ties)}` : ''}` },
     { label: 'Игр', value: formatNumber(stats.games), caption: summary.rankedGames < stats.games ? `рейтинговых ${formatNumber(summary.rankedGames)}` : undefined },
@@ -48,20 +46,6 @@ export function constructedMetrics(stats: Pick<ConstructedStats, 'games' | 'summ
   return metrics;
 }
 
-export function CabinetMetrics({ metrics }: { metrics: readonly Metric[] }) {
-  return (
-    <dl className="player-cabinet-kpis">
-      {metrics.map(metric => (
-        <div key={metric.label}>
-          <dt>{metric.label}</dt>
-          <dd data-tone={metric.tone}>{metric.value}</dd>
-          {metric.caption ? <dd className="player-cabinet-kpis__caption">{metric.caption}</dd> : null}
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** Why the «в среднем» numbers are missing: the paid section's subscription (Wild uses Standard's) or a source down. */
 export function CabinetCompareNote({ availability }: { availability: ConstructedStats['global']['availability'] }) {
   if (availability === 'subscription') {
@@ -77,7 +61,7 @@ export function CabinetLatestGames({ id, title, history, allHref, allLabel, oppo
 }) {
   const games = history.data?.games.slice(0, LATEST_ROWS) ?? [];
   return (
-    <CabinetSection id={id} icon={<History size={15} aria-hidden="true" />} eyebrow="История" title={title}
+    <CabinetSection id={id} title={title}
       actions={<a className="player-cabinet-link" href={allHref}>{allLabel}<ArrowRight size={15} aria-hidden="true" /></a>}>
       {history.status === 'error' && !history.data ? <CabinetError message={history.message ?? 'Не удалось загрузить игры'} onRetry={history.retry} />
         : !history.data ? <CabinetSkeleton blocks={1} />
@@ -106,29 +90,27 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
   const compare = stats.global.availability === 'available';
   return (
     <>
-      <CabinetSection id="cabinet-constructed-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты за период"
-        description={stats.summary.first.games + stats.summary.coin.games > 0 ? 'Первый ход и монета — по играм, где трекер записал очерёдность.' : undefined}>
-        <CabinetMetrics metrics={constructedMetrics(stats)} />
+      <CabinetSection id="cabinet-constructed-summary" title="Результаты за период" lead>
+        <CabinetKpis items={constructedMetrics(stats)} />
       </CabinetSection>
       {stats.rankSeries.length > 1 ? (
-        <CabinetSection id="cabinet-constructed-rank" icon={<TrendingUp size={15} aria-hidden="true" />} eyebrow="Ранг" title="Прогресс по рангу"
-          description="Ранг после каждой рейтинговой игры, до 500 последних. Наведите на линию или выберите игру стрелками.">
+        <CabinetSection id="cabinet-constructed-rank" title="Прогресс по рангу"
+          description="До 500 последних рейтинговых игр.">
           <RankTimeline points={stats.rankSeries} />
         </CabinetSection>
       ) : null}
-      <CabinetSection id="cabinet-constructed-decks" icon={<Layers size={15} aria-hidden="true" />} eyebrow="Колоды" title="Мои колоды"
-        description="Нажмите на колоду, чтобы открыть её статистику: винрейт по играм, матчапы и игры колоды.">
+      <CabinetSection id="cabinet-constructed-decks" title="Мои колоды">
         <CabinetCompareNote availability={stats.global.availability} />
         <CabinetDeckTable rows={decks} format={format} period={filters.period} compare={compare} />
       </CabinetSection>
       {matchupGrid && stats.opponentClasses.length ? (
-        <CabinetSection id="cabinet-constructed-matchups" icon={<Grid3x3 size={15} aria-hidden="true" />} eyebrow="Матчапы" title="Ваш класс против классов соперников"
-          description="Цвет — насколько винрейт выше или ниже 50%; меньше 5 игр — без цвета. Мелкая цифра — число игр.">
+        <CabinetSection id="cabinet-constructed-matchups" title="Ваш класс против классов соперников"
+          description="Цвет — винрейт выше или ниже 50%, без цвета — меньше 5 игр.">
           <div className="player-cabinet-heat">{matchupGrid(stats)}</div>
         </CabinetSection>
       ) : null}
       {opponents.length ? (
-        <CabinetSection id="cabinet-constructed-opponents" icon={<Swords size={15} aria-hidden="true" />} eyebrow="Соперники" title="Архетипы соперников"
+        <CabinetSection id="cabinet-constructed-opponents" title="Архетипы соперников"
           description="Все игры за период, где трекер узнал архетип соперника.">
           <CabinetWinrateRows rows={opponents} label="Архетипы соперников" showClass />
         </CabinetSection>
@@ -146,8 +128,7 @@ export function CabinetConstructedPage({ format, matchupGrid }: { format: Format
   const history = useGameHistory(filters ? { ...DEFAULT_CABINET_FILTERS, period: filters.period, mode: format } : null);
   return (
     <>
-      <CabinetPageHeader eyebrow="Моя статистика" title={MODE_LABELS[format]}
-        description={`Ваши игры ${FORMAT_GENITIVE[format]}: ранг, колоды, матчапы и последние игры.`} />
+      <CabinetPageHeader title={MODE_LABELS[format]} />
       {filters ? <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} /> : null}
       <div className="player-cabinet-stack" aria-busy={stats.status === 'loading' || undefined}>
         {stats.status === 'error' ? <CabinetError message={stats.message} onRetry={stats.retry} /> : null}

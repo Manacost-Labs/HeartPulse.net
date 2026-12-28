@@ -1,6 +1,7 @@
-/* The shared replay page (plan 2.2): a narrow reading column on the parchment theme. */
-.replay-page { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
-.replay-page__head h1 { margin: 0 0 8px; font-family: 'HSDisplay', serif; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; }
+/* The shared replay page (plan 2.2): one column on the Graphite ground. */
+.replay-page { max-width: 1080px; margin: 0 auto; color: var(--g-text); font: 400 16px/1.5 var(--font-body); }
+.replay-page > h1,
+.replay-page__head h1 { margin: 0 0 8px; color: var(--g-text); font: 600 clamp(26px, 4vw, 38px)/1.15 var(--g-heading); letter-spacing: -0.015em; text-wrap: balance; }
 /* The 3D player frame: the board (16:9) and the player's panel under it; the player's own dark background while it loads. */
 .replay-page__player {
   position: relative;
@@ -9,7 +10,7 @@
   min-height: 320px;
   max-height: max(440px, 100svh - 64px);
   margin: 0 0 24px;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   background: #0b0d12;
 }
@@ -24,31 +25,32 @@
 }
 .replay-page__player iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; scroll-margin-top: 56px; }
 .replay-page__board { margin: 0 0 20px; }
-.replay-page__board h2 { margin: 0 0 10px; font-family: 'HSDisplay', serif; font-size: 1.3rem; }
-.replay-page__meta { margin: 0 0 8px; font-weight: 600; }
-.replay-page__note { margin: 0 0 24px; opacity: 0.75; font-size: 0.9rem; }
-.replay-page__timeline details { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.05); }
-.replay-page__timeline summary { cursor: pointer; font-weight: 600; }
-.replay-page__timeline ol { margin: 8px 0 0; padding-left: 20px; }
-.replay-page__timeline li[data-side='opponent'] { opacity: 0.85; }
+.replay-page__board h2 { margin: 0 0 10px; color: var(--g-text); font: 600 22px/1.25 var(--g-heading); }
+.replay-page .replay-page__meta { margin: 0 0 6px; color: var(--g-text); font-size: 17px; }
+.replay-page .replay-page__note { margin: 0 0 24px; color: var(--g-soft); font-size: 15px; }
+.replay-page__timeline { border-top: 1px solid var(--g-line); }
+.replay-page__timeline details { padding: 6px 0; border-bottom: 1px solid var(--g-line); }
+.replay-page__timeline summary { min-height: 44px; padding-block: 10px; font-weight: 500; line-height: 24px; cursor: pointer; }
+.replay-page__timeline summary::marker { color: var(--g-soft); }
+.replay-page__timeline ol { margin: 4px 0 14px; padding-left: 20px; color: var(--g-text); list-style: none; }
+.replay-page__timeline li { padding: 3px 0; }
+.replay-page__timeline li b { color: var(--g-blue); font-weight: 500; }
+.replay-page__timeline li[data-side='opponent'] b { color: var(--g-loss); }
 .replay-page__jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .replay-page__jump {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--g-hover);
+  color: var(--g-text);
+  font: 500 15px/1.3 var(--font-body);
   cursor: pointer;
 }
-.replay-page__jump:hover { background: rgb(0 0 0 / 8%); }
-.replay-page__jump:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.replay-page__jump:hover { background: #303744; }
 @media (max-width: 600px) {
-  .replay-page { padding: 18px 12px 36px; }
   /* A minimum height on an auto-width 16:10.5 box forces a 506 px frame on a 320 px phone. */
   .replay-page__player {
     width: 100vw;
@@ -59,7 +61,6 @@
     border-radius: 0;
   }
   .replay-page__player iframe { scroll-margin-top: 14px; }
-  .replay-page__jump, .replay-page__timeline summary { min-height: 44px; }
-  .replay-page__timeline summary { padding-block: 10px; }
+  .replay-page__jump { min-height: 44px; }
 }
 @media (scripting: none) { .replay-page__player { display: none; } }

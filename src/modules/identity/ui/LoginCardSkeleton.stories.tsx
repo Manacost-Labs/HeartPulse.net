@@ -7,7 +7,7 @@ import './LoginCardSkeleton.css';
 const meta = {
   title: 'Identity/Login card skeleton',
   component: LoginCardSkeleton,
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof LoginCardSkeleton>;
 
 export default meta;

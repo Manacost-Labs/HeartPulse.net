@@ -1,5 +1,4 @@
 import type { FormEvent } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
 import AccountSectionHead from './AccountSectionHead';
 
 export type AccountSettingsValues = {
@@ -24,8 +23,6 @@ export default function AccountSettings({ values, countries, saving, onChange, o
     <section id="account-settings" className="account-section account-settings" aria-labelledby="account-settings-title" data-tour-id="profile-contacts">
       <AccountSectionHead
         id="account-settings-title"
-        icon={<SlidersHorizontal size={15} aria-hidden="true" />}
-        eyebrow="Настройки"
         title="Рассылка и контакты"
         description="Новости на почту и как связаться с вами, если выиграете приз."
       />

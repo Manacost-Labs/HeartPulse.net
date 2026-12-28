@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { register } from 'node:module';
+import type { AuthUser } from '../src/modules/identity/public';
 import type { CabinetState } from '../src/modules/playerStats/public';
 import {
   CABINET_MODES_FIXTURE,
@@ -14,12 +15,14 @@ import { parseCabinetFilters } from '../src/modules/playerStats/model/cabinetRou
 // The components import their stylesheets; Node has no loader for them (same stub as account-dashboard-ui).
 register('data:text/javascript,export async function load(url, context, next) { return url.endsWith(".css") ? { format: "module", source: "", shortCircuit: true } : next(url, context); }');
 const { CabinetGameRow, CabinetLayout, CabinetPlaceholder } = await import('../src/modules/playerStats/public');
+const { AccountBar } = await import('../src/app/shell/AccountBar');
 const { CabinetProvider } = await import('../src/modules/playerStats/ui/cabinet/CabinetContext');
 const { CabinetOverviewBody } = await import('../src/modules/playerStats/ui/cabinet/CabinetOverviewPage');
 
+const READER = { id: 7, name: 'Arena_Fan', email: 'arena@example.test' } as unknown as AuthUser;
 const LOGIN = '/?login&returnTo=%2Fme%2Fgames%2F';
-const shell = (state: CabinetState, current: 'overview' | 'battlegrounds' | 'games' = 'overview') => renderToStaticMarkup(
-  <CabinetLayout current={current} accountName="Arena_Fan" state={state} loginHref={LOGIN} onRetry={() => {}}>
+const shell = (state: CabinetState) => renderToStaticMarkup(
+  <CabinetLayout state={state} loginHref={LOGIN} onRetry={() => {}}>
     <p>тело страницы</p>
   </CabinetLayout>,
 );
@@ -27,9 +30,6 @@ const shell = (state: CabinetState, current: 'overview' | 'battlegrounds' | 'gam
 test('the shell renders the page only once the account and its games are known', () => {
   const ready = shell({ status: 'ready', modes: CABINET_MODES_FIXTURE });
   assert.match(ready, /тело страницы/);
-  assert.match(ready, /<nav class="player-cabinet-nav" aria-label="Разделы статистики">/);
-  assert.match(ready, /Arena_Fan/);
-  assert.match(ready, /href="\/\?login"[^>]*>.*Аккаунт/);
 
   const checking = shell({ status: 'checking' });
   assert.doesNotMatch(checking, /тело страницы/);
@@ -56,12 +56,23 @@ test('switched off, without games and after a failure the shell says so itself',
   assert.match(failed, />Повторить</);
 });
 
-test('the navigation marks the current section, sub-pages included', () => {
-  const html = shell({ status: 'ready', modes: CABINET_MODES_FIXTURE }, 'battlegrounds');
+const bar = (pathname: string, user: AuthUser | null, checking = false) => renderToStaticMarkup(
+  <AccountBar pathname={pathname} user={user} checking={checking}><button type="button">Поиск</button></AccountBar>);
+
+test('the bar of the player\'s pages marks the current section, sub-pages included', () => {
+  const html = bar('/me/battlegrounds/heroes/BG20_HERO_242/', READER);
+  assert.match(html, /<nav class="player-cabinet-nav" aria-label="Разделы статистики">/);
   const links = [...html.matchAll(/<a href="(\/me\/[^"]*)"( aria-current="page")?>/g)].map(match => [match[1], Boolean(match[2])]);
   assert.deepEqual(links, [['/me/', false], ['/me/battlegrounds/', true], ['/me/standard/', false], ['/me/wild/', false],
     ['/me/arena/', false], ['/me/games/', false]]);
   assert.equal(html.match(/<nav[\s\S]*?<\/nav>/)?.[0].match(/<small/g), null, 'no event counts: they would mislead');
+  assert.match(html, /href="\/\?login"[^>]*>.*Аккаунт/);
+  assert.match(html, /data-viewer-state="known"/);
+  assert.match(bar('/me/', null, true), /class="account-bar" data-statistics/, 'an unknown viewer is left to the browser\'s memory');
+  const guest = bar('/profile/', null);
+  assert.match(guest, /data-viewer-state="guest"/);
+  assert.doesNotMatch(guest, />Войти</, 'the sign-in page itself offers no second sign-in');
+  assert.match(bar('/id/7/', null), /href="\/\?login">Войти</);
 });
 
 test('Обзор shows every mode, the trends and the latest games linking to their pages', () => {
@@ -101,8 +112,8 @@ test('an account with only Duos games sees its Duos numbers and modes without ga
 test('a game row reads the same for every mode', () => {
   const row = (index: number) => renderToStaticMarkup(<ul><CabinetGameRow game={LATEST_GAMES_FIXTURE[index]} names={OVERVIEW_FIXTURE.cards} /></ul>);
   assert.match(row(0), /Гафф Рунический Тотем[\s\S]*2-е место[\s\S]*6[\s ]?451 \(\+39\)/);
-  assert.match(row(1), /Blood DK[\s\S]*Стандарт · против: Spell Mage[\s\S]*Победа[\s\S]*Алмаз 5/);
-  assert.match(row(3), /Паладин[\s\S]*Арена, игра 5 · против: Разбойник[\s\S]*Поражение/);
+  assert.match(row(1), /Blood DK[\s\S]*Стандарт, против: Spell Mage[\s\S]*Победа[\s\S]*Алмаз 5/);
+  assert.match(row(3), /Паладин[\s\S]*Арена, игра 5, против: Разбойник[\s\S]*Поражение/);
   assert.doesNotMatch(row(5), /Легенда|Алмаз/, 'a casual game has no rank');
   assert.doesNotMatch(row(1), /\/replay\//, 'no replay, no link');
 });

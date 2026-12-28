@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, Download, Layers, LogIn, Swords, TrendingUp, UserRound } from 'lucide-react';
+import { ArrowRight, Download, LogIn } from 'lucide-react';
 import type { CabinetModes } from '../../api/cabinetApi';
-import type { CabinetSection } from '../../model/cabinetRoutes';
 import { CabinetProvider } from './CabinetContext';
-import { CabinetNav } from './CabinetNav';
 import { CabinetError, CabinetPageHeader, CabinetSkeleton } from './CabinetParts';
 import '../../../../shared/ui/LoadingSurface.css';
 import './PlayerCabinet.css';
@@ -12,9 +10,9 @@ import './PlayerCabinet.css';
 export type CabinetState = { status: 'checking' } | CabinetModes;
 
 const WHAT_APPEARS = [
-  { icon: <TrendingUp size={17} />, title: 'Рейтинг и ранги', text: 'По каждой игре, за сезон и за последние 7–90 дней.' },
-  { icon: <Layers size={17} />, title: 'Колоды и матчапы', text: 'Винрейт каждой колоды, её тренд и сетка против классов.' },
-  { icon: <Swords size={17} />, title: 'Поля сражений и Арена', text: 'Места, рейтинг, герои и забеги с итоговым счётом.' },
+  { title: 'Рейтинг и ранги', text: 'По каждой игре, за сезон и за последние 7–90 дней.' },
+  { title: 'Колоды и матчапы', text: 'Винрейт каждой колоды, её тренд и сетка против классов.' },
+  { title: 'Поля сражений и Арена', text: 'Места, рейтинг, герои и забеги с итоговым счётом.' },
 ];
 
 function WhatAppears() {
@@ -22,7 +20,6 @@ function WhatAppears() {
     <ul className="player-cabinet-preview">
       {WHAT_APPEARS.map(item => (
         <li key={item.title}>
-          <span aria-hidden="true">{item.icon}</span>
           <strong>{item.title}</strong>
           <span>{item.text}</span>
         </li>
@@ -35,7 +32,7 @@ function WhatAppears() {
 function StateCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <CabinetPageHeader eyebrow="Моя статистика" title={title} />
+      <CabinetPageHeader title={title} />
       <div className="player-cabinet-state">{children}</div>
     </>
   );
@@ -49,7 +46,7 @@ function StateBody({ state, loginHref, onRetry }: { state: Exclude<CabinetState,
       return (
         <StateCard title="Войдите, чтобы увидеть свою статистику">
           <p className="player-cabinet-muted">Здесь собраны ваши игры из приложения Hearthpulse. После входа вы вернётесь на эту страницу.</p>
-          <a className="player-cabinet-button" href={loginHref}><LogIn size={16} aria-hidden="true" />Войти</a>
+          <a className="player-cabinet-button" href={loginHref}><LogIn size={18} aria-hidden="true" />Войти</a>
           <WhatAppears />
         </StateCard>
       );
@@ -71,14 +68,12 @@ function StateBody({ state, loginHref, onRetry }: { state: Exclude<CabinetState,
 
 /**
  * The statistics section `/me/` (docs/specs/player-stats-pages.md): the
- * strip with the account, the section's navigation and the page body. The
- * body renders only once the account and its mode counts are known; before
+ * state of the whole section and the page body; its navigation is in the bar
+ * of the player's pages (src/app/shell/AccountBar.tsx). The body renders only once the account and its mode counts are known; before
  * that, and for a signed-out visitor, a switched-off deployment or an account
  * without games, the shell shows that state itself.
  */
-export function CabinetLayout({ current, accountName, state, loginHref, onRetry, children }: {
-  current: CabinetSection | null;
-  accountName: string | null;
+export function CabinetLayout({ state, loginHref, onRetry, children }: {
   state: CabinetState;
   /** `/?login&returnTo=<this address>`. */
   loginHref: string;
@@ -89,22 +84,15 @@ export function CabinetLayout({ current, accountName, state, loginHref, onRetry,
   const empty = counts !== null && Object.values(counts).every(count => count === 0);
   return (
     <div className="player-cabinet">
-      <div className="player-cabinet-strip">
-        <p><span className="player-cabinet-strip__title">Моя статистика</span>{accountName ? <span className="player-cabinet-strip__name">{accountName}</span> : null}</p>
-        {state.status !== 'signed-out' ? <a href="/?login"><UserRound size={15} aria-hidden="true" />Аккаунт</a> : null}
-      </div>
-      <div className="player-cabinet-grid">
-        <CabinetNav current={current} />
-        <div className="player-cabinet-body" aria-busy={state.status === 'checking' || undefined}>
-          {state.status !== 'ready' ? <StateBody state={state} loginHref={loginHref} onRetry={onRetry} />
-            : empty ? (
-              <StateCard title="Пока игр нет">
-                <p className="player-cabinet-muted">Поставьте бесплатное приложение Hearthpulse и войдите в нём в этот аккаунт — после первой партии здесь появится:</p>
-                <WhatAppears />
-                <a className="player-cabinet-button" href="/download/"><Download size={16} aria-hidden="true" />Установить Hearthpulse</a>
-              </StateCard>
-            ) : <CabinetProvider value={{ modes: state.modes }}>{children}</CabinetProvider>}
-        </div>
+      <div className="player-cabinet-body" aria-busy={state.status === 'checking' || undefined}>
+        {state.status !== 'ready' ? <StateBody state={state} loginHref={loginHref} onRetry={onRetry} />
+          : empty ? (
+            <StateCard title="Пока игр нет">
+              <p className="player-cabinet-muted">Поставьте бесплатное приложение Hearthpulse и войдите в нём в этот аккаунт. После первой партии здесь появятся:</p>
+              <WhatAppears />
+              <a className="player-cabinet-button" href="/download/"><Download size={18} aria-hidden="true" />Установить Hearthpulse</a>
+            </StateCard>
+          ) : <CabinetProvider value={{ modes: state.modes }}>{children}</CabinetProvider>}
       </div>
     </div>
   );

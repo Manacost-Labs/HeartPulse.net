@@ -1,5 +1,5 @@
-import { SectionBanner } from '../../shared/ui/EditorialRouteChrome';
 import type { ReactNode } from 'react';
+import { ApplicationConnectHeader } from './ApplicationConnectHeader';
 import type { AuthUser } from '../identity/public';
 import {
   AlertTriangle,
@@ -63,7 +63,6 @@ function ConnectionResult({ state }: { state: 'approved' | 'denied' }) {
       <span className="application-connect__result-icon" aria-hidden="true">
         {approved ? <ShieldCheck size={42} /> : <XCircle size={42} />}
       </span>
-      <p className="application-connect__result-kicker">{approved ? 'Подключение подтверждено' : 'Запрос отклонён'}</p>
       <h2>{approved ? 'Manacost Tracker подключён' : 'Доступ не предоставлен'}</h2>
       <p>
         {approved
@@ -94,38 +93,15 @@ export function ApplicationConnectView({
 
   return (
     <article className="application-connect" aria-labelledby="application-connect-title">
-      <SectionBanner title="Подключить Manacost Tracker" titleId="application-connect-title" />
-      <header className="application-connect__header">
-        <div className="application-connect__brand">
-          <span className="application-connect__brand-mark" aria-hidden="true">
-            <img src="/arena-logo-icon-256.webp" alt="" width="88" height="88" />
-          </span>
-          <div>
-            <span className="application-connect__kicker"><ShieldCheck size={18} /> Безопасный вход Manacost</span>
-            <p>
-              Подтвердите вход на этом устройстве. Приложение получит отдельный токен,
-              а ваш пароль останется только на Manacost.
-            </p>
-          </div>
-        </div>
-        <ul className="application-connect__trust" aria-label="Гарантии безопасности">
-          <li><KeyRound size={17} /> Пароль не передаётся</li>
-          <li><ShieldCheck size={17} /> Доступ можно отозвать</li>
-        </ul>
-      </header>
-
+      <ApplicationConnectHeader />
       <ConnectionSteps current={currentStep} />
 
       <div className="application-connect__body" aria-busy={busy}>
         {loginPanel ? (
           <section className="application-connect__login" aria-labelledby="application-connect-login-title">
             <div className="application-connect__section-heading">
-              <span aria-hidden="true"><UserRoundCheck size={24} /></span>
-              <div>
-                <p>Шаг 1 из 2</p>
-                <h2 id="application-connect-login-title">Войдите в аккаунт Manacost</h2>
-                <small>После входа вы автоматически вернётесь к подтверждению устройства.</small>
-              </div>
+              <h2 id="application-connect-login-title">Войдите в аккаунт Manacost</h2>
+              <small>После входа вы автоматически вернётесь к подтверждению устройства.</small>
             </div>
             {loginPanel}
           </section>
@@ -135,12 +111,8 @@ export function ApplicationConnectView({
           <>
             <section className="application-connect__code" aria-labelledby="application-connect-code-title">
               <div className="application-connect__section-heading">
-                <span aria-hidden="true"><KeyRound size={24} /></span>
-                <div>
-                  <p>Код подтверждения</p>
-                  <h2 id="application-connect-code-title">Введите код из приложения</h2>
-                  <small>Сверьте восемь символов с кодом, показанным в Manacost Tracker.</small>
-                </div>
+                <h2 id="application-connect-code-title">Введите код из приложения</h2>
+                <small>Сверьте восемь символов с кодом, показанным в Manacost Tracker.</small>
               </div>
               <form onSubmit={(event) => { event.preventDefault(); onInspect(); }}>
                 <label htmlFor="application-connect-code">Код устройства</label>

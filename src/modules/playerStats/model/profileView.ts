@@ -73,7 +73,7 @@ export function deckCards(stats: ConstructedStats): DeckCard[] {
     return {
       key: deck.key,
       title,
-      subtitle: deck.deckName && deck.archetype ? `${CLASS_LABELS[deck.playerClass]} · ${deck.archetype}` : CLASS_LABELS[deck.playerClass],
+      subtitle: deck.deckName && deck.archetype ? `${CLASS_LABELS[deck.playerClass]}, ${deck.archetype}` : CLASS_LABELS[deck.playerClass],
       playerClass: deck.playerClass,
       games: deck.games,
       wins: deck.wins,
@@ -146,7 +146,7 @@ export function summaryItems(stats: PlayerStats, text: ProfileStatsText): Summar
     const now = summary.currentRank ? rankLabel(summary.currentRank) : null;
     // «Легенда №820» is too long for the header's display face: the place goes to the caption.
     const [value, place] = best.split(' №');
-    const caption = [place ? `№${place}` : null, now && now !== best ? `${text.now} ${now}` : null].filter(Boolean).join(' · ');
+    const caption = [place ? `№${place}` : null, now && now !== best ? `${text.now} ${now}` : null].filter(Boolean).join(', ');
     items.push({ id: 'rank', label: text.bestRank, value, caption: caption || undefined });
   }
   items.push({ id: 'time', label: text.timePlayed, value: hours(summary.timePlayedSeconds) });

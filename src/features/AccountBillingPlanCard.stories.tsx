@@ -19,7 +19,7 @@ const meta = {
   title: 'Features/Account Billing Plan Card',
   component: AccountBillingPlanCard,
   args: { plan, manageUrl: 'https://boosty.to/kolodahearthstone' },
-  parameters: { layout: 'padded', backgrounds: { default: 'parchment' } },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof AccountBillingPlanCard>;
 
 export default meta;

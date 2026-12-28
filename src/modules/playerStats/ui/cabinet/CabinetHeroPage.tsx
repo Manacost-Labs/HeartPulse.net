@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BarChart3, History, Swords, Trophy } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useGameHistory, useHeroStats } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import type { GameHistoryPage, HeroStatsAnswer } from '../../model/cabinet';
@@ -9,22 +9,22 @@ import type { HeroStats } from '../../model/stats';
 import { PlacementBars } from '../PlacementBars';
 import { VsGlobal } from '../VsGlobal';
 import { CabinetGameRow } from './CabinetGameRow';
-import { CabinetCombatTurns, CabinetGlobalNote, CabinetKpis, signTone, type CabinetKpi } from './CabinetBattlegroundsParts';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
+import { CabinetCombatTurns, CabinetGlobalNote, signTone } from './CabinetBattlegroundsParts';
+import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 
 function heroKpis(answer: HeroStatsAnswer, hero: HeroStats, withGlobal: boolean): CabinetKpi[] {
   const pick = heroPickRate(hero);
   const items: CabinetKpi[] = [
-    { id: 'games', label: 'Игр', value: formatNumber(hero.games) },
-    { id: 'average', label: 'Среднее место', value: formatNumber(hero.averagePlacement, 2),
+    { label: 'Игр', value: formatNumber(hero.games) },
+    { label: 'Среднее место', value: formatNumber(hero.averagePlacement, 2),
       compare: withGlobal ? <VsGlobal own={hero.averagePlacement} global={hero.global?.averagePlacement ?? null} digits={2} lowerIsBetter /> : null },
-    { id: 'top', label: answer.duos ? 'Топ-2' : 'Топ-4', value: formatPercent(answer.summary.top4Rate) },
-    { id: 'first', label: 'Первых мест', value: formatNumber(answer.summary.firstPlaces) },
+    { label: answer.duos ? 'Топ-2' : 'Топ-4', value: formatPercent(answer.summary.top4Rate) },
+    { label: 'Первых мест', value: formatNumber(answer.summary.firstPlaces) },
   ];
-  if (hero.netRating !== null) items.push({ id: 'rating', label: 'Рейтинг', value: formatSigned(hero.netRating), tone: signTone(hero.netRating) });
+  if (hero.netRating !== null) items.push({ label: 'Рейтинг', value: formatSigned(hero.netRating), tone: signTone(hero.netRating) });
   // Pick rate exists only when the app reported the heroes offered at the start.
   if (pick !== null) {
-    items.push({ id: 'pick', label: `Выбор: ${hero.picked} из ${hero.offered}`, value: formatPercent(pick),
+    items.push({ label: `Выбор: ${hero.picked} из ${hero.offered}`, value: formatPercent(pick),
       compare: withGlobal ? <VsGlobal own={pick} global={hero.global?.pickRatePercent ?? null} unit="%" /> : null });
   }
   return items;
@@ -46,8 +46,7 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
   const allGames = cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId, period: filters.period, duos: filters.duos === true });
   return (
     <>
-      <CabinetSection id="hero-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты на герое"
-        description={answer.duos ? 'Игры вдвоём: место команды из четырёх.' : 'Соло: место из восьми игроков.'}>
+      <CabinetSection id="hero-summary" title="Результаты на герое" lead>
         <CabinetGlobalNote availability={answer.global.availability} />
         <div className="player-cabinet-hero-summary">
           <img src={cardImageUrl(heroCardId)} alt="" width={96} height={96} decoding="async" />
@@ -55,18 +54,18 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
         </div>
       </CabinetSection>
       <div className="player-cabinet-pair">
-        <CabinetSection id="hero-places" icon={<BarChart3 size={15} aria-hidden="true" />} eyebrow="Места" title="Распределение мест"
-          description={globalPlaces ? 'Красное — ваши игры, золотое — в среднем по данным Hearthpulse.' : 'Доля игр на каждом месте; черта — ваше среднее место.'}>
+        <CabinetSection id="hero-places" title="Распределение мест"
+          description={globalPlaces ? 'Столбцы — ваши игры, золотая черта — в среднем по данным Hearthpulse.' : 'Черта — среднее место.'}>
           <PlacementBars counts={hero.placements} global={globalPlaces} average={hero.averagePlacement} label={`Места на ${name}`} />
         </CabinetSection>
         {hero.combat.length ? (
-          <CabinetSection id="hero-combat" icon={<Swords size={15} aria-hidden="true" />} eyebrow="Бои" title="Победы в боях по ходам"
-            description="Доля выигранных боёв на каждом ходу таверны; бледные столбцы — меньше трёх боёв.">
+          <CabinetSection id="hero-combat" title="Победы в боях по ходам"
+            description="Бледные столбцы — меньше трёх боёв.">
             <CabinetCombatTurns own={hero.combat} global={globalCombat} label={`Победы в боях на ${name}`} />
           </CabinetSection>
         ) : null}
       </div>
-      <CabinetSection id="hero-games" icon={<History size={15} aria-hidden="true" />} eyebrow="История" title="Игры на герое"
+      <CabinetSection id="hero-games" title="Игры на герое"
         actions={games && games.pagination.totalPages > 1
           ? <a className="player-cabinet-link" href={allGames}>Все {formatNumber(games.pagination.totalItems)} игр<ArrowRight size={15} aria-hidden="true" /></a>
           : null}>
@@ -93,8 +92,7 @@ export function CabinetHeroPage({ heroCardId }: { heroCardId: string }) {
   const back = cabinetHref({ section: 'battlegrounds' }, filters ? { period: filters.period, duos: filters.duos || null, mmr: filters.mmr } : {});
   return (
     <>
-      <CabinetPageHeader eyebrow="Поля сражений · герой" title={name ?? 'Герой'}
-        actions={<a className="player-cabinet-link" href={back}><ArrowLeft size={15} aria-hidden="true" />Все герои</a>} />
+      <CabinetPageHeader back={{ href: back, label: 'Все герои' }} title={name ?? 'Герой'} />
       {filters ? (
         <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })}
           duos={filters.duos === true} onDuos={duos => setFilters({ duos: duos || null })}

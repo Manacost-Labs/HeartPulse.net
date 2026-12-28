@@ -101,6 +101,12 @@ export function GameTimeline<T extends TimelinePoint>({ points, label, formatVal
             {new Date(points[index].startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
           </text>
         ))}
+        <defs>
+          <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
+            <stop className="player-stats-timeline__fill-top" offset="0" /><stop className="player-stats-timeline__fill-end" offset="1" />
+          </linearGradient>
+        </defs>
+        {points.length > 1 ? <path fill={`url(#${id}-fill)`} d={`${geometry.path}L${geometry.right},${BOTTOM}L${leftAxis},${BOTTOM}Z`} /> : null}
         <path className="player-stats-timeline__line" d={geometry.path} />
         {points.length === 1 ? <circle className="player-stats-timeline__dot" cx={geometry.x(0)} cy={geometry.y(points[0].value)} r={4} /> : null}
         {selected && active !== null ? (

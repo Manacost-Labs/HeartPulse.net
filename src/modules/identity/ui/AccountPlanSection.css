@@ -1,97 +1,77 @@
-/* Sections of the account: one parchment frame each, the site's three-part head. */
-.account-section {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-  padding: clamp(1rem, 2.2vw, 1.5rem);
-  /* The wooden frame of assets.md («Главная деревянная рама»), as on the card pages. */
-  border: 8px solid transparent;
-  border-image: url('/wallpaper/main-page-rail-border.png') 18 / 8px stretch;
-  background: var(--arena-parchment-texture), var(--arena-parchment-light);
-  background-clip: padding-box;
-  box-shadow: 0 10px 24px rgba(70, 38, 15, 0.16);
+/*
+ * A section of the account stands on the page's ground, one hairline from the next.
+ * On a wide screen its title and actions stay on the left and the controls on the right.
+ */
+.account-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; padding: clamp(28px, 3.2vw, 44px) 0; }
+.account-section > * { min-width: 0; }
+.account-section + .account-section { border-top: 1px solid var(--g-line); }
+.account-section__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+.account-section__heading { display: flex; flex-direction: column; gap: 6px; flex: 1 1 280px; min-width: 0; }
+.account-dashboard .account-section__description { max-width: 62ch; color: var(--g-soft); }
+.account-section__aside { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+@media (min-width: 1200px) {
+  .account-section:not(.account-decks) { grid-template-columns: 300px minmax(0, 1fr); gap: 0 clamp(40px, 5vw, 80px); align-content: start; }
+  .account-section:not(.account-decks) > * { grid-column: 2; }
+  /* No row gap: the head spans rows that stay empty, and each gap would add height. */
+  .account-section:not(.account-decks) > * + *:not(.account-section__head + *) { margin-top: 20px; }
+  .account-section:not(.account-decks) > .account-section__head { grid-column: 1; grid-row: 1 / span 12; flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+  .account-section:not(.account-decks) .account-section__heading { flex: none; }
 }
 
-.account-section__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.75rem 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--arena-paper-line); }
-.account-section__heading { display: flex; flex-direction: column; gap: 0.3rem; flex: 1 1 280px; min-width: 0; }
-.account-dashboard .account-section__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--arena-red);
-  font-size: 0.6875rem;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.account-dashboard .account-section__head h2 { font-family: var(--font-display); font-size: clamp(1.35rem, 2.4vw, 1.7rem); font-weight: 400; color: var(--arena-ink); }
-.account-dashboard .account-section__description { color: var(--arena-muted-ink); }
-.account-section__aside { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.account-plan__check { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.account-plan__check small { color: var(--g-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 
-.account-plan__check { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.account-plan__check small { color: var(--arena-muted-ink); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-
+/* The plan is one object, so it is the section's one plate. */
 .account-plan__plain {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem 1.25rem;
-  padding: clamp(1rem, 2vw, 1.5rem);
-  border: 1px solid rgba(95, 55, 29, 0.24);
-  border-radius: 4px;
-  background: rgba(255, 249, 226, 0.55);
+  gap: 14px 24px;
+  padding: clamp(18px, 2vw, 26px);
+  border-radius: 8px;
+  background: var(--g-surface);
 }
-.account-plan__plain-main { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.account-dashboard .account-plan__plain-eyebrow { color: var(--arena-muted-ink); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.account-plan__plain-main > strong { font-family: var(--font-display); font-size: 1.4rem; font-weight: 400; }
-.account-plan__plain-date { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--arena-muted-ink); font-variant-numeric: tabular-nums; }
-.account-dashboard .account-plan__plain-price { justify-self: end; color: var(--arena-muted-ink); }
-.account-plan__plain-price strong { color: var(--arena-ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-.account-plan__plain > .account-button { grid-column: 2; justify-self: end; gap: 0.4rem; }
+.account-plan__plain-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.account-dashboard .account-plan__plain-eyebrow { color: var(--g-soft); font-size: 15px; }
+.account-plan__plain-main > strong { font: 600 24px/1.25 var(--g-heading); }
+.account-plan__plain-date { display: flex; align-items: flex-start; gap: 7px; color: var(--g-soft); font-variant-numeric: tabular-nums; }
+.account-plan__plain-date svg { flex: none; margin-top: 4px; }
+.account-dashboard .account-plan__plain-price { justify-self: end; color: var(--g-soft); }
+.account-plan__plain-price strong { color: var(--g-text); font: 600 24px/1.25 var(--g-heading); font-variant-numeric: tabular-nums; }
+.account-plan__plain > .account-button { grid-column: 2; justify-self: end; }
 
-/* What the plan opens: one row of compact links instead of seven large tiles. */
-.account-access__tiles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+/* What the plan opens: a plain list of links. */
+.account-access__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
 .account-access__tile {
   box-sizing: border-box;
-  display: inline-flex;
-  height: 40px;
+  display: flex;
+  min-height: 46px;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0 0.85rem;
-  font-size: 0.95rem;
-  line-height: 1;
-  border: 1px solid rgba(95, 55, 29, 0.28);
-  border-radius: 999px;
-  background: rgba(255, 249, 226, 0.6);
-  font-weight: 700;
+  gap: 10px;
+  border-bottom: 1px solid var(--g-line);
+  font-size: 16px;
 }
-.account-access__tile > svg { flex: 0 0 auto; color: #2f7a3e; }
-a.account-access__tile:hover { border-color: var(--arena-red); }
-.account-access__tile--locked { border-style: dashed; color: var(--arena-muted-ink); background: transparent; }
-.account-access__tile--locked > svg { color: var(--arena-muted-ink); }
-
-.account-links__ok { display: inline-flex; align-items: center; gap: 0.3rem; color: #2f7a3e; font-size: 0.9rem; font-weight: 700; }
+.account-access__tile > svg { flex: 0 0 auto; color: var(--g-win); }
+a.account-access__tile:hover { color: var(--g-gold); }
+.account-access__tile--locked,
+.account-access__tile--locked > svg { color: var(--g-soft); }
+.account-links__ok { display: inline-flex; align-items: center; gap: 6px; color: var(--g-win); font-size: 15px; }
 .account-access__actions { display: flex; flex-direction: column; gap: 8px; }
 
-/* A help or «see all» link inside its own section: a link, with the arrow the site uses for «go there». */
-.account-section__help { display: inline-flex; align-items: center; align-self: flex-start; gap: 0.3rem; min-height: 44px; color: var(--arena-red); font-weight: 700; text-decoration: none; }
+.account-section__help { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; min-height: 44px; color: var(--g-gold); font-weight: 500; text-decoration: none; }
 .account-section__help:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-
 @media (max-width: 600px) {
-  /* A phone keeps the wooden frame but gives its width back to the content. */
-  .account-section { padding: 0.85rem 0.75rem; border-width: 6px; border-image-width: 6px; }
   .account-plan__plain { grid-template-columns: minmax(0, 1fr); }
   .account-dashboard .account-plan__plain-price { justify-self: start; }
-  .account-plan__plain > .account-button { grid-column: 1; justify-self: stretch; justify-content: center; }
+  .account-plan__plain > .account-button { grid-column: 1; justify-self: stretch; }
 }
 
-/* The plan while it is checked (PendingPlan): one line per row of the plate,
-   tiles at their real height; widths follow typical titles. */
-.account-plan__loading .loading-surface__blocks { gap: 1rem; }
-.account-plan__loading-line { width: 9rem; height: 0.95rem; }
+/* The plan while it is checked (PendingPlan): one line per row of the plate, the list at its real height. */
+.account-plan__loading .loading-surface__blocks { gap: 20px; }
+.account-plan__loading-line { width: 9rem; height: 16px; }
 .account-plan__loading-line--wide { width: min(18rem, 100%); }
-.account-plan__loading-title { width: min(14rem, 80%); height: 1.75rem; }
-.account-plan__loading-tiles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.account-plan__loading-tile { width: 8.5rem; height: 40px; border-radius: 999px; }
+.account-plan__loading-title { width: min(14rem, 80%); height: 30px; }
+.account-plan__loading-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+.account-plan__loading-tiles li { display: flex; align-items: center; min-height: 46px; border-bottom: 1px solid var(--g-line); }
+.account-plan__loading-tile { width: 60%; height: 16px; }

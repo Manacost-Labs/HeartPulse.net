@@ -12,8 +12,7 @@ import {
 
 /** The class art the archetype pages use; the 960 px cut is enough for a card. */
 const classArt = (playerClass: DeckCard['playerClass']) => `/archetype-art/classes/${playerClass.toLowerCase()}-960.webp`;
-/** The card is dark, so the win rate line takes the header's gold instead of the parchment charts' red. */
-const TREND_COLOR = 'var(--arena-gold-light)';
+const TREND_COLOR = 'var(--g-gold)';
 
 /** Copies a deck code for the game's «Import deck»; on a public profile this is how a visitor takes the deck. */
 function CopyDeckCode({ code, text }: { code: string; text: ProfileStatsText }) {
@@ -42,7 +41,7 @@ function Deck({ deck, text }: { deck: DeckCard; text: ProfileStatsText }) {
       <div className="profile-deck__head">
         <img className="profile-deck__icon" src={classIconUrl(deck.playerClass)} alt="" width="36" height="36" loading="lazy" decoding="async" />
         <div className="profile-deck__name">
-          <h4>{deck.title}</h4>
+          <h3>{deck.title}</h3>
           <p>{deck.subtitle}</p>
         </div>
         {deck.deckCode ? <CopyDeckCode code={deck.deckCode} text={text} /> : null}
@@ -53,8 +52,8 @@ function Deck({ deck, text }: { deck: DeckCard; text: ProfileStatsText }) {
           {deck.low ? <span title={text.lowSample}><Info size={14} aria-hidden="true" /><span className="player-stats-visually-hidden">{text.lowSample}</span></span> : null}
         </p>
         <p className="profile-deck__record">
-          {text.gamesCount(deck.games)} · {deck.wins}–{deck.losses}
-          {deck.globalRate !== null ? <span> · {text.vsAll} {formatPercent(deck.globalRate)}</span> : null}
+          {text.gamesCount(deck.games)}, {deck.wins}–{deck.losses}
+          {deck.globalRate !== null ? <span>, {text.vsAll} {formatPercent(deck.globalRate)}</span> : null}
         </p>
         {deck.trend ? (
           <Sparkline className="profile-deck__trend" data={deck.trend} width={120} height={36} color={TREND_COLOR} showDot

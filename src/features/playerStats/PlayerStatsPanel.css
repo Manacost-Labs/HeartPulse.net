@@ -2,7 +2,7 @@
  * Tokens the vendored Valyro tabs, segmented controls, KPI group, data table
  * and empty state read that the VaryloUI base and the shared parchment mapping
  * do not define: Valyro ships them only in its themes. Values follow its
- * default theme; colours resolve to the parchment palette.
+ * default theme; colours resolve to the Graphite shell.
  */
 .player-stats-panel.hp-varylo-parchment {
   --ui-space-6: 24px;
@@ -15,14 +15,14 @@
   --ui-radius-sm: 4px;
   --ui-weight-label: var(--ui-weight-medium);
   --ui-action-fg: var(--ui-fg);
-  --ui-border-strong: rgba(84, 51, 22, 0.42);
+  --ui-border-strong: var(--g-outline);
   --ui-choice-size: 16px;
   --ui-control-track-bg: transparent;
   --ui-dashed-border-width: 1px;
   --ui-material-border: none;
   --ui-tile-border: 1px solid var(--ui-border);
   --ui-skeleton-bg: var(--ui-surface-2);
-  --ui-skeleton-shine: rgba(255, 248, 225, 0.5);
+  --ui-skeleton-shine: rgb(255 255 255 / 0.06);
   --ui-tabs-panel-radius: 4px;
   --ui-tabs-tab-radius: 4px;
   --ui-tabs-pills-indicator-bg: var(--ui-surface-2);
@@ -31,7 +31,7 @@
   --ui-tabs-pills-tab-active-fg: var(--ui-fg);
   --ui-tabs-pills-tab-padding-x: 12px;
   --ui-tabs-underline-active-wash: var(--ui-hover);
-  --ui-tabs-underline-bar-bg: var(--arena-red);
+  --ui-tabs-underline-bar-bg: var(--g-gold);
   --ui-tabs-underline-bar-h: 3px;
   --ui-tabs-underline-bar-inset: auto 4px 0;
   --ui-tabs-underline-bar-radius: 2px 2px 0 0;
@@ -42,7 +42,7 @@
   --ui-tabs-underline-list-mask: initial;
   --ui-tabs-underline-list-padding: 0;
   --ui-tabs-underline-list-radius: 0;
-  --ui-tabs-underline-list-shadow: inset 0 -1px 0 var(--arena-paper-line);
+  --ui-tabs-underline-list-shadow: inset 0 -1px 0 var(--g-line);
   --ui-tabs-underline-list-veil-content: none;
   --ui-tabs-underline-tab-h: 46px;
   --ui-tabs-underline-wash-inset: 8px 4px;
@@ -56,30 +56,30 @@
   --ui-data-table-cell-content-z: auto;
   --ui-data-table-cell-y: 10px;
   --ui-data-table-cell-y-compact: 6px;
-  --ui-data-table-container-bg: rgba(255, 249, 226, 0.45);
+  --ui-data-table-container-bg: transparent;
   --ui-data-table-container-isolation: auto;
   --ui-data-table-container-position: static;
   --ui-data-table-divider-width: 1px;
   --ui-data-table-frost: transparent;
   --ui-data-table-frost-content: none;
-  --ui-data-table-head-bg: rgba(234, 214, 167, 0.55);
+  --ui-data-table-head-bg: transparent;
   --ui-data-table-head-bg-pinned: var(--ui-data-table-head-bg);
   --ui-data-table-head-bg-scrolled: var(--ui-data-table-head-bg);
-  --ui-data-table-head-fg: var(--arena-muted-ink);
-  --ui-data-table-head-fg-sorted: var(--arena-ink);
+  --ui-data-table-head-fg: var(--g-soft);
+  --ui-data-table-head-fg-sorted: var(--g-text);
   --ui-data-table-head-h: 38px;
   --ui-data-table-head-h-compact: 32px;
   --ui-empty-state-bordered-bg: transparent;
-  --ui-empty-state-icon-bg: rgba(255, 249, 226, 0.7);
-  --ui-empty-state-icon-fg: var(--arena-red);
-  --ui-empty-state-icon-radius: 50%;
+  --ui-empty-state-icon-bg: var(--g-raised);
+  --ui-empty-state-icon-fg: var(--g-soft);
+  --ui-empty-state-icon-radius: 8px;
   --ui-empty-state-icon-radius-ratio: 0;
   --ui-empty-state-icon-shadow: none;
 
   display: grid;
-  gap: 1rem;
+  gap: clamp(28px, 3.4vw, 44px);
   min-width: 0;
-  color: var(--arena-ink);
+  color: var(--g-text);
 }
 
 .player-stats-block__aside {
@@ -94,10 +94,8 @@
 .player-stats-block {
   display: grid;
   align-content: start;
-  gap: 0.65rem;
+  gap: 16px;
   min-width: 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--arena-paper-line);
 }
 
 .player-stats-block__head {
@@ -108,21 +106,22 @@
   justify-content: space-between;
 }
 
-.player-stats-block__head h3 {
+.player-stats-block__head h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 400;
+  font: 600 clamp(20px, 2vw, 24px)/1.25 var(--g-heading);
+  letter-spacing: -0.01em;
 }
 
 .player-stats-note {
   margin: 0;
-  color: var(--arena-muted-ink);
-  font-size: 0.8rem;
+  color: var(--g-soft);
+  font-size: 15px;
 }
 
 .player-stats-note a {
-  color: var(--arena-red);
+  color: var(--g-gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .player-stats-panel .ui-data-table {
@@ -138,25 +137,22 @@
 
 .player-stats-class strong {
   display: block;
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 400;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .player-stats-score {
   display: inline-flex;
   gap: 0.35rem;
   align-items: baseline;
-  font-family: var(--font-display);
-  font-size: 0.95rem;
+  font: 600 17px/1.25 var(--g-heading);
 }
 
 .player-stats-score[data-best] {
-  color: var(--arena-red);
+  color: var(--g-gold);
 }
 
 .player-stats-score small {
-  color: var(--arena-muted-ink);
-  font-family: inherit;
-  font-size: 0.6875rem;
+  color: var(--g-soft);
+  font: 400 14px/1.3 var(--font-body);
 }

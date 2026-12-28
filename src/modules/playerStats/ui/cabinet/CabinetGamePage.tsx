@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, Copy, Layers, PlayCircle, Swords } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, Copy } from 'lucide-react';
 import type { BoardCardMeta } from '../../../../shared/ui/minionBoardModel';
 import { useGameDetail } from '../../hooks/cabinetData';
 import type { GameCardLists, GameDetail } from '../../model/cabinet';
@@ -8,7 +8,7 @@ import { cabinetHref, cabinetPath } from '../../model/cabinetRoutes';
 import { CLASS_LABELS, MODE_LABELS, cardImageUrl, classIconUrl, formatDuration, formatGameDate, formatNumber, formatSigned, rankLabel } from '../../model/format';
 import type { HearthstoneClass } from '../../model/stats';
 import { MinionBoard } from '../MinionBoard';
-import { CabinetEmpty, CabinetError, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
+import { CabinetEmpty, CabinetError, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 import './CabinetGames.css';
 
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
@@ -17,11 +17,11 @@ const COMBAT = { win: 'победа', loss: 'поражение', tie: 'ничь
 const combatDamage = ({ damageDealt, damageTaken }: { damageDealt: number; damageTaken: number }) =>
   damageDealt ? `, нанесено ${damageDealt} урона` : damageTaken ? `, получено ${damageTaken} урона` : '';
 
-type Fact = { label: string; value: ReactNode; tone?: 'better' | 'worse' };
 type Names = Record<string, string>;
+const HISTORY = { href: cabinetPath({ section: 'games' }), label: 'История игр' };
 
 const signTone = (value: number | null) => (value === null || value === 0 ? undefined : value > 0 ? 'better' as const : 'worse' as const);
-const turnOrder = (wentFirst: boolean | null): Fact[] => (wentFirst === null ? [] : [{ label: 'Ход', value: wentFirst ? 'Первым' : 'Вторым, с монеткой' }]);
+const turnOrder = (wentFirst: boolean | null): CabinetKpi[] => (wentFirst === null ? [] : [{ label: 'Ход', value: wentFirst ? 'Первым' : 'Вторым, с монеткой' }]);
 
 /** Копирует код колоды; итог объявляется экранному диктору и гаснет через две секунды (как у колод стримеров). */
 function CopyCode({ code }: { code: string }) {
@@ -55,20 +55,20 @@ function ClassFace({ playerClass, heroCardId, label }: { playerClass: Hearthston
   );
 }
 
-function header(game: GameDetail, names: Names): { eyebrow: string; title: string } {
+function header(game: GameDetail, names: Names): { kind: string; title: string } {
   if (game.mode === 'battlegrounds') {
     const detail = game.battlegrounds;
-    return { eyebrow: `${MODE_LABELS.battlegrounds}${detail.duos ? ', дуо' : ''}`, title: `${names[detail.heroCardId] ?? 'Герой'}: ${detail.placement}-е место` };
+    return { kind: `${MODE_LABELS.battlegrounds}${detail.duos ? ', дуо' : ''}`, title: `${names[detail.heroCardId] ?? 'Герой'}: ${detail.placement}-е место` };
   }
   const { playerClass, opponentClass } = game.mode === 'arena' ? game.arena : game.constructed;
-  const eyebrow = game.mode === 'arena'
+  const kind = game.mode === 'arena'
     ? `${game.arena.underground ? 'Подземелье' : MODE_LABELS.arena}, игра ${game.arena.gameNumber}`
     : `${MODE_LABELS[game.mode]}, ${game.constructed.ranked ? 'рейтинговая игра' : 'обычная игра'}`;
-  return { eyebrow, title: `${RESULT[game.result]}: ${CLASS_LABELS[playerClass]} против ${CLASS_GENITIVE[opponentClass]}` };
+  return { kind, title: `${RESULT[game.result]}: ${CLASS_LABELS[playerClass]} против ${CLASS_GENITIVE[opponentClass]}` };
 }
 
-function facts(game: GameDetail): Fact[] {
-  const common: Fact[] = [
+function facts(game: GameDetail): CabinetKpi[] {
+  const common: CabinetKpi[] = [
     { label: 'Дата', value: <time dateTime={new Date(game.startedAt).toISOString()}>{formatGameDate(game.startedAt)}</time> },
     { label: 'Длительность', value: formatDuration(game.durationSeconds) },
     ...(game.turns === null ? [] : [{ label: 'Ходов', value: formatNumber(game.turns) }]),
@@ -135,8 +135,7 @@ function CardLists({ lists, names }: { lists: GameCardLists; names: Names }) {
   if (!hand && !mulligan?.after?.length && !opponentCards.length && !finalDeck.length) return null;
   const replaced = new Set(mulligan?.replaced ?? []);
   return (
-    <CabinetSection id="cabinet-game-cards" icon={<Layers size={15} aria-hidden="true" />} eyebrow="Карты" title="Карты партии"
-      description="Только то, что вы видели в игре: своя рука и колода, разыгранные соперником карты.">
+    <CabinetSection id="cabinet-game-cards" title="Карты партии">
       {hand ? <CardRow title="Стартовая рука" cardIds={hand} names={names} marked={replaced} /> : null}
       {mulligan?.after?.length ? <CardRow title="Рука после замены" cardIds={mulligan.after} names={names} /> : null}
       <div className="player-cabinet-cardgroups">
@@ -200,20 +199,18 @@ function Opponents({ game, names, cardMeta }: { game: GameDetail; names: Names; 
 
 /** One game: its header, facts, sides, card lists and the web replay when the account uploaded one. */
 export function CabinetGameBody({ game, names, cardMeta }: { game: GameDetail; names: Names; cardMeta?: Record<string, BoardCardMeta> }) {
-  const { eyebrow, title } = header(game, names);
+  const { kind, title } = header(game, names);
   return (
     <>
-      <CabinetPageHeader eyebrow={eyebrow} title={title} />
-      <CabinetSection id="cabinet-game" icon={<Swords size={15} aria-hidden="true" />} eyebrow="Партия" title="Как прошла игра">
-        <dl className="player-cabinet-kpis">
-          {facts(game).map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd><span data-tone={fact.tone}>{fact.value}</span></dd></div>)}
-        </dl>
+      <CabinetPageHeader back={HISTORY} title={title} description={kind} />
+      <CabinetSection id="cabinet-game" title="Как прошла игра" lead>
+        <CabinetKpis items={facts(game)} />
         <Opponents game={game} names={names} cardMeta={cardMeta} />
       </CabinetSection>
       {game.replayId ? (
-        <CabinetSection id="cabinet-game-replay" icon={<PlayCircle size={15} aria-hidden="true" />} eyebrow="Повтор" title="Повтор игры"
+        <CabinetSection id="cabinet-game-replay" title="Повтор игры"
           actions={<a className="player-cabinet-link" href={`/replay/${encodeURIComponent(game.replayId)}/`}>Открыть повтор<ArrowRight size={15} aria-hidden="true" /></a>}>
-          <iframe className="player-cabinet-replay" src={`/embed/replay/${encodeURIComponent(game.replayId)}/`} title="Повтор игры" loading="lazy" />
+          <iframe className="player-cabinet-replay" src={`/embed/replay/${encodeURIComponent(game.replayId)}/?theme=dark`} title="Повтор игры" loading="lazy" />
         </CabinetSection>
       ) : null}
       <CardLists lists={game.cardLists} names={names} />
@@ -225,7 +222,7 @@ export function CabinetGameBody({ game, names, cardMeta }: { game: GameDetail; n
 export function CabinetGameNotFound() {
   return (
     <>
-      <CabinetPageHeader eyebrow="История игр" title="Игра не найдена" />
+      <CabinetPageHeader back={HISTORY} title="Игра не найдена" />
       <CabinetEmpty title="Такой игры нет в вашей истории" text={(
         <a className="player-cabinet-link" href={cabinetHref({ section: 'games' })}>Вся история<ArrowRight size={15} aria-hidden="true" /></a>
       )} />
@@ -240,7 +237,7 @@ export function CabinetGamePage({ gameId }: { gameId: string }) {
   if (answer.data) return <CabinetGameBody game={answer.data.game} names={answer.data.cards} cardMeta={answer.data.cardMeta} />;
   return (
     <>
-      <CabinetPageHeader eyebrow="История игр" title="Игра" />
+      <CabinetPageHeader back={HISTORY} title="Игра" />
       {answer.status === 'error' ? <CabinetError message={answer.message} onRetry={answer.retry} /> : <CabinetSkeleton blocks={2} />}
     </>
   );

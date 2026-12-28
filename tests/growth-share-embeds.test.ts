@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { pickDownloads, APP_RELEASES_URL } from '../apps/public-web/lib/appDownloads';
 import { deckEmbedBody, deckTitle, manaCurve, replayEmbedBody } from '../apps/public-web/lib/embedBodies';
-import { embedDocument, embedMessage, embedResponse, escapeHtml } from '../apps/public-web/lib/embedDocument';
+import { embedDocument, embedIsDark, embedMessage, embedResponse, escapeHtml } from '../apps/public-web/lib/embedDocument';
 import { oembedIframe, oembedSize, oembedTarget } from '../apps/public-web/lib/oembed';
 import { normalizeDeckCode, readDeck, type PublicDeck } from '../apps/public-web/lib/publicDeckData';
 import type { PublicReplay } from '../apps/public-web/lib/publicReplay';
@@ -57,6 +57,10 @@ const html = await page.text();
 assert.ok(html.includes('Сделано в Hearthpulse'));
 assert.match(html, /href="https:\/\/hearthpulse\.net\/download\/"/, 'the footer links the download landing');
 assert.equal(embedMessage('нет', 404).status, 404);
+assert.doesNotMatch(html, /<html[^>]*data-theme/, 'other sites get parchment');
+assert.match(embedDocument({ title: 'T', body: '', back: '/', dark: true }), /^<!doctype html><html lang="ru" data-theme="dark">/);
+assert.equal(embedIsDark(new Request('https://hearthpulse.net/embed/replay/x/?theme=dark')), true);
+assert.equal(embedIsDark(new Request('https://hearthpulse.net/embed/replay/x/?theme=%22%3E')), false);
 
 // ---- deck embed --------------------------------------------------------------------------------------------------
 

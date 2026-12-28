@@ -90,7 +90,7 @@ test('Арена shows the summary, the average-wins line, runs with Underground
 test('История игр lists the rows with their game pages, the 5 000 note and the page links', () => {
   const html = renderToStaticMarkup(<CabinetHistoryBody history={HISTORY_FIXTURE} filters={filters('?page=3')} onPage={() => {}} />);
   assert.equal(html.match(/class="player-cabinet-game"/g)?.length, HISTORY_FIXTURE.games.length);
-  assert.match(html, /более старые в истории не показываются/);
+  assert.match(html, /Более старые игры в истории не показываются/);
   assert.match(html, /<nav class="player-cabinet-pages" aria-label="Страницы истории">/);
   assert.match(html, /href="\/me\/games\/\?page=2" rel="prev"/);
   assert.match(html, /href="\/me\/games\/\?page=3" aria-current="page"/);
@@ -131,11 +131,11 @@ test('a constructed game shows its header, rank change, deck code, links, replay
   const html = renderToStaticMarkup(<CabinetGameBody game={game} names={cards} />);
   assert.match(html, /<h1>Победа: Рыцарь смерти против Мага<\/h1>/);
   assert.match(html, /Стандарт, рейтинговая игра/);
-  assert.match(html, /<dt>Ранг<\/dt><dd><span>Алмаз 5<\/span>/, 'stars only: one rank, no arrow');
+  assert.match(html, /<dt>Ранг<\/dt><dd>Алмаз 5<\/dd>/, 'stars only: one rank, no arrow');
   assert.match(html, /Скопировать код колоды/);
   assert.match(html, /href="\/me\/standard\/decks\/AbCdEfGh12345678\/"/);
   assert.match(html, /href="\/me\/games\/\?mode=standard&amp;deck=AbCdEfGh12345678"/);
-  assert.match(html, /<iframe class="player-cabinet-replay" src="\/embed\/replay\/Ab3dE5gH9k\/"/);
+  assert.match(html, /<iframe class="player-cabinet-replay" src="\/embed\/replay\/Ab3dE5gH9k\/\?theme=dark"/);
   assert.match(html, /href="\/replay\/Ab3dE5gH9k\/"/);
   assert.match(html, /Стартовая рука/);
   assert.match(html, /заменена/);

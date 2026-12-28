@@ -38,7 +38,7 @@ function Frame({ children }: { children: ReactNode }) {
 
 const meta = {
   title: 'Features/Player Stats',
-  parameters: { layout: 'padded', backgrounds: { default: 'parchment' } },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta;
 
 export default meta;

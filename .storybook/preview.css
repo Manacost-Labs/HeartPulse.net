@@ -9,6 +9,15 @@
   font-family: var(--font-body);
 }
 
+.storybook-manacost-surface[data-shell='graphite'] {
+  color: var(--g-text);
+  background: var(--g-bg);
+}
+
+.storybook-manacost-surface[data-shell='graphite'] > * {
+  width: min(100%, 81rem);
+}
+
 .storybook-manacost-surface > * {
   width: min(100%, 64rem);
   margin-inline: auto;

@@ -1,0 +1,172 @@
+/* The bar of the player's own pages (AccountBar.tsx). */
+.account-bar {
+  position: relative;
+  z-index: 40;
+  flex: none;
+  border-bottom: 1px solid var(--g-line);
+  background: var(--g-bg);
+  color: var(--g-text);
+}
+.account-bar__inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 28px;
+  max-width: calc(var(--g-width) + 2 * var(--g-gutter));
+  min-height: 68px;
+  margin-inline: auto;
+  padding-inline: var(--g-gutter);
+}
+.account-bar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--g-text);
+  font: 600 19px/1 var(--g-heading);
+  text-decoration: none;
+}
+
+/* Which reader the bar speaks to: the session once it is known, this browser's memory until then. */
+.account-bar[data-viewer-state='known'] [data-viewer='guest'],
+.account-bar[data-viewer-state='guest']:not([data-statistics]) .account-bar__sections,
+.account-bar[data-viewer-state='guest'] .account-bar__account,
+html[data-hp-viewer='remembered'] .account-bar:not([data-viewer-state]) [data-viewer='guest'],
+html:not([data-hp-viewer='remembered']) .account-bar:not([data-viewer-state], [data-statistics]) .account-bar__sections,
+html:not([data-hp-viewer='remembered']) .account-bar:not([data-viewer-state]) .account-bar__account { display: none; }
+
+.account-bar :is(.player-cabinet-nav ul, .account-bar__guest) { display: flex; margin: 0; padding: 0; list-style: none; }
+.account-bar .player-cabinet-nav ul { overflow-x: auto; scrollbar-width: none; }
+.account-bar .player-cabinet-nav ul::-webkit-scrollbar { display: none; }
+.account-bar :is(.player-cabinet-nav a, .account-bar__guest a) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+  padding: 0 13px;
+  color: var(--g-soft);
+  font: 500 15px/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--motion-fast) var(--motion-ease);
+}
+.account-bar :is(.player-cabinet-nav a, .account-bar__guest a):hover { color: var(--g-text); }
+.account-bar .player-cabinet-nav a[aria-current='page'] { color: var(--g-text); }
+.account-bar .player-cabinet-nav a[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  inset: auto 13px 0;
+  height: 3px;
+  background: var(--g-gold);
+}
+.account-bar .player-cabinet-nav a:focus-visible { outline-offset: -4px; }
+
+.account-bar__tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.account-bar :is(.account-bar__account, .account-bar__sign-in) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: var(--g-text);
+  font: 500 15px/1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.account-bar__account { padding: 0 0 0 8px; }
+.account-bar__account:is(:hover, [aria-current='page']) { color: var(--g-gold); }
+.account-bar__account .auth-avatar { flex: none; }
+.account-bar__sign-in {
+  margin-left: 8px;
+  padding: 0 20px;
+  border-radius: 6px;
+  background: var(--g-gold);
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.account-bar .account-bar__sign-in { min-height: 42px; color: var(--g-on-gold); font-weight: 700; }
+.account-bar__sign-in:hover { background: var(--g-gold-strong); }
+
+/* The site search folds into its icon and opens over the bar; the help menu keeps its icon. */
+.account-bar .global-utility-header { position: static; border: 0; background: none; color: inherit; box-shadow: none; }
+.account-bar .global-utility-header__inner { gap: 4px; min-height: 44px; padding: 0; }
+.account-bar .global-tour-button { display: none; }
+.account-bar .global-search {
+  --open: min(420px, 100vw - 2 * var(--g-gutter) - 96px);
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-image: none;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.account-bar .global-search:hover { background: var(--g-raised); }
+.account-bar .global-search:focus-within {
+  z-index: 2;
+  width: var(--open);
+  margin-left: calc(44px - var(--open));
+  border-color: var(--g-gold);
+  background: var(--g-surface);
+}
+.account-bar .global-search__icon { position: absolute; left: 12px; width: 19px; height: 19px; margin: 0; color: var(--g-text); pointer-events: none; }
+.account-bar .global-search__input { height: 42px; padding: 0 44px 0 40px; border-radius: 6px; color: var(--g-text); font: 500 16px/1.2 var(--font-body); cursor: pointer; }
+.account-bar .global-search__input:focus { cursor: text; }
+.account-bar .global-search__input::placeholder { color: var(--g-soft); }
+.account-bar .global-search:not(:focus-within) .global-search__input { padding: 0; color: transparent; }
+.account-bar .global-search:not(:focus-within) .global-search__input::placeholder { color: transparent; }
+.account-bar .global-search:not(:focus-within) :is(.global-search__shortcut, .global-search__hint, .global-search__clear) { display: none; }
+.account-bar .global-search__shortcut { border-color: var(--g-line); border-radius: 4px; background: var(--g-raised); color: var(--g-soft); font-weight: 500; box-shadow: none; }
+.account-bar .global-search__hint { left: 41px; color: var(--g-soft); font: 500 16px/1.2 var(--font-body); }
+.account-bar .global-search__clear { color: var(--g-soft); }
+.account-bar .global-search__spinner { color: var(--g-gold); }
+.account-bar .global-faq-button { width: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--g-text); }
+.account-bar .global-faq-button svg { width: 20px; height: 20px; }
+.account-bar .global-faq-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.account-bar .global-faq-button:is(:hover, [aria-expanded='true']) { background: var(--g-raised); color: var(--g-gold); }
+.account-bar :is(.global-search-panel, .global-help-menu) {
+  border: 1px solid var(--g-outline);
+  border-image: none;
+  border-radius: 8px;
+  background: var(--g-raised);
+  color: var(--g-text);
+  box-shadow: 0 20px 48px rgb(0 0 0 / 0.55);
+}
+.account-bar .global-search-panel { right: 0; left: auto; width: min(640px, 100vw - 2 * var(--g-gutter)); }
+.account-bar :is(.global-search-state, .global-search-result__copy small, .global-help-menu__item small) { color: var(--g-soft); }
+.account-bar .global-search-state.is-error { color: var(--g-loss); }
+.account-bar .global-search-group + .global-search-group { border-color: var(--g-line); }
+.account-bar .global-search-group__title { color: var(--g-soft); font: 500 13px/1.2 var(--font-body); letter-spacing: 0; text-transform: none; }
+.account-bar .global-search-result { border-radius: 6px; color: var(--g-text); }
+.account-bar .global-search-result:is(:hover, :focus-visible, [data-highlighted]) { border-color: transparent; background: var(--g-hover); box-shadow: none; }
+.account-bar .global-search-result__copy strong { color: var(--g-text); }
+.account-bar .global-search-result__thumb { border-color: var(--g-line); border-radius: 4px; background: var(--g-bg); color: var(--g-soft); }
+.account-bar .global-search-result__diamond { border-color: var(--g-outline); color: var(--g-gold); }
+.account-bar .global-help-menu__item { border-color: transparent; border-radius: 6px; color: var(--g-text); }
+.account-bar .global-help-menu__item:is(:hover, :focus-visible, [aria-current='page']) { border-color: transparent; background: var(--g-hover); color: var(--g-text); }
+
+@media (min-width: 1024px) {
+  /* A locked page is a fixed body shifted by the scroll offset (usePageScrollLock); the bar stays where it was. */
+  .account-bar { position: sticky; top: var(--page-scroll-lock-offset, 0px); }
+}
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .account-bar__inner { column-gap: 14px; }
+  .account-bar__account span:not(.auth-avatar, .auth-avatar *) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .account-bar :is(.player-cabinet-nav a, .account-bar__guest a) { padding-inline: 10px; }
+  .account-bar .player-cabinet-nav a[aria-current='page']::after { inset-inline: 10px; }
+}
+
+/* Below a laptop the sections get their own row, which scrolls inside itself. */
+@media (max-width: 1023px) {
+  .account-bar__inner { grid-template-columns: auto minmax(0, 1fr); min-height: 60px; }
+  .account-bar__tools { grid-column: 2; grid-row: 1; min-height: 60px; }
+  .account-bar__sections { grid-column: 1 / -1; margin-inline: calc(-1 * var(--g-gutter)); border-top: 1px solid var(--g-line); }
+  .account-bar .player-cabinet-nav ul { padding-inline: calc(var(--g-gutter) - 13px); }
+  .account-bar .player-cabinet-nav a { min-height: 48px; }
+  .account-bar .account-bar__inner > .account-bar__guest { display: none; }
+  .account-bar__account span:not(.auth-avatar, .auth-avatar *) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 380px) {
+  /* Hidden from sight only: it is the name of the link. */
+  .account-bar__brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

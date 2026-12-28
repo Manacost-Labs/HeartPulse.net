@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { ArrowLeft, Shield, Swords, Trophy, TrendingUp } from 'lucide-react';
 import { useDeckStats, useGameHistory } from '../../../hooks/cabinetData';
 import { useCabinetFilters } from '../../../hooks/useCabinetFilters';
 import type { DeckStatsAnswer, GameHistoryPage } from '../../../model/cabinet';
@@ -14,8 +13,8 @@ import {
 } from '../../../model/constructedCabinet';
 import { CLASS_LABELS, MODE_LABELS, formatGameDate, formatPercent, pluralGames } from '../../../model/format';
 import { GameTimeline } from '../../GameTimeline';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from '../CabinetParts';
-import { CabinetCompareNote, CabinetLatestGames, CabinetMetrics, constructedMetrics } from './CabinetConstructedPage';
+import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton } from '../CabinetParts';
+import { CabinetCompareNote, CabinetLatestGames, constructedMetrics } from './CabinetConstructedPage';
 import { CabinetCopyDeckCode } from './CabinetCopyDeckCode';
 import { CabinetWinrateRows } from './CabinetWinrateRows';
 import './CabinetConstructed.css';
@@ -25,7 +24,7 @@ type Deck = NonNullable<DeckStatsAnswer['deck']>;
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
 
 const deckTitle = (deck: Deck) => deck.deckName ?? deck.archetype ?? CLASS_LABELS[deck.playerClass];
-const deckSubtitle = (deck: Deck) => [CLASS_LABELS[deck.playerClass], deck.deckName ? deck.archetype : null].filter(Boolean).join(' · ');
+const deckSubtitle = (deck: Deck) => [CLASS_LABELS[deck.playerClass], deck.deckName ? deck.archetype : null].filter(Boolean).join(', ');
 
 function WinrateLine({ points }: { points: DeckLinePoint[] }) {
   return (
@@ -61,23 +60,22 @@ export function CabinetDeckBody({ answer, deck, format, deckId, filters, history
     cabinetHref({ section: 'games' }, { mode: format, deckId, opponentClass, period: filters.period });
   return (
     <>
-      <CabinetSection id="cabinet-deck-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты колоды"
-        description={`Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}`}>
-        <CabinetMetrics metrics={metrics} />
+      <CabinetSection id="cabinet-deck-summary" title="Результаты колоды" lead>
+        <CabinetKpis items={metrics} />
         <CabinetCompareNote availability={answer.global.availability} />
       </CabinetSection>
       {line.length ? (
-        <CabinetSection id="cabinet-deck-trend" icon={<TrendingUp size={15} aria-hidden="true" />} eyebrow="Динамика" title="Винрейт колоды"
-          description="Винрейт за период после каждой из последних игр колоды (до 50).">
+        <CabinetSection id="cabinet-deck-trend" title="Винрейт колоды"
+          description="После каждой из последних игр колоды, до 50.">
           <WinrateLine points={line} />
         </CabinetSection>
       ) : null}
-      <CabinetSection id="cabinet-deck-classes" icon={<Shield size={15} aria-hidden="true" />} eyebrow="Матчапы" title="Против классов"
-        description="Нажмите на класс, чтобы открыть игры колоды против него. Меньше 5 игр — без цвета.">
+      <CabinetSection id="cabinet-deck-classes" title="Против классов"
+        description="Без цвета — меньше 5 игр.">
         <CabinetWinrateRows rows={classes} label="Винрейт против классов" href={row => gamesHref(row.playerClass)} />
       </CabinetSection>
       {archetypes.length ? (
-        <CabinetSection id="cabinet-deck-archetypes" icon={<Swords size={15} aria-hidden="true" />} eyebrow="Соперники" title="Против архетипов"
+        <CabinetSection id="cabinet-deck-archetypes" title="Против архетипов"
           description="Все игры колоды за период, где трекер узнал архетип соперника.">
           <CabinetWinrateRows rows={archetypes} label="Винрейт против архетипов" showClass />
         </CabinetSection>
@@ -97,12 +95,9 @@ export function CabinetDeckPage({ format, deckId }: { format: Format; deckId: st
   const back = cabinetHref({ section: format }, { period: filters?.period });
   return (
     <>
-      <CabinetPageHeader eyebrow={`${MODE_LABELS[format]} · колода`} title={deck ? deckTitle(deck) : 'Колода'}
-        description={deck ? deckSubtitle(deck) : undefined}
-        actions={<>
-          {deck?.deckCode ? <CabinetCopyDeckCode code={deck.deckCode} deckTitle={deckTitle(deck)} labelled /> : null}
-          <a className="player-cabinet-link" href={back}><ArrowLeft size={15} aria-hidden="true" />Все колоды</a>
-        </>} />
+      <CabinetPageHeader back={{ href: back, label: `${MODE_LABELS[format]}: все колоды` }} title={deck ? deckTitle(deck) : 'Колода'}
+        description={deck ? `${deckSubtitle(deck)}. Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}` : undefined}
+        actions={deck?.deckCode ? <CabinetCopyDeckCode code={deck.deckCode} deckTitle={deckTitle(deck)} labelled /> : null} />
       {filters ? <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} /> : null}
       <div className="player-cabinet-stack" aria-busy={answer.status === 'loading' || undefined}>
         {answer.status === 'error' ? <CabinetError message={answer.message} onRetry={answer.retry} /> : null}

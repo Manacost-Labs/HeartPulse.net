@@ -14,20 +14,19 @@ there is no payment history or theme section.
 ## Layout
 
 - One identity plate (`AccountHero` on `IdentityPlate.css`, shared in look
-  with the public profile): the tavern art across the plate inside the wood
-  border, the avatar, the owner name as the page's only `h1`
-  (`#account-title`), one status pill «Подписка активна / Без подписки /
+  with the public profile): the tavern art fading into the ground, no frame,
+  the avatar, the owner name as the page's only `h1`
+  (`#account-title`), one status line «Подписка активна / Без подписки /
   Проверяем подписку / Не удалось проверить» and the main contact. The plan's
   name, dates and renewal live only in the plan section. «Мой профиль» (the
   public page `/id/<n>/`) and «Поделиться» (the share sheet, or a copied link)
-  are one brass-trimmed plaque with two halves, only for a numeric ID; it
-  spans the plate below 820 px and drops its icons below 360 px. «Выйти», the
-  only sign-out on the page, is a small dark tag pinned to the plate's top
-  corner, a round icon with a hidden label below 820 px. A long name breaks
+  are two quiet buttons beside the gold «Моя статистика», only for a numeric
+  ID. «Выйти», the only sign-out on the page, is pinned to the plate's top
+  corner. A long name breaks
   by syllable (`hyphens: auto`).
 - Tabs (`AccountTabs`, `model/accountTabs.ts`) right under the plate: an
-  ARIA tablist with arrow, Home and End keys, four equal buttons in one row
-  and two rows below 640 px. Every panel stays mounted and inactive panels
+  ARIA tablist with arrow, Home and End keys, one underlined row that scrolls
+  inside itself on a phone. Every panel stays mounted and inactive panels
   are `hidden`, so an unsaved contact form survives switching. The open tab
   is the address hash (`#personal`, `#subscription`, `#app`, `#decks`),
   written with `replaceState`; the section anchors from before the tabs
@@ -39,8 +38,8 @@ there is no payment history or theme section.
   and «Управлять на Boosty» beside the date, which opens boosty.to in a new
   tab: the site itself takes no payment actions. Patreon, the Telegram VIP
   channel and an administrator grant show a plain plate without invented
-  prices or dates. «Что входит» lists the paid sections as one row of compact
-  links; closed sections are dashed and not links. Without access the section
+  prices or dates. «Что входит» lists the paid sections as plain rows
+  with a check; closed sections are muted and not links. Without access the section
   offers the Boosty e-mail confirmation, the Telegram VIP channel bought
   through Tribute («Привязать Telegram» to `#account-links` until Telegram is
   linked, then the server's check message), Patreon (when configured), and
@@ -52,7 +51,7 @@ there is no payment history or theme section.
   «Реплеи на сайте». The anchors of the former «Моя статистика» tab (`#stats`,
   `#account-game-stats`) replace the address with `/me/`.
 - The identity plate always shows «Моя статистика» (`/me/`) among its
-  actions, beside the public-profile plaque when there is one.
+  actions, beside the public-profile buttons when there are any.
 - «Данные приложения» (`#account-tracker-data`), in the «Приложение» tab, only
   while the desktop tracker has stored events: how many and over which
   dates, «Скачать мои данные» (a JSON export) and «Удалить данные» behind an
@@ -63,7 +62,7 @@ there is no payment history or theme section.
   «Моя статистика» (`/me/standard/`).
 - «Персональные данные» tab: «Публичный профиль»
   (`#account-public-profile`) as rows of settings: «Ссылки» (the short link
-  and, once chosen, the nickname link, each a dashed parchment field with
+  and, once chosen, the nickname link, each a quiet field with
   «Скопировать»), «Ник» (field, «Сохранить ник» and one line of rules or the
   next allowed change) and «Статистика» (the switch «Показывать мою
   статистику и колоды», off by default); see
@@ -84,25 +83,22 @@ there is no payment history or theme section.
   browsers ([account sessions](account-sessions.md)): this browser first,
   marked «Этот браузер», each other one with «Завершить», and «Выйти на всех
   других устройствах» behind an inline confirmation.
-- Inside a tab, sections are stacked at full width, each a parchment panel in
-  the wooden frame of `assets.md` («Главная деревянная рама»,
-  `/wallpaper/main-page-rail-border.png`, 8 px `border-image`); the tab bar
-  wears the same frame.
+- Inside a tab, sections stand on the page's ground, one hairline from the
+  next ([Graphite shell](graphite-shell.md)). From 1000 px a section's title,
+  description and actions stay in a 300 px column on the left and its controls
+  on the right; below they stack.
 - «Рассылка и контакты» as rows of settings: «Рассылка» (the newsletter
   checkbox and the FAQ link), then «Контакты для призов» (one line saying the
   fields only hand over prizes, the four fields two by two, one column below
   600 px), then «Сохранить» under the fields. Contact fields do not link
   Telegram, change the login e-mail or confirm a subscription.
 - Rows of settings (`.account-rows`): the row's name on the left (11 rem)
-  and its controls on the right from 900 px, stacked below; one hairline
-  between rows. Fields and inner cards are light parchment
-  (`--account-field`, `--account-card-strong`), never white.
+  and its controls on the right from 900 px, stacked below.
 - «Мои конкурсы», only once the reader has entries; an empty history shows no
   section. Help and «see all» links sit inside the section they belong to,
   with the site's arrow; there is no separate help line.
-- Below 600 px the wooden frames are 6 px and the sections' padding shrinks.
-- Every section has the site's three-part head: an eyebrow with an icon, a
-  display title and one line of description.
+- A section head is a title and one line of description, without an icon or
+  a label above it.
 - Results of saving, linking and checking float at the bottom of the
   screen. Successes hide after six seconds; errors stay until closed.
 
@@ -126,7 +122,7 @@ there is no payment history or theme section.
 
 ## Signed-out view
 
-`/?login` without a session shows one card: a burgundy emblem, the `h1`
+`/?login` without a session shows one card on the tavern art: the `h1`
 «Вход в HearthPulse», «Вход» and «Регистрация» tabs, e-mail and password,
 «Получить код», then Telegram and the social providers as labelled buttons,
 «Забыли пароль?» and the terms and privacy links. The code step says where
@@ -164,7 +160,7 @@ not sending.
 - The Telegram row shows only the server-owned username and offers linking
   only through OIDC or the bot code.
 - At 320, 390 and 1440 px nothing overflows horizontally and every control is
-  at least 40 px high; buttons and inputs are 44 px. Focus is a 3 px outline.
+  at least 40 px high; buttons and inputs are 44 px. Focus is a 2 px gold outline.
 - `/?login` has the tab title «Личный кабинет — HearthPulse» and stays
   `noindex` through the public URL policy.
 - The page tour (version 2) targets the header, status pill, tab list,
@@ -185,9 +181,8 @@ and the signed-out login view and passes the signed-in state to
 `model/accountPlan.ts` derives the plan, its date and renewal line;
 `model/accountDashboard.ts` derives the section links, the linked sign-in rows
 and the link-return message. The plan card is
-`src/vendor/valyro-ui/ai/BillingPlanCard.tsx`, themed by
-`src/shared/ui/varyloParchment.css` plus the plan tokens in
-`AccountPlanSection.css`.
+`src/vendor/valyro-ui/ai/BillingPlanCard.tsx`, themed by the `--ui-*` values of
+`src/app/shell/graphite-shell.css`.
 
 ## Verification
 

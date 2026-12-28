@@ -7,6 +7,7 @@ import './AccountPlanSection.css';
 const meta = {
   title: 'Identity/Account Public Profile',
   component: AccountPublicProfile,
+  parameters: { layout: 'fullscreen', graphite: true },
   args: {
     identity: { publicProfileId: '7', nickname: null, nicknameChangeAvailableAt: null, statsVisible: false },
     failed: false,

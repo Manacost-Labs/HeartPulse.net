@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
+import { GraphitePageShell } from '@/src/app/shell/GraphitePageShell';
 import { ApplicationConnectSkeleton } from '@/src/modules/applicationConnect/ApplicationConnectSkeleton';
 import { usePublicAccess } from './usePublicAccess';
 import { navigate } from './navigation';
@@ -24,12 +24,12 @@ const AccountRoute = dynamic(() => import('./connectAccountRoute'), {
 
 export function ApplicationConnectPageClient() {
   const access = usePublicAccess();
-  return <PublicPageShell activeTab="home" pathname="/connect/" account access={access} navigate={navigate}>
+  return <GraphitePageShell pathname="/connect/" access={access} navigate={navigate}>
     {/* No Suspense of its own: dynamic() already shows ConnectLoading. A second
         boundary around the large skeleton made the streamed HTML carry both. */}
     <div style={{ minHeight: '100svh' }}>
       <AccountRoute connect user={access.user} checking={access.checking || access.provisional}
         onChange={access.onAuthChange} />
     </div>
-  </PublicPageShell>;
+  </GraphitePageShell>;
 }

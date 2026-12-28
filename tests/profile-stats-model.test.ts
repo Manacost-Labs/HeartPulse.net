@@ -38,7 +38,7 @@ test('deck cards take the archetype global win rate and mute small decks', () =>
   assert.equal(small.low, true);
   assert.equal(small.tone, 3);
   assert.equal(known.globalRate, 51.2);
-  assert.equal(known.subtitle, 'Жрец · Dragon Priest');
+  assert.equal(known.subtitle, 'Жрец, Dragon Priest');
 });
 
 test('the heat grid has a row per opponent and own classes plus «Всего» as columns', () => {

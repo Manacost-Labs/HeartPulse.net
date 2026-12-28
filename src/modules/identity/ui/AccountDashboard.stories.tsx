@@ -106,7 +106,7 @@ const meta = {
   args,
   // The module's own presentation: the page composes the Valyro plan card into
   // it (Features/Account Billing Plan Card, Profile/Account workspace).
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof AccountDashboard>;
 
 export default meta;

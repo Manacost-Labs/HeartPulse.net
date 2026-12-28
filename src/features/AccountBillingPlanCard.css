@@ -1,5 +1,5 @@
 /* Tokens the Valyro plan card reads that the VaryloUI base and the shared
-   parchment mapping do not define (Valyro ships them only in its themes). */
+   mapping do not define (Valyro ships them only in its themes). */
 .account-billing-plan.hp-varylo-parchment {
   --ui-space-6: 24px;
   --ui-text-2xl: 1.5rem;
@@ -7,45 +7,46 @@
   --ui-tracking-tight: 0;
   --ui-weight-regular: 400;
   --ui-icon-sm: 15px;
-  --ui-fg-inverse: #fff0c8;
-  --ui-info: #2e5f8c;
-  --ui-info-soft: rgba(46, 95, 140, 0.12);
-  --ui-info-text: #24496b;
-  --ui-warning-soft: rgba(176, 122, 18, 0.14);
-  --ui-warning-text: #6e4a08;
-  --ui-badge-solid-fg: #fff0c8;
-  --ui-badge-solid-green: #2f7a3e;
-  --ui-badge-solid-gray: #7a6a58;
+  --ui-fg-inverse: var(--g-on-gold);
+  --ui-info: var(--g-blue);
+  --ui-info-soft: rgb(111 163 255 / 0.14);
+  --ui-info-text: var(--g-blue);
+  --ui-warning-soft: rgb(242 162 12 / 0.16);
+  --ui-warning-text: #f2a20c;
+  --ui-badge-solid-fg: #08130a;
+  --ui-badge-solid-green: var(--g-win);
+  --ui-badge-solid-gray: var(--g-soft);
 }
 
-/* The vendored plan card sits flat on the section's parchment, and its Boosty
+/* The vendored plan card is the section's one plate, and its Boosty
    button stands beside the date instead of alone in the bottom corner. */
 .account-billing-plan .account-billing-plan__card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem 1.25rem;
+  gap: 16px 24px;
   max-width: none;
-  border-radius: 4px;
-  background: rgba(255, 249, 226, 0.55);
+  border: 0;
+  border-radius: 8px;
+  background: var(--g-surface);
   box-shadow: none;
 }
 .account-billing-plan .account-billing-plan__card > :not(.ui-billing-plan-card__details, .ui-billing-plan-card__actions) { grid-column: 1 / -1; }
 .account-billing-plan .ui-billing-plan-card__actions { margin: 0; }
 .account-billing-plan .ui-billing-plan-card__actions .ui-button[data-variant] {
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--arena-red);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--arena-red);
-  font: inherit;
-  font-weight: 700;
+  min-height: 46px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--g-hover);
+  color: var(--g-text);
+  font: 500 16px/1.25 var(--font-body);
 }
-.account-billing-plan .ui-billing-plan-card__actions .ui-button[data-variant]:hover { background: rgba(123, 21, 27, 0.08); }
+.account-billing-plan .ui-billing-plan-card__actions .ui-button[data-variant]:hover { background: #303744; }
+
 @container ui-billing-plan-card (max-width: 520px) {
   .account-billing-plan .account-billing-plan__card > * { grid-column: 1 / -1; }
   .account-billing-plan .ui-billing-plan-card__actions .ui-button[data-variant] { width: 100%; justify-content: center; }
 }
-.account-billing-plan .ui-billing-plan-card__name { font-family: var(--font-display); font-weight: 400; }
-.account-billing-plan .ui-billing-plan-card__amount { font-variant-numeric: tabular-nums; }
+.account-billing-plan .ui-billing-plan-card__name { font: 600 24px/1.25 var(--g-heading); }
+.account-billing-plan .ui-billing-plan-card__amount { font-family: var(--g-heading); font-variant-numeric: tabular-nums; }

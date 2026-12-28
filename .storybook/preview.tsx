@@ -8,6 +8,8 @@ import '../src/features/StandardCards.styles';
 import '../src/features/DeferredRoutes.css';
 import '../src/features/contests.css';
 import '../src/route-parchment.css';
+import '../src/app/shell/graphite-heading.css';
+import '../src/app/shell/graphite-shell.css';
 import './preview.css';
 import type { Preview } from '@storybook/react-vite';
 import { sb } from 'storybook/test';
@@ -48,6 +50,14 @@ const preview: Preview = {
   },
   decorators: [
     (Story, context) => {
+      // `graphite: true` — a part of the player's own pages (docs/specs/graphite-shell.md).
+      if (context.parameters.graphite && !context.parameters.fullPage) {
+        return (
+          <main className="storybook-manacost-surface arena-app-shell arena-app-profile" data-shell="graphite">
+            <div className="arena-content"><Story /></div>
+          </main>
+        );
+      }
       if (!context.parameters.fullPage) {
         return (
           <main className="storybook-manacost-surface arena-app-shell">

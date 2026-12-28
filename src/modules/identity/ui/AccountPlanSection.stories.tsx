@@ -22,7 +22,7 @@ const meta = {
   component: AccountPlanSection,
   args: { plan: pending, subscription: null, loading: true, checkedAt: '', onRefresh: fn(), boosty, patreonLinkUrl: '' },
   decorators: [Story => <div className="account-dashboard" style={{ maxWidth: 760, margin: '0 auto', padding: 16 }}><Story /></div>],
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof AccountPlanSection>;
 export default meta;
 type Story = StoryObj<typeof meta>;

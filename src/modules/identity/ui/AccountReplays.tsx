@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Film } from 'lucide-react';
 import { replayModeLabel, replayResultLabel } from '../../../shared/text/replayLabels';
 import { deleteAccountReplay, fetchAccountReplays, type AccountReplay } from '../api/replaysApi';
 import AccountSectionHead from './AccountSectionHead';
@@ -18,7 +17,7 @@ export function accountReplayTitle(replay: AccountReplay): string {
   const mode = replayModeLabel(replay.mode, replay.gameType);
   if (replay.kind === 'battlegrounds' && replay.placement > 0) return `${mode}, ${replay.placement}-е место`;
   const result = replayResultLabel(replay.result);
-  return result ? `${mode} · ${result}` : mode;
+  return result ? `${mode}, ${result.toLowerCase()}` : mode;
 }
 
 /**
@@ -75,8 +74,6 @@ export default function AccountReplays({
     <section id="account-replays" className="account-section account-tracker-data" aria-labelledby="account-replays-title">
       <AccountSectionHead
         id="account-replays-title"
-        icon={<Film size={15} aria-hidden="true" />}
-        eyebrow="Hearthpulse"
         title="Реплеи на сайте"
         description="Реплей доступен всем, у кого есть ссылка. Записи хранятся 180 дней."
       />

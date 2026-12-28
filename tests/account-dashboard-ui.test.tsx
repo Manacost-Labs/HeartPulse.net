@@ -179,7 +179,7 @@ test('contest history has no section until there are entries', () => {
     status: 'completed', entryStatus: 'approved', joinedAt: '2026-09-12T10:00:00Z', isWinner: true,
   }]} />);
   assert.match(entries, /Турнир сборок/);
-  assert.match(entries, /Завершён · участие одобрено/);
+  assert.match(entries, /Завершён, участие одобрено/);
   assert.match(entries, /Приз: Набор карт/);
   assert.match(entries, /Победа/);
   assert.match(entries, /href="\/contests\/"/);

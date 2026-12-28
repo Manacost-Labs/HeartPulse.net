@@ -51,7 +51,7 @@ function mockDecks(initial: SavedDeck[]) {
 const meta = {
   title: 'Identity/Account Decks',
   component: AccountDecks,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen', graphite: true },
   decorators: [Story => <div className="account-dashboard"><Story /></div>],
 } satisfies Meta<typeof AccountDecks>;
 

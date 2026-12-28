@@ -138,7 +138,7 @@ changes), before a page body renders:
    to the account page. The switch keeps its existing meaning; it is not read
    by Next.
 4. **No games** — every mode count is 0: «Пока игр нет», what will appear (the
-   three outline cards of the account page) and «Установить Hearthpulse»
+   three short notes of the signed-out state) and «Установить Hearthpulse»
    (`/download/`).
 5. **Ready** — the page body. A mode without games still opens (its own empty
    state «В этом режиме пока нет игр»).
@@ -153,31 +153,19 @@ filters, and «За выбранный период игр нет» when filters
 
 ## Layout and look
 
-Same materials as the account page (`assets.md`, `design.md`
-«Profile», [account page design](profile-workspace-design.md)): parchment
-content, the large wooden frame (`/wallpaper/main-page-rail-border.png`,
-8 px `border-image`, 6 px below 600 px) around each section, the site's
-three-part section head (eyebrow with icon, HSDisplay title, one line of
-description), Inter for data with tabular numerals, gold only for small
-accents, green/red only for good/bad numbers. No white panels.
+The pages wear the [Graphite shell](graphite-shell.md) and share its rules:
+sections stand on the ground, numbers and charts sit on plates.
 
-- **Shell** (`CabinetLayout`): a red tavern strip («Моя статистика», the
-  account name and a link «Аккаунт» to `/?login`), then two columns from
-  1024 px: the side navigation (14 rem, sticky) and the page body, which
-  opens with the page's `CabinetPageHeader` (its only `h1`).
-- **Side navigation** (`CabinetNav`, a `nav` «Разделы статистики»): Обзор,
-  Поля сражений, Стандарт, Вольный, Арена, История игр, each with its mode
-  icon and no count (`/modes` counts events: Standard and Wild share theirs
-  and Arena's include run records); the current page (and its
-  hero/deck/game sub-pages) is marked with `aria-current="page"` and the
-  site's embossed plaque with a gold left rule. Plain links (`<a href>`): the
-  public navigation bridge turns them into client navigations. The site menu
-  marks only its own «Моя статистика» link on every `/me/` page, never
-  «Главная» (`navigationPlace`: no mode, no item).
-- **Phones and tablets (below 1024 px)**: the navigation becomes one row of
-  chips under the header, scrolling sideways inside itself (never the page),
-  with the current chip scrolled into view; every chip is at least 44 px
-  high.
+- **Navigation** (`CabinetNav`, a `nav` «Разделы статистики» in
+  `src/app/shell/AccountBar.tsx`): Обзор, Поля сражений, Стандарт, Вольный,
+  Арена, История игр, without counts (`/modes` counts events: Standard and
+  Wild share theirs and Arena's include run records). The current page and its
+  hero/deck/game sub-pages are marked with `aria-current="page"` and a gold
+  line. Plain links (`<a href>`): the public navigation bridge turns them into
+  client navigations. Below 1024 px the sections are one row that scrolls
+  sideways inside itself, never the page, with the current one in view.
+- **Page head** (`CabinetPageHeader`): the page's only `h1`, a link back on a
+  sub-page, and the filters beside it or, when they do not fit, below.
 - **Filters** (`CabinetFilters`): one row of segmented controls under the
   page header — period always, Solo/Duos and the global bracket where the page
   passes them; wraps on phones. They are real buttons with `aria-pressed`.
@@ -371,9 +359,9 @@ Data: `GET /api/account/games/<gameId>`. A missing game or another
 account's game (the API's 404) shows «Игра не найдена»; a malformed id shows
 the site's «Страница не найдена»; both with HTTP 200 (see «Routes»).
 
-- Header: the mode (Duos, Underground, ranked or casual) as the eyebrow and
-  the result as the `h1` («Победа: Рыцарь смерти против Мага», «Гафф: 2-е
-  место»).
+- Header: a link back to История игр, the result as the `h1` («Победа: Рыцарь
+  смерти против Мага», «Гафф: 2-е место») and the mode (Duos, Underground,
+  ranked or casual) under it.
 - «Как прошла игра»: date, length, turns and per mode the place, rating
   before → after and its change, tavern tier (Battlegrounds); the rank
   before → after and who went first (Standard, Wild); the run score before
@@ -382,8 +370,9 @@ the site's «Страница не найдена»; both with HTTP 200 (see «R
   links to the hero or deck page and to its games; Battlegrounds adds the
   final board (`MinionBoard`), the combats per turn and the other offered
   heroes. Shop offers and minion races are not shown.
-- «Повтор игры» with `replayId`: the existing embed `/embed/replay/<id>/`
-  in an iframe and «Открыть повтор» to `/replay/<id>/` (no new player).
+- «Повтор игры» with `replayId`: the existing embed
+  `/embed/replay/<id>/?theme=dark` in an iframe and «Открыть повтор» to
+  `/replay/<id>/` (no new player).
 - «Карты партии»: the starting hand (replaced cards dimmed and marked) and
   the hand after the mulligan as card images; the final deck and the
   opponent's cards as names with counts. Only the lists the API returned;
@@ -396,13 +385,14 @@ Exported from `src/modules/playerStats/public.ts`:
 <!-- markdownlint-disable MD013 -->
 | Export | Contract |
 | --- | --- |
-| `CabinetLayout` | `{ current, accountName, state, loginHref, onRetry, children }`: strip, navigation and the access states above; renders `children` only in the ready state with games. Mounted once by `app/me/layout.tsx` (`PlayerCabinetLayoutClient`); pages never render it |
+| `CabinetLayout` | `{ state, loginHref, onRetry, children }`: the access states above; renders `children` only in the ready state with games. Mounted once by `app/me/layout.tsx` (`PlayerCabinetLayoutClient`); pages never render it |
 | `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes }`, the `/modes` event counts (use only as «played at all», not as game counts) |
 | `CabinetGameRow` | `{ game: HistoryGame, names, opponentFirst? }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId`; `opponentFirst` (one deck's games) names the opponent instead of the deck. Its columns follow the width of its list (`.player-cabinet-games` is a size container), not the window: from 760 px of list one line, below that two; under 480 px the name and opponent take the whole width and wrap, the result and rank go below |
 | `CabinetSkeleton` | `{ blocks? }`: the loading body |
 | `CabinetOverviewPage` | the Обзор page body |
-| `CabinetPageHeader` | `{ eyebrow?, title, description?, actions? }`: the page `h1` block |
-| `CabinetSection` | `{ id, icon, eyebrow, title, description?, actions?, children }`: one framed section with the three-part head |
+| `CabinetPageHeader` | `{ back?, title, description?, actions? }`: the page `h1` block; `back` is `{ href, label }` |
+| `CabinetSection` | `{ id, title, description?, actions?, lead?, children }`: one section; the title of the `lead` one is read, not shown |
+| `CabinetKpis` | `{ items, label? }`: the strip of numbers, each `{ label, value, tone?, caption?, compare? }` |
 | `CabinetFilters` | `{ period, onPeriod, duos?, onDuos?, mmr?, onMmr? }` |
 | `CabinetSegmented` | `{ label, value, options, onChange }`: the pressed/unpressed button row of the filters, for a page's own switch |
 | `CabinetPlaceholder` | `{ title, links }`: the «coming soon» body |
@@ -430,9 +420,10 @@ each game kind, «Игра не найдена», phone variants).
   keep opening their tab.
 - The account hero gets «Моя статистика» next to «Мой профиль»; «Мои колоды»
   points to `/me/standard/` for played decks.
-- The site menu: for a signed-in viewer, a «Моя статистика» link under the
-  profile entry in the sidebar (an icon with a tooltip in the compact rail)
-  and in the phone drawer. Signed out it is not shown.
+- The site menu of the parchment pages: for a signed-in viewer, a «Моя
+  статистика» link under the profile entry in the sidebar (an icon with a
+  tooltip in the compact rail) and in the phone drawer. Signed out it is not
+  shown.
 
 ## Verification
 

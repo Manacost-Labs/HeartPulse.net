@@ -23,17 +23,17 @@ const HISTORY = { data: constructedHistory(CONSTRUCTED_FIXTURE.recentGames), sta
 function ConstructedCabinet({ page, stats }: { page: 'format' | 'deck'; stats: ConstructedStats }) {
   return (
     <div style={{ padding: '1rem', maxWidth: 1200, margin: '0 auto' }}>
-      <CabinetLayout current="standard" accountName="Arena_Fan" state={READY} loginHref="/?login" onRetry={() => {}}>
+      <CabinetLayout state={READY} loginHref="/?login" onRetry={() => {}}>
         <CabinetProvider value={{ modes: CABINET_MODES_FIXTURE }}>
           {page === 'format' ? (
             <>
-              <CabinetPageHeader eyebrow="Моя статистика" title="Стандарт" description="Ваши игры Стандарта: ранг, колоды, матчапы и последние игры." />
+              <CabinetPageHeader title="Стандарт" description="Ваши игры Стандарта: ранг, колоды, матчапы и последние игры." />
               <CabinetFilters period="30" onPeriod={() => {}} />
               <CabinetConstructedBody stats={stats} format="standard" filters={FILTERS} history={HISTORY} />
             </>
           ) : (
             <>
-              <CabinetPageHeader eyebrow="Стандарт · колода" title="Кровь и лёд" description="Рыцарь смерти · Blood Death Knight"
+              <CabinetPageHeader back={{ href: '/me/standard/', label: 'Стандарт: все колоды' }} title="Кровь и лёд" description="Рыцарь смерти, Blood Death Knight"
                 actions={<CabinetCopyDeckCode code="AAECAfHhBAKH9gWV8gUOh+MEq+8E" deckTitle="Кровь и лёд" labelled />} />
               <CabinetFilters period="30" onPeriod={() => {}} />
               <CabinetDeckBody answer={DECK_FIXTURE} deck={DECK_FIXTURE.decks[0]} format="standard" deckId={BLOOD_DK_ID} filters={FILTERS}
@@ -49,7 +49,7 @@ function ConstructedCabinet({ page, stats }: { page: 'format' | 'deck'; stats: C
 const meta = {
   title: 'Profile/Player cabinet/Constructed',
   component: ConstructedCabinet,
-  parameters: { layout: 'fullscreen', backgrounds: { default: 'parchment' } },
+  parameters: { layout: 'fullscreen', graphite: true },
   args: { page: 'format', stats: CONSTRUCTED_FIXTURE },
 } satisfies Meta<typeof ConstructedCabinet>;
 

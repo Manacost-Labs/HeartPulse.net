@@ -25,8 +25,8 @@ const meta = {
     onEditCredentials: fn(),
   },
   parameters: { layout: 'fullscreen', fullPage: true },
-  decorators: [Story => <div className="arena-app-profile">
-    <div className="arena-content w-full max-w-6xl mx-auto p-3 sm:p-6 md:p-10"><Story /></div>
+  decorators: [Story => <div className="arena-app-shell arena-app-profile bg-wood" data-shell="graphite">
+    <div className="arena-content arena-content-open"><Story /></div>
   </div>],
 } satisfies Meta<typeof LoginCard>;
 

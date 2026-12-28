@@ -3,6 +3,7 @@ import { expect, userEvent } from 'storybook/test';
 import { TrackerReplayDemo } from './TrackerReplayDemo';
 import { TrackerScene } from './TrackerScene';
 import { TRACKER_COPY } from './trackerLandingCopy';
+import '../../../src/app/shell/graphite-heading.css';
 import './tracker-landing.css';
 
 const { ru, en } = TRACKER_COPY;

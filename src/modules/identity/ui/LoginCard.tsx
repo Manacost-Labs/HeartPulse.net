@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Eye, EyeOff, Flame } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export type LoginMode = 'login' | 'register' | 'reset';
 
@@ -169,7 +169,6 @@ export default function LoginCard(props: LoginCardProps) {
     <div className="login-page">
       <section className="login-card" aria-labelledby="login-card-title">
         <div className="login-card__header">
-          <div className="login-card__emblem" aria-hidden="true"><Flame size={30} /></div>
           <Heading id="login-card-title" className="login-card__title">{TITLES[mode]}</Heading>
           <p className="login-card__intro">{INTROS[mode]}</p>
         </div>
@@ -195,7 +194,7 @@ export default function LoginCard(props: LoginCardProps) {
         </form>
         {step === 'password' && mode === 'login' && props.providers}
         {step === 'password' && mode !== 'register' && (
-          <button type="button" onClick={() => onModeChange(mode === 'login' ? 'reset' : 'login')} className="login-link-button login-link-button--footer">
+          <button type="button" onClick={() => onModeChange(mode === 'login' ? 'reset' : 'login')} className="login-link-button">
             {mode === 'login' ? 'Забыли пароль?' : 'Вернуться ко входу'}
           </button>
         )}

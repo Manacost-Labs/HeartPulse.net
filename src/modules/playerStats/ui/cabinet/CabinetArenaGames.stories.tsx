@@ -32,7 +32,7 @@ function Body({ page, onPage, setFilters }: { page: Page } & Handlers) {
       const filters = parseCabinetFilters('?period=30');
       return (
         <>
-          <CabinetPageHeader eyebrow="Моя статистика" title="Арена" description="Забеги, классы и средние победы на Арене и в Подземелье." />
+          <CabinetPageHeader title="Арена" description="Забеги, классы и средние победы на Арене и в Подземелье." />
           <CabinetFilters period={filters.period} onPeriod={noop} />
           <CabinetArenaBody stats={ARENA_STATS_FIXTURE} latest={ARENA_HISTORY_FIXTURE} filters={filters} />
         </>
@@ -43,7 +43,7 @@ function Body({ page, onPage, setFilters }: { page: Page } & Handlers) {
       const filters = historyFilters(parseCabinetFilters(page === 'history' ? '?page=3' : '?mode=standard&class=MAGE&deck=AbCdEfGh12345678'));
       return (
         <>
-          <CabinetPageHeader eyebrow="Моя статистика" title="История игр" />
+          <CabinetPageHeader title="История игр" />
           <CabinetHistoryFilters filters={filters} names={{ hero: null, deck: 'Blood DK' }} setFilters={setFilters} />
           <CabinetHistoryBody history={page === 'history' ? HISTORY_FIXTURE : EMPTY_HISTORY_FIXTURE} filters={filters} onPage={onPage} />
         </>
@@ -62,7 +62,7 @@ function Cabinet({ page, onPage, setFilters }: { page: Page } & Handlers) {
   const current = page === 'arena' ? 'arena' : 'games';
   return (
     <div style={{ padding: '1rem', maxWidth: 1200, margin: '0 auto' }}>
-      <CabinetLayout current={current} accountName="Arena_Fan" state={{ status: 'ready', modes: CABINET_MODES_FIXTURE }}
+      <CabinetLayout state={{ status: 'ready', modes: CABINET_MODES_FIXTURE }}
         loginHref="/?login" onRetry={noop}>
         <CabinetProvider value={{ modes: CABINET_MODES_FIXTURE }}>
           <Body page={page} onPage={onPage} setFilters={setFilters} />
@@ -75,7 +75,7 @@ function Cabinet({ page, onPage, setFilters }: { page: Page } & Handlers) {
 const meta = {
   title: 'Profile/Player cabinet/Arena and games',
   component: Cabinet,
-  parameters: { layout: 'fullscreen', backgrounds: { default: 'parchment' } },
+  parameters: { layout: 'fullscreen', graphite: true },
   args: { page: 'arena', onPage: fn(), setFilters: fn() },
 } satisfies Meta<typeof Cabinet>;
 
@@ -135,7 +135,7 @@ export const GameConstructed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { level: 1, name: 'Победа: Рыцарь смерти против Мага' })).toBeVisible();
-    await expect(canvas.getByTitle('Повтор игры')).toHaveAttribute('src', '/embed/replay/Ab3dE5gH9k/');
+    await expect(canvas.getByTitle('Повтор игры')).toHaveAttribute('src', '/embed/replay/Ab3dE5gH9k/?theme=dark');
   },
 };
 

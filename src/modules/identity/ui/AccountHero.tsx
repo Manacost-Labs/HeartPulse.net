@@ -1,4 +1,4 @@
-import { BarChart3, Check, Globe, Lock, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Check, Globe, Lock, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { AccountPlanSummary } from '../model/accountPlan';
 import type { AuthUser } from '../model/authUser';
 import { isNumericPublicProfileId, publicProfilePath } from '../model/publicProfile';
@@ -30,28 +30,26 @@ export default function AccountHero({ user, name, contact, plan, onLogout }: Acc
     <header className="identity-plate account-hero" data-tour-id="profile-summary">
       <AuthAvatar user={{ name, email: '', avatarInitials: user.avatarInitials, photoUrl: user.photoUrl }} size={96} />
       <div className="identity-plate__text">
-        <p className="identity-plate__eyebrow">Личный кабинет</p>
         <h1 id="account-title">{name}</h1>
         <ul className="identity-plate__facts" data-tour-id="profile-access-status">
           <li><span className={`account-hero__pill account-hero__pill--${plan.state}`}><PlanIcon size={15} aria-hidden="true" />{PLAN_LABELS[plan.state]}</span></li>
           {contact && <li className="account-hero__contact">{contact}</li>}
         </ul>
       </div>
-      {/* Leaving the account is not one of the page's actions: it waits in the frame's corner. */}
-      <button type="button" className="account-hero__action account-logout" onClick={onLogout}><LogOut size={16} aria-hidden="true" /><span className="account-logout__label">Выйти</span></button>
+      {/* Leaving the account is not one of the page's actions: it waits in the stage's corner. */}
+      <button type="button" className="account-logout" onClick={onLogout}><LogOut size={18} aria-hidden="true" />Выйти</button>
       <div className="identity-plate__actions account-hero__actions" data-tour-id="profile-account-actions">
         {/* The player's own statistics have their own section (docs/specs/player-stats-pages.md). */}
-        <a className="account-hero__plaque account-hero__half" href="/me/"><BarChart3 size={17} aria-hidden="true" />Моя статистика</a>
+        <a className="identity-plate__action identity-plate__action--main" href="/me/">Моя статистика</a>
         {profileId && isNumericPublicProfileId(profileId) && (
-          // Both act on the public page, so they are one plaque with two halves.
-          <div className="account-hero__plaque" role="group" aria-label="Публичный профиль">
-            <a className="account-hero__action account-hero__half" href={publicProfilePath(profileId)}><Globe size={17} aria-hidden="true" />Мой профиль</a>
+          <>
+            <a className="identity-plate__action" href={publicProfilePath(profileId)}><Globe size={18} aria-hidden="true" />Мой профиль</a>
             <ShareProfileButton
-              className="account-hero__action account-hero__half"
+              className="identity-plate__action"
               url={typeof window === 'undefined' ? publicProfilePath(profileId) : new URL(publicProfilePath(profileId), window.location.origin).href}
               title={`${name} на HearthPulse`}
             />
-          </div>
+          </>
         )}
       </div>
     </header>

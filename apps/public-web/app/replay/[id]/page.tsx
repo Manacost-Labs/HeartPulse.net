@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import '@/src/route-parchment.css';
 import './replay.css';
 import { loadPublicReplay } from '@/apps/public-web/lib/publicReplay';
 import { replay3dReady } from '@/apps/public-web/lib/replay3dFiles';
 import { replayShareText, replayUrls } from '@/apps/public-web/lib/replayShare';
 import { MadeWithHearthpulse } from '@/apps/public-web/ui/MadeWithHearthpulse';
 import { ReplayTurnButton, ReplayViewer } from '@/apps/public-web/ui/Replay3DPlayer';
-import { SharedPageShell } from '@/apps/public-web/ui/SharedPageShell';
+import { SharedGraphiteShell } from '@/apps/public-web/ui/SharedGraphiteShell';
 import { MinionBoardRow } from '@/src/shared/ui/MinionBoardRow';
+import { GRAPHITE_VIEWPORT } from '@/apps/public-web/lib/graphiteViewport';
+
+export const viewport = GRAPHITE_VIEWPORT;
 
 type Props = { params: Promise<{ id: string }> };
 export const dynamic = 'force-dynamic';
@@ -47,27 +49,27 @@ export default async function Page({ params }: Props) {
   const replay = await resolveReplay(params);
   if (replay === 'unavailable') {
     return (
-      <SharedPageShell pathname="/replay/">
+      <SharedGraphiteShell pathname="/replay/">
         <div className="replay-page">
           <h1>Реплей временно недоступен</h1>
           <p className="replay-page__note">Сайт сейчас перегружен. Обновите страницу через минуту.</p>
         </div>
-      </SharedPageShell>
+      </SharedGraphiteShell>
     );
   }
   const { summary } = replay;
   const bg = replay.kind === 'battlegrounds';
   const player3d = await replay3dReady();
   return (
-    <SharedPageShell pathname={`/replay/${replay.id}/`}>
+    <SharedGraphiteShell pathname={`/replay/${replay.id}/`}>
     <div className="replay-page">
       <header className="replay-page__head">
-        <h1>{summary.mode} · {summary.heroName}</h1>
+        <h1>{summary.mode}, {summary.heroName}</h1>
         <p className="replay-page__meta">
           {bg && summary.placement > 0 ? `${summary.placement}-е место` : summary.result || 'Итог неизвестен'}
           {!bg && summary.opponentHeroName ? ` против ${summary.opponentHeroName}` : ''}
           {summary.opponentArchetype ? ` (${summary.opponentArchetype})` : ''}
-          {summary.turns ? ` · ${summary.turns} ход.` : ''} · {new Date(replay.createdAt).toLocaleDateString('ru-RU')}
+          {summary.turns ? `, ${summary.turns} ход.` : ''}, {new Date(replay.createdAt).toLocaleDateString('ru-RU')}
         </p>
         <p className="replay-page__note">
           В записи видно то, что видел игрок во время матча. Имена игроков и BattleTag скрыты.
@@ -94,6 +96,6 @@ export default async function Page({ params }: Props) {
       </ReplayViewer>
       <MadeWithHearthpulse />
     </div>
-    </SharedPageShell>
+    </SharedGraphiteShell>
   );
 }

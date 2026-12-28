@@ -43,3 +43,9 @@
   object-fit: cover;
   filter: saturate(.92) contrast(1.04);
 }
+
+/* The player's Graphite pages show the picture alone: no gold ring, initials on a plain plate. */
+[data-shell='graphite'] .auth-avatar { --auth-avatar-inset: 0px !important; border: 0; background: none; box-shadow: none; color: var(--g-text); font-weight: 600; }
+[data-shell='graphite'] .auth-avatar__portrait { border: 0; }
+[data-shell='graphite'] .auth-avatar__initials { background: #3b4a66; box-shadow: none; text-shadow: none; }
+[data-shell='graphite'] .auth-avatar__image { filter: none; }

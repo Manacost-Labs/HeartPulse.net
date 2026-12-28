@@ -194,7 +194,7 @@ and provides a selector and a popularity filter to reduce crowded clusters.
 - A page outside the menu that belongs to a mode shows that mode and never marks «Главная»: a mode hub (`/standard/`, `/wild/`) highlights no item, the deck pages of Standard and the weekly meta reports sit under «Мета» (`routing/navigationPlace.ts`).
 - The header search shows the short «Поиск по сайту» instead of its placeholder below 640 px, and no `Ctrl K` hint on a touch screen or a phone.
 - The «Поддержать проект» pill appears on desktop after 12 s or a screen of scrolling, is dismissed for three days, and steps aside (fades out, not clickable) while a button, field or link no larger than four pills is under it, so it never hides a control; a corner of a whole-card link (an article or deck card) does not count.
-- The public footer is global to `.arena-app-shell`: every route uses the same red tavern cloth, wooden top rule, cream links and muted gold legal copy. Route-specific footer skins are not valid.
+- The public footer is global to `.arena-app-shell`: every parchment route uses the same red tavern cloth, wooden top rule, cream links and muted gold legal copy; the Graphite shell has its own dark one. Route-specific footer skins are not valid.
 
 ## Home Page
 
@@ -212,12 +212,8 @@ and provides a selector and a popularity filter to reduce crowded clusters.
 
 ## Profile
 
-- The profile header is a wood-framed red reliquary with the local tavern artwork visible through a dark red readability veil.
-- Its route plaque always reads `Профиль`, independent of the previously open game mode. The profile route must not inherit `arena-app-battlegrounds` or another stale surface class.
-- Align the local tavern artwork to the top edge on desktop so the bartender's face remains visible; balance the left column with a centered `96–110px` avatar instead of adding unrelated filler decoration.
-- Statuses may use the horizontal `/wallpaper/deck-border.png` asset because their short labels fit its proportions.
-- Settings and subscription panels use the larger wooden rail frame; form controls themselves stay plain parchment for readability.
-- Subscription sources and winner entries may use the smaller deck frame, but ordinary rows remain unframed so the page does not become visually noisy.
+- The account, the sign-in, the statistics `/me/`, the public profile, the device link and a shared replay wear the dark Graphite shell of the app, like the landing: rules, tokens and files are in `docs/specs/graphite-shell.md`. The parchment rules of this document do not apply to them.
+- The route root is always `arena-app-profile`. The profile must not inherit `arena-app-battlegrounds` or another stale surface class.
 - Profile decoration never changes authentication, subscription checks, contest history or form behavior.
 
 ## Arena Pages
@@ -438,6 +434,7 @@ Rules:
 - `src/app/shell/PublicPageShell.tsx` — page shell, navigation and route-level root classes.
 - `src/index.css` — base shell and navigation.
 - `src/parchment-theme.css` — shared Arena/editorial parchment system.
+- `src/app/shell/graphite-shell.css` — the dark shell of the landing and the player's pages.
 - `src/battlegrounds-parchment.css` — scoped Battlegrounds skin.
 - `src/features/Battlegrounds.css` — protected BG interaction animations.
 - `src/features/Battlegrounds.tsx` — hero, tier and builder routes.
@@ -470,6 +467,7 @@ Rules:
 ## Changelog
 
 - **2026-11-19** — Menu v4 and tier marks (E22 D, #467): the mode switch moved to the top of the menu as a small banner with the art of the current mode, banner cards got a `srcset`, emblems, a gold frame and hover motion, menu icons moved to three sizes, and `TierBadge` became a painted image from `/tier-marks/` used everywhere a tier is drawn.
+- **2026-12-28** — The player's own pages left the parchment for the app's Graphite look, with one bar of statistics sections instead of the side menu; rules in `docs/specs/graphite-shell.md`.
 - **2026-11-19** — Open data first (E21 R6, #410, #462): `/tierlist/` and `/classes/` show the open data from the first screen, paid values as locks in the data, tier groups under `TierBadge`, and the narrow-phone table headings fit.
 - **2026-11-19** — Clean UI (E22 D1, #468): the «О странице» block under the tier list, classes and legendaries pages and the «График классов и скачивание» disclosure under the classes ranking were removed with their code, text data and styles; the pages end with their data. Replaces the 2026-10-29 and 2026-11-18 entries about that text.
 - **2026-11-19** — Patch notes (E22, #483): the page shows the two newest patches; each changed card is the card before, the plates of the change and the card after; search, filters, contents, highlights, archetype flow, version switcher and card menus were removed.

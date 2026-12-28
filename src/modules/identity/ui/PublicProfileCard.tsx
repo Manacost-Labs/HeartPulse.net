@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { BadgeCheck, CalendarDays, Check, Copy, Sparkles } from 'lucide-react';
+import { BadgeCheck, CalendarDays, Check, Copy } from 'lucide-react';
 import type { PublicProfile } from '../model/publicProfile';
 import { memberSinceLabel } from '../model/publicProfile';
 import AuthAvatar from './AuthAvatar';
@@ -51,7 +51,6 @@ export default function PublicProfileCard({ profile, onCopyLink, signedIn = fals
           size={96}
         />
         <div className="identity-plate__text">
-          <p className="identity-plate__eyebrow">Профиль игрока</p>
           <h1 id="public-profile-title">{profile.displayName}</h1>
           {(since || profile.isSubscriber) && (
             <ul className="identity-plate__facts" aria-label="Сведения о профиле">
@@ -73,7 +72,6 @@ export default function PublicProfileCard({ profile, onCopyLink, signedIn = fals
       {children}
       <section className="public-profile__about" aria-labelledby="public-profile-about">
         <div className="public-profile__about-text">
-          <p className="public-profile__eyebrow"><Sparkles size={14} aria-hidden="true" />HearthPulse</p>
           <h2 id="public-profile-about">Статистика Hearthstone на русском</h2>
           <p>
             Мета, тир-листы и матчапы Стандарта, Арены и Полей сражений. Такая страница есть у каждого
