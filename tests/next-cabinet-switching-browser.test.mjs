@@ -59,15 +59,18 @@ test('the statistics section switches in place and forgets an ended session', { 
     await heading(page, 'Стандарт');
     assert.deepEqual(pages, [], 'a move inside the section asks Next for nothing');
 
-    // The session ends in another tab; the next click here must not show what this tab kept.
-    await page.deleteCookie(...await page.cookies());
-    await page.evaluate(() => [...document.querySelectorAll('main button')].find(button => button.textContent === '90 дней').click());
-    await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Войдите, чтобы увидеть свою статистику');
-    assert.equal(await page.evaluate(() => document.querySelector('main').textContent.includes('Мои колоды')), false);
+    // The session ends in another tab, or on the server while this browser still has its tag:
+    // the next click here must not show what this tab kept. A request on its way may notice it before the click.
+    for (const ended of [cookie => cookie.name === name, () => true]) {
+      await page.deleteCookie(...(await page.cookies()).filter(ended));
+      await page.evaluate(() => [...document.querySelectorAll('main button')].find(button => button.textContent === '90 дней')?.click());
+      await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Войдите, чтобы увидеть свою статистику');
+      assert.equal(await page.evaluate(() => document.querySelector('main').textContent.includes('Мои колоды')), false);
 
-    await page.setCookie({ name, value, url: runtime.origin }, { name: 'hp_viewer', value: tag, url: runtime.origin });
-    await page.goto(`${runtime.origin}/me/standard/`, { waitUntil: 'domcontentloaded' });
-    await heading(page, 'Стандарт');
+      await page.setCookie({ name, value, url: runtime.origin }, { name: 'hp_viewer', value: tag, url: runtime.origin });
+      await page.goto(`${runtime.origin}/me/standard/`, { waitUntil: 'domcontentloaded' });
+      await heading(page, 'Стандарт');
+    }
     const numbers = () => page.evaluate(() => document.querySelector('main')?.textContent.includes('Мои колоды'));
     const period = label => page.evaluate(text => [...document.querySelectorAll('main button')].find(button => button.textContent === text).click(), label);
     // The server names the session anew on the next check, so the tab goes from one tag to another.

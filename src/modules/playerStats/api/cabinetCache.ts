@@ -16,7 +16,8 @@ const FRESH_MS = 60_000;
 const MAX_ENTRIES = 80;
 
 type Entry = { data: unknown; loadedAt: number; pending: Promise<unknown> | null };
-type Session = { tag: string | null; user: string | null };
+/** `refused`: the server answered «sign in» to this session once, and the section was asked to check it. */
+type Session = { tag: string | null; user: string | null; refused?: boolean };
 
 /** The answer was asked for in a session this browser no longer holds. */
 export class SessionChangedError extends Error {}
@@ -87,8 +88,14 @@ export function loadAnswer<T>(key: string, load: () => Promise<T>): Promise<T> {
   }).catch((error: unknown) => {
     entry.pending = null;
     if (currentSession() !== asked) throw new SessionChangedError();
-    // The server ended the session: nothing of it stays.
-    if (error instanceof GameStatsSignedOutError) entries.clear();
+    // The server ended the session: nothing of it stays, and the section checks it once even though the browser's tag is the same.
+    if (error instanceof GameStatsSignedOutError) {
+      entries.clear();
+      if (!asked.refused) {
+        asked.refused = true;
+        sessionChanged();
+      }
+    }
     else if (!entry.data && entries.get(key) === entry) entries.delete(key);
     throw error;
   });

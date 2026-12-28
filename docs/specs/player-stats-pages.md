@@ -118,8 +118,9 @@ Owner's request of 2026-12-28: sections, periods and modes switch at once.
   the player comes back to the tab. Every read and every answer compares the
   session tag with the one the cache was filled under: after a sign-out or a
   sign-in in another tab the cache is emptied, an answer on its way is refused
-  and the section hides its page and checks the session again. A 401 or a 404
-  removes the kept answer too.
+  and the section hides its page and checks the session again. A 401 empties
+  the cache and asks for the same check, once per session, since the server may
+  end a session whose tag the browser still has. A 404 removes the kept answer.
 - **Early start.** With a session tag present the mode counts and the opened
   page's requests start together with the session check, not after it. Nothing
   is shown before the session is confirmed.

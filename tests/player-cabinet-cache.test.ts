@@ -105,6 +105,25 @@ test('an ended session leaves no kept answer behind', async () => {
   assert.equal(keptAnswer('two'), null);
 });
 
+test('a session the server ended is checked once even while the browser keeps its tag', async () => {
+  let checks = 0;
+  const stop = watchCabinetSession(() => 'same', () => { checks += 1; });
+  bindCabinetCache('A');
+  const refused = () => assert.rejects(loadAnswer(`refused-${Math.random()}`, async () => { throw new GameStatsSignedOutError(); }), GameStatsSignedOutError);
+  await Promise.all([refused(), refused()]);
+  assert.equal(checks, 1);
+  // The check finds the same account: another refusal must not start a loop of checks.
+  bindCabinetCache('A');
+  await refused();
+  assert.equal(checks, 1);
+  // A sign-in after the confirmed guest is a new session.
+  bindCabinetCache(null);
+  bindCabinetCache('A');
+  await refused();
+  assert.equal(checks, 2);
+  stop();
+});
+
 test('preparation skips kept answers and stops at the first failure', async context => {
   bindCabinetCache('third');
   const asked: string[] = [];
