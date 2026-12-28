@@ -39,7 +39,8 @@ export function ratingMoves(games: readonly BattlegroundsGame[]): Map<string, nu
     const { ratingBefore, ratingAfter } = game.battlegrounds;
     const next = chronological[index + 1]?.battlegrounds.ratingBefore ?? null;
     if (ratingAfter !== null || ratingBefore === null || next === null) return;
-    if (Math.abs(next - ratingBefore) <= MAX_RATING_MOVE) moves.set(game.id, next - ratingBefore);
+    // A season starts from 0.
+    if (next > 0 && Math.abs(next - ratingBefore) <= MAX_RATING_MOVE) moves.set(game.id, next - ratingBefore);
   });
   return moves;
 }

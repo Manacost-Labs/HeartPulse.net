@@ -18,7 +18,7 @@ export function RankTimeline({ points }: { points: ConstructedStats['rankSeries'
   return (
     <GameTimeline
       points={line.points}
-      label={`Ранг по рейтинговым играм, всего ${points.length}`}
+      label={`Ранг по рейтинговым играм, всего ${line.points.length}`}
       leftAxis={RANK_AXIS}
       ticks={line.ticks}
       formatValue={line.formatValue}

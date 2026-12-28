@@ -11,6 +11,7 @@ import type { ArenaRunRecord, PlayerGame } from '../server/modules/playerGames/m
 import { buildArenaStats } from '../server/modules/playerGames/service/arenaStats.js';
 import { buildBattlegroundsStats, ratingMoves } from '../server/modules/playerGames/service/battlegroundsStats.js';
 import { buildConstructedStats } from '../server/modules/playerGames/service/constructedStats.js';
+import { createPlayerStatsService } from '../server/modules/playerGames/service/playerStats.js';
 import { buildYearReview } from '../server/modules/playerGames/service/yearReview.js';
 import type { GameDetail, HistoryGame } from '../src/modules/playerStats/model/cabinet';
 import { arenaAverageWinsTrend, arenaRunIsGood } from '../src/modules/playerStats/model/cabinetGames';
@@ -55,6 +56,20 @@ test('the rating change agrees with the rating shown when a game in between has 
   assert.equal(buildBattlegroundsStats([lost[1]], options, null, ratingMoves(lost)).heroes[0].netRating, -80, 'one hero reads the next game of any hero');
   const reset = [battlegrounds(1, 6_000, 6_020), battlegrounds(2, 6_020, null), battlegrounds(3, 0, 80)];
   assert.equal(buildBattlegroundsStats(reset, options, null).summary.ratingChange, 100, 'a season reset is not a loss');
+  const lowReset = [battlegrounds(1, 400, 420), battlegrounds(2, 420, null), battlegrounds(3, 0, 80)];
+  assert.equal(buildBattlegroundsStats(lowReset, options, null).summary.ratingChange, 100, 'nor from a low rating');
+});
+
+test('the page of one hero counts the rating up to the next game of another hero', async () => {
+  const event = (index: number, heroCardId: string, ratingBefore: number, ratingAfter: number | null) => ({
+    eventId: `0199b2d2-7cc7-7d75-bcea-7d28b628ef0${index}`, type: 'battlegrounds_match' as const, schemaVersion: 2 as const,
+    occurredAt: new Date(START + index * HOUR).toISOString(), payload: { durationSeconds: 1_200, heroCardId, placement: 6, duos: false, ratingBefore, ratingAfter },
+  });
+  const service = createPlayerStatsService({ now: () => START + 10 * HOUR, global: {}, countEventsByField: () => ({}),
+    loadEvents: () => [event(2, 'BG22_HERO_000', 5_940, 5_960), event(1, 'BG20_HERO_242', 6_020, null)] });
+  const stats = await service.load('user-1', { mode: 'battlegrounds', period: 'all', duos: false, mmr: 'TOP_50_PERCENT' }, false, null, { heroCardId: 'BG20_HERO_242' });
+  assert.ok(stats.mode === 'battlegrounds');
+  assert.deepEqual([stats.games, stats.heroes[0].netRating], [1, -80]);
 });
 
 const record = (index: number, wins: number, losses: number, extra: Partial<ArenaRunRecord> = {}): ArenaRunRecord => ({

@@ -77,7 +77,8 @@ invalid statistics field.
   known of each game (`knownRatings`: before, then after). Such a game has no
   point on the line and no change of its own; the summary's change and a hero's
   net rating take it from the next game's `ratingBefore` of the same queue
-  (`ratingMoves`, at most 500 points: more is a season reset).
+  (`ratingMoves`; a next game from 0 or more than 500 points away is a season
+  reset and is left out).
 - `anomalyCardId`: card id or null.
 - `races`: at most 6 of `BEAST`, `DEMON`, `DRAGON`, `ELEMENTAL`, `MECHANICAL`,
   `MURLOC`, `NAGA`, `PIRATE`, `QUILBOAR`, `UNDEAD`.
@@ -331,8 +332,8 @@ account drops its cache.
   tracker recognised, by opponent class and archetype, at most 40 rows; empty
   in the public copy), `matchups` (own class × opponent class).
 - Arena: `summary` (runs, average wins, best run, `fullRuns` that reached all
-  the wins of their Arena, `byArena` with the runs, average wins and full runs
-  of `regular` and `underground` apart, game win rate, time played), `runs`,
+  the wins of their Arena, `byArena` with the runs and average wins of
+  `regular` and `underground` apart, game win rate, time played), `runs`,
   `classes`. Averages, also of a class, count finished runs only and are null
   without one, so a run just started does not pull them down.
 
