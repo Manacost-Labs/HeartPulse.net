@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
-import { answerIsFresh, keptAnswer, loadAnswer } from '../api/cabinetCache';
+import { answerIsFresh, keptAnswer, loadAnswer, SessionChangedError } from '../api/cabinetCache';
 import { fetchGameStats, gameStatsUrl } from '../api/gameStatsApi';
 import type { PlayerStats, PlayerStatsQuery } from '../model/stats';
 import { GameStatsSourceContext } from './gameStatsSource';
@@ -31,7 +31,8 @@ export function useGameStats(query: PlayerStatsQuery, attempt = 0): GameStatsSta
     if (kept) setLoaded({ key, stats: kept });
     if (kept && answerIsFresh(key)) return undefined;
     const load = () => fetchGameStats({ mode, period, duos, mmr }, undefined, source);
-    (source ? loadAnswer(key, load) : load())
+    // A public answer does not depend on who asks: after a sign-in elsewhere it is simply asked for again.
+    (source ? loadAnswer(key, load).catch(error => { if (error instanceof SessionChangedError) return load(); throw error; }) : load())
       .then(stats => { if (active) setLoaded({ key, stats }); })
       .catch((error: unknown) => {
         if (!active || kept) return;

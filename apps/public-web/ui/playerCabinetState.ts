@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   bindCabinetCache,
+  cabinetModesAreFresh,
   cabinetNeighbours,
   cabinetOpensOnDuos,
   cabinetPageRequests,
@@ -11,6 +12,7 @@ import {
   parseCabinetFilters,
   parseCabinetPath,
   prepareAnswers,
+  watchCabinetSession,
   type CabinetModes,
   type CabinetState,
 } from '@/src/modules/playerStats/public';
@@ -34,11 +36,15 @@ function mayPrepare(): boolean {
     saveData: connection?.saveData, effectiveType: connection?.effectiveType });
 }
 
+function onVisible(run: () => void): () => void {
+  const listener = () => { if (document.visibilityState === 'visible') run(); };
+  document.addEventListener('visibilitychange', listener);
+  return () => document.removeEventListener('visibilitychange', listener);
+}
+
 /** The mode counts and the opened page's answers start with the session check, not after it. */
 function startWithSession(): void {
-  const tag = sessionTag();
-  if (!tag) return;
-  bindCabinetCache(tag);
+  if (!sessionTag()) return;
   const modes = loadCabinetModes();
   // Without `duos` in the address the counts decide the Battlegrounds queue.
   const waits = window.location.pathname.startsWith('/me/battlegrounds/');
@@ -56,16 +62,30 @@ export function useCabinetState(access: ReturnType<typeof usePublicAccess>): { s
   const [loaded, setLoaded] = useState<{ userId: string; state: CabinetState } | null>(null);
   const userId = access.user ? access.user.id ?? access.user.name : null;
   const checking = access.checking || access.provisional;
-  useEffect(startWithSession, []);
+  const { recheck } = access;
+  useEffect(() => {
+    // The provider still reports a check on its way as `checking`, so this never hides a confirmed page for nothing.
+    const stop = watchCabinetSession(sessionTag, recheck);
+    startWithSession();
+    return stop;
+  }, [recheck]);
   useEffect(() => {
     if (checking) return undefined;
-    bindCabinetCache(userId ? sessionTag() ?? userId : null);
+    bindCabinetCache(userId);
     if (!userId) return undefined;
     let active = true;
-    const kept = keptCabinetModes();
-    if (kept) setLoaded({ userId, state: kept });
-    void loadCabinetModes().then(state => { if (active && (state.status === 'ready' || !kept)) setLoaded({ userId, state }); });
-    return () => { active = false; };
+    const load = () => {
+      const kept = keptCabinetModes();
+      if (kept) setLoaded({ userId, state: kept });
+      void loadCabinetModes().then(state => { if (active && (state.status === 'ready' || !kept)) setLoaded({ userId, state }); });
+    };
+    load();
+    // Back in the tab: the first game of a mode opens it without a reload.
+    const stop = onVisible(() => { if (!cabinetModesAreFresh()) load(); });
+    return () => {
+      active = false;
+      stop();
+    };
   }, [checking, userId, attempt]);
 
   const state: CabinetState = checking ? { status: 'checking' } : !userId ? { status: 'signed-out' }
@@ -100,6 +120,8 @@ export function useInPlaceCabinet(pathname: string): void {
 /** Once a page is open, quietly loads the answers behind the other sections and periods, one at a time. */
 export function useCabinetNeighbours(state: CabinetState, pathname: string, search: string | null): void {
   const ready = state.status === 'ready' ? state : null;
+  const [returns, setReturns] = useState(0);
+  useEffect(() => onVisible(() => setReturns(value => value + 1)), []);
   useEffect(() => {
     const page = parseCabinetPath(pathname);
     if (!ready || !page || search === null || !mayPrepare()) return undefined;
@@ -111,5 +133,5 @@ export function useCabinetNeighbours(state: CabinetState, pathname: string, sear
       stopped = true;
       window.clearTimeout(timer);
     };
-  }, [ready, pathname, search]);
+  }, [ready, pathname, search, returns]);
 }

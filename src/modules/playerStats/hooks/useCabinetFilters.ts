@@ -1,6 +1,23 @@
-import { useCallback, useMemo } from 'react';
-import { useLocationSearch } from '../../../shared/navigation/locationSearch';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { readLocationSearch, subscribeLocationSearch } from '../../../shared/navigation/locationSearch';
 import { cabinetQuery, parseCabinetFilters, type CabinetFilters } from '../model/cabinetRoutes';
+
+/**
+ * The query of the page this component belongs to. A move to another page
+ * writes the address a moment before React replaces the page; until then the
+ * leaving page keeps its own query instead of loading with the next one's.
+ */
+function useOwnSearch(): string | null {
+  const [read] = useState(() => {
+    const own = typeof window === 'undefined' ? null : window.location.pathname;
+    let search: string | null = null;
+    return () => {
+      if (search === null || window.location.pathname === own) search = readLocationSearch();
+      return search;
+    };
+  });
+  return useSyncExternalStore(subscribeLocationSearch, read, () => null);
+}
 
 /**
  * The filters of the current `/me/` address. A filter change replaces the
@@ -13,7 +30,7 @@ export function useCabinetFilters(): {
   setFilters: (patch: Partial<CabinetFilters>) => void;
   setPage: (page: number) => void;
 } {
-  const search = useLocationSearch();
+  const search = useOwnSearch();
   const filters = useMemo(() => (search === null ? null : parseCabinetFilters(search)), [search]);
   const write = useCallback((next: Partial<CabinetFilters>, push: boolean) => {
     const current = parseCabinetFilters(window.location.search);

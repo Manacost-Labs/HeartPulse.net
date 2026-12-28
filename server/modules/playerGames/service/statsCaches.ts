@@ -1,14 +1,16 @@
 import type { AvailableModes, PlayerStats } from '../model/stats.js';
 
 const GLOBAL_TTL_MS = 60 * 60_000;
+/** A value nobody asked for this long after its hour is loaded anew: it may be from before a patch. */
+const GLOBAL_STALE_MS = 24 * 60 * 60_000;
 const MAX_CACHE_ENTRIES = 64;
 const RESULT_TTL_MS = 5 * 60_000;
 const MAX_RESULT_ENTRIES = 500;
 
 /**
  * Shared by all accounts: global data does not depend on the viewer, only on the query. After an hour the kept
- * value still answers while a newer one loads, so no player waits for the source again; a failed refresh keeps it
- * and the next request tries once more.
+ * value still answers for a day while a newer one loads, so players do not wait for the source; a failed refresh
+ * keeps it and the next request tries once more.
  */
 export function createTtlCache(now: () => number) {
   const entries = new Map<string, { expiresAt: number; value: Promise<unknown>; refreshing: boolean }>();
@@ -22,7 +24,7 @@ export function createTtlCache(now: () => number) {
   };
   return <T>(key: string, load: () => Promise<T>): Promise<T> => {
     const cached = entries.get(key);
-    if (!cached) return first(key, load);
+    if (!cached || cached.expiresAt + GLOBAL_STALE_MS <= now()) return first(key, load);
     if (cached.expiresAt <= now() && !cached.refreshing) {
       cached.refreshing = true;
       load().then(value => Object.assign(cached, { expiresAt: now() + GLOBAL_TTL_MS, value: Promise.resolve(value) }))

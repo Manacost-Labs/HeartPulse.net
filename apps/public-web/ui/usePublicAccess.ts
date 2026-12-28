@@ -203,6 +203,8 @@ export function usePublicAccessState(routeKey: string) {
     apply({ type: 'refreshed', grants: value });
     return value;
   }, [apply, loseSession]);
+  // For a section that saw another session tag than the one it was opened in: hide the viewer and check again.
+  const recheck = useCallback(() => { retryVerification.current?.(); }, []);
   // Before the first client paint, show the viewer this browser remembers for
   // this session instead of the guest placeholder from the server HTML.
   useLayoutEffect(() => {
@@ -379,7 +381,7 @@ export function usePublicAccessState(routeKey: string) {
     const user = state.viewer;
     const admin = canAccessAdminWorkspace(user);
     return {
-      state, user, admin, refresh, onAuthChange,
+      state, user, admin, refresh, recheck, onAuthChange,
       // Kept for consumers that predate the state: the confirmed (or
       // remembered) subscription, or the failed check's status.
       subscription: state.phase === 'unavailable' ? UNAVAILABLE : state.grants,
@@ -389,7 +391,7 @@ export function usePublicAccessState(routeKey: string) {
       contestAdmin: canManageContests(user),
       statsAccess: entitlementAccess(state, 'standard') === 'granted',
     };
-  }, [state, refresh, onAuthChange]);
+  }, [state, refresh, recheck, onAuthChange]);
 }
 
 /**

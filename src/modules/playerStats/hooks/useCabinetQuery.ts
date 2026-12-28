@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { answerIsFresh, keptAnswer, loadAnswer } from '../api/cabinetCache';
-import { fetchCabinetJson } from '../api/cabinetApi';
+import { answerIsFresh, dropAnswer, keptAnswer, loadAnswer, SessionChangedError } from '../api/cabinetCache';
+import { CabinetNotFoundError, fetchCabinetJson } from '../api/cabinetApi';
+import { GameStatsSignedOutError } from '../api/gameStatsApi';
 
 export type CabinetQueryState<T> =
   | { status: 'loading'; data: T | null }
@@ -22,7 +23,7 @@ function onReturn(refresh: () => void): () => void {
  * one replaces it quietly; so does coming back to the tab. Without one, the
  * previous answer stays on screen while the next loads, so a filter switch
  * does not collapse the page; after a failure only an answer for the current
- * address is shown. `retry()` repeats the request. `url` null waits (nothing
+ * address is shown, and a refusal (signed out, not found) removes the kept one. `retry()` repeats the request. `url` null waits (nothing
  * to load yet). `parse` must be a stable (module-level) function.
  */
 export function useCabinetQuery<T>(url: string | null, parse: (payload: unknown) => T | null): CabinetQueryState<T> & { retry: () => void } {
@@ -39,10 +40,15 @@ export function useCabinetQuery<T>(url: string | null, parse: (payload: unknown)
         setFailure(null);
         setLoaded({ url, data });
       }, (error: unknown) => {
-        // A quiet refresh that failed keeps the answer on screen.
-        if (!active || keptAnswer(url)) return;
+        // Another session: the section is checking it and hides this page.
+        if (!active || error instanceof SessionChangedError) return;
+        const gone = error instanceof CabinetNotFoundError || error instanceof GameStatsSignedOutError;
+        if (gone) {
+          dropAnswer(url);
+          setLoaded(null);
+        } else if (keptAnswer(url)) return; // A quiet refresh that failed keeps the answer on screen.
         setFailure({ url, message: error instanceof Error ? error.message : 'Не удалось загрузить статистику',
-          notFound: error instanceof Error && error.name === 'CabinetNotFoundError' });
+          notFound: error instanceof CabinetNotFoundError });
       });
     };
     const kept = keptAnswer<T>(url);

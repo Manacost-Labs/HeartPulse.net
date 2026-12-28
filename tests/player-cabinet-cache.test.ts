@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { answerIsFresh, bindCabinetCache, keptAnswer, loadAnswer } from '../src/modules/playerStats/api/cabinetCache';
+import {
+  answerIsFresh, bindCabinetCache, keptAnswer, loadAnswer, SessionChangedError, watchCabinetSession,
+} from '../src/modules/playerStats/api/cabinetCache';
 import { cabinetNeighbours, cabinetPageRequests, latestFilters, prepareAnswers } from '../src/modules/playerStats/api/cabinetRequests';
+import { GameStatsSignedOutError } from '../src/modules/playerStats/api/gameStatsApi';
 import { cabinetPath, cabinetQuery, parseCabinetPath, periodQuery, type CabinetPage } from '../src/modules/playerStats/model/cabinetRoutes';
 
 const GAME_ID = '0b1c2d3e-4f50-4a61-8b72-9c83ad94be05';
@@ -56,15 +59,50 @@ test('an answer is loaded once for everyone who waits for it and stays after a f
   assert.equal(keptAnswer('key'), 'answer');
 });
 
-test('another session sees nothing of the previous one, not even an answer that arrives late', async () => {
+test('another account sees nothing of the previous one, not even an answer that arrives late', async () => {
   bindCabinetCache('first');
   let finish: (value: string) => void = () => undefined;
   const late = loadAnswer('late', () => new Promise<string>(resolve => { finish = resolve; }));
   bindCabinetCache('second');
   finish('of the first session');
-  assert.equal(await late, 'of the first session');
+  await assert.rejects(late, SessionChangedError);
   assert.equal(keptAnswer('late'), null);
   assert.equal(keptAnswer('key'), null);
+});
+
+test('a session changed in another tab empties the cache, refuses the answer on its way and asks for a check once', async () => {
+  let tag = 'tagA';
+  let checks = 0;
+  const stop = watchCabinetSession(() => tag, () => { checks += 1; });
+  // Asked for with the session tag, before the server named the account: it stays once the account is confirmed.
+  await loadAnswer('early', async () => 'of A');
+  bindCabinetCache('A');
+  assert.equal(keptAnswer('early'), 'of A');
+  let finish: (value: string) => void = () => undefined;
+  const late = loadAnswer('late', () => new Promise<string>(resolve => { finish = resolve; }));
+  tag = 'tagB';
+  finish('of B');
+  await assert.rejects(late, SessionChangedError);
+  assert.equal(keptAnswer('early'), null);
+  assert.equal(keptAnswer('late'), null);
+  assert.equal(answerIsFresh('early'), false);
+  await Promise.resolve();
+  assert.equal(checks, 1);
+  // The same account under a new tag starts empty as well.
+  await loadAnswer('between', async () => 'of B');
+  tag = 'tagA2';
+  bindCabinetCache('A');
+  assert.equal(keptAnswer('between'), null);
+  stop();
+});
+
+test('an ended session leaves no kept answer behind', async () => {
+  bindCabinetCache('A');
+  await loadAnswer('one', async () => 1);
+  await loadAnswer('two', async () => 2);
+  await assert.rejects(loadAnswer('one', async () => { throw new GameStatsSignedOutError(); }), GameStatsSignedOutError);
+  assert.equal(keptAnswer('one'), null);
+  assert.equal(keptAnswer('two'), null);
 });
 
 test('preparation skips kept answers and stops at the first failure', async context => {

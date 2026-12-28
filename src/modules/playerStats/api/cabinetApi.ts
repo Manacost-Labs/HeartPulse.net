@@ -8,7 +8,7 @@ import type {
 } from '../model/cabinet';
 import { cabinetQuery, type CabinetFilters } from '../model/cabinetRoutes';
 import type { BattlegroundsQueues, PlayerStatsMode, StatsPeriod } from '../model/stats';
-import { keptAnswer, loadAnswer } from './cabinetCache';
+import { answerIsFresh, keptAnswer, loadAnswer } from './cabinetCache';
 import { GameStatsSignedOutError, gameStatsFromPayload, queuesFromPayload } from './gameStatsApi';
 
 const MODES: PlayerStatsMode[] = ['battlegrounds', 'standard', 'wild', 'arena'];
@@ -65,6 +65,7 @@ export function loadCabinetModes(): Promise<CabinetModes> {
   }).catch((error: unknown) => (error instanceof NoModes ? error.state : { status: 'error' }));
 }
 export const keptCabinetModes = () => keptAnswer<CabinetModes>(MODES_KEY);
+export const cabinetModesAreFresh = () => answerIsFresh(MODES_KEY);
 
 export const overviewUrl = (period: StatsPeriod) => `/api/account/game-stats/overview${cabinetQuery({ period })}`;
 export const historyUrl = (filters: Partial<CabinetFilters>) => `/api/account/games${cabinetQuery({ ...filters, mmr: 'TOP_50_PERCENT' })}`;

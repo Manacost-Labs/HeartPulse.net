@@ -31,3 +31,11 @@ test('a failed refresh keeps the value and the next request tries again; a faile
   await settle();
   assert.equal(await cached('key', fail), 'new');
 });
+
+test('a value older than a day is not shown any more', async () => {
+  let now = 0;
+  const cached = createTtlCache(() => now);
+  assert.equal(await cached('key', async () => 'before the patch'), 'before the patch');
+  now = 25 * HOUR + 1;
+  assert.equal(await cached('key', async () => 'after the patch'), 'after the patch');
+});

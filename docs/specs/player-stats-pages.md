@@ -115,8 +115,11 @@ Owner's request of 2026-12-28: sections, periods and modes switch at once.
 - **Kept answers.** `api/cabinetCache.ts` keeps the answers of this session in
   the tab's memory (never in storage). `useCabinetQuery` shows a kept answer at
   once; older than a minute, it is replaced quietly by a newer one, also when
-  the player comes back to the tab. The cache is emptied when the session tag
-  changes, and an answer on its way to the previous session is dropped.
+  the player comes back to the tab. Every read and every answer compares the
+  session tag with the one the cache was filled under: after a sign-out or a
+  sign-in in another tab the cache is emptied, an answer on its way is refused
+  and the section hides its page and checks the session again. A 401 or a 404
+  removes the kept answer too.
 - **Early start.** With a session tag present the mode counts and the opened
   page's requests start together with the session check, not after it. Nothing
   is shown before the session is confirmed.
@@ -128,8 +131,8 @@ Owner's request of 2026-12-28: sections, periods and modes switch at once.
 - **Period.** The section links carry the period chosen on the current page.
 
 On the server the global comparison is kept for an hour and an older value
-still answers while the next one loads (`service/statsCaches.ts`), so no player
-waits for the source.
+(up to a day) still answers while the next one loads
+(`service/statsCaches.ts`), so players rarely wait for the source.
 
 ### Filters in the address
 
