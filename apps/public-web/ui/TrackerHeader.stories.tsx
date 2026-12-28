@@ -2,9 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { TrackerHeader } from './TrackerHeader';
 import { HOME_PANELS, TrackerPanels } from './TrackerPanels';
+import { TrackerSections } from './TrackerSections';
 import { TrackerWindow } from './TrackerWindow';
 import { FEATURES_COPY } from './trackerFeaturesCopy';
 import { menuCopy } from './trackerMenuCopy';
+import { sectionsCopy } from './trackerSectionsCopy';
 import '@/src/app/shell/graphite-heading.css';
 import './tracker-landing.css';
 import './tracker-menu.css';
@@ -44,4 +46,19 @@ export const ProgramWindow: Story = {
 /** Panels that open only at their moment, in four columns that a phone scrolls sideways. */
 export const Panels: Story = {
   render: () => <TrackerPanels lang="ru" copy={FEATURES_COPY.ru.panels} columns={HOME_PANELS} />,
+};
+
+/** The row of sections under the bar: a narrow screen brings the one being read into view. */
+export const Sections: Story = {
+  render: () => (
+    <header className="tl-header" data-reading style={{ width: 390, height: 48 }}>
+      <TrackerSections copy={sectionsCopy('ru', 'home')} current="tracker-platforms-ru" />
+    </header>
+  ),
+  play: async ({ canvas }) => {
+    const current = canvas.getByRole('link', { current: 'location' });
+    await expect(current).toHaveTextContent('Системы');
+    const row = canvas.getByRole('navigation', { name: 'Разделы страницы' });
+    await waitFor(() => expect(current.getBoundingClientRect().right).toBeLessThanOrEqual(row.getBoundingClientRect().right));
+  },
 };

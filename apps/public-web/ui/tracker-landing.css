@@ -97,7 +97,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
   position: relative;
   /* The table and the captions under it fit one screen together. On a low, wide screen the frame gets
      narrower instead of cutting the panels off, and then its corners are rounded. */
-  --tall: max(420px, 100svh - 160px);
+  --tall: max(420px, 100svh - 184px);
   width: min(100%, 1920px, var(--tall) * 2.1);
   aspect-ratio: 16 / 9;
   max-height: var(--tall);
