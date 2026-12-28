@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import '@/src/route-parchment.css';
 import { PlayerCabinetLayoutClient } from '@/apps/public-web/ui/PlayerCabinetLayoutClient';
+import { GRAPHITE_VIEWPORT } from '@/apps/public-web/lib/graphiteViewport';
+
+export const viewport = GRAPHITE_VIEWPORT;
 
 // Every /me/ page reads the viewer's data in the browser only; the server renders the anonymous shell.
 export const dynamic = 'force-dynamic';

@@ -1,4 +1,5 @@
-import './tracker-shell-graphite.css';
+import '@/src/app/shell/graphite-heading.css';
+import '@/src/app/shell/graphite-shell.css';
 import './tracker-landing.css';
 import './tracker-menu.css';
 import { preload } from 'react-dom';

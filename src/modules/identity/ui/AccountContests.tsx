@@ -1,4 +1,4 @@
-import { ArrowRight, Trophy } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import AccountSectionHead from './AccountSectionHead';
 export type AccountContestEntry = {
   id: string;
@@ -32,8 +32,6 @@ export default function AccountContests({ entries, loading }: { entries: Account
     <section id="account-contests" className="account-section account-contests" aria-labelledby="account-contests-title" data-tour-id="profile-contests">
       <AccountSectionHead
         id="account-contests-title"
-        icon={<Trophy size={15} aria-hidden="true" />}
-        eyebrow="Конкурсы"
         title="Мои конкурсы"
         description="Заявки, результаты и призы."
         aside={<a className="account-section__help" href="/contests/">Текущие конкурсы<ArrowRight size={15} aria-hidden="true" /></a>}
@@ -46,9 +44,9 @@ export default function AccountContests({ entries, loading }: { entries: Account
               <strong>{entry.title}</strong>
               <small>
                 {CONTEST_STATUS_TEXT[entry.status] || entry.status}
-                {' · '}
+                {', '}
                 {entry.entryStatus === 'approved' ? 'участие одобрено' : entry.entryStatus || 'заявка'}
-                {' · '}
+                {', '}
                 заявка от {joinedLabel(entry.joinedAt)}
               </small>
               {entry.prize && <small>Приз: {entry.prize}</small>}

@@ -5,6 +5,7 @@ import { TrackerPanels } from './TrackerPanels';
 import { TrackerWindow } from './TrackerWindow';
 import { FEATURES_COPY } from './trackerFeaturesCopy';
 import { menuCopy } from './trackerMenuCopy';
+import '@/src/app/shell/graphite-heading.css';
 import './tracker-landing.css';
 import './tracker-menu.css';
 

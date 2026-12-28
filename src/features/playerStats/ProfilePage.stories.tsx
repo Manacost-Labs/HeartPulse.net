@@ -84,7 +84,7 @@ function Account() {
 const meta = {
   title: 'Pages/Public Profile',
   component: Page,
-  parameters: { layout: 'fullscreen', backgrounds: { default: 'parchment' } },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof Page>;
 
 export default meta;

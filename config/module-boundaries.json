@@ -849,6 +849,7 @@
       "purpose": "Owns the account game-statistics response contract, its formatting, the custom charts (rating and rank lines, placements, combat sparklines, final board) and the statistics section /me/ (address model, cabinet API client and hooks, shell and Обзор).",
       "owner": "identity-platform",
       "publicEntry": "src/modules/playerStats/public.ts",
+      "publicIndexEntry": "src/modules/playerStats/public/index.ts",
       "dependencies": [],
       "focusedTests": [
         "npm run test:player-stats-client",

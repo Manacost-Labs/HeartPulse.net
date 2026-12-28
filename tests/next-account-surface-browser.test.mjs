@@ -107,14 +107,76 @@ test('the Next.js account page shows the plan and keeps settings usable', async 
       assert.equal(await page.$eval('.arena-content', content => getComputedStyle(content).backgroundColor), 'rgba(0, 0, 0, 0)');
       assert.equal(await overflows(), false, `account overflow at ${width}px`);
       assert.ok(await page.$eval('#account-settings input:not([type="checkbox"])', input => input.getBoundingClientRect().height) >= 44);
-      const small = await page.$$eval('.account-dashboard :is(a.account-button, button, .account-hero__action)', controls => controls
+      const small = await page.$$eval('.account-dashboard :is(a.account-button, button, .identity-plate__action)', controls => controls
         .filter(control => control.getClientRects().length && control.getBoundingClientRect().height < 40)
         .map(control => control.textContent.trim()));
       assert.deepEqual(small, [], `every account control is at least 40 px high at ${width}px`);
-      const actions = await page.$$eval('.account-hero__action', items => items.map(item => item.getBoundingClientRect().right));
+      const actions = await page.$$eval('.account-hero :is(.identity-plate__action, .account-logout)', items => items.map(item => item.getBoundingClientRect().right));
+      assert.ok(actions.length >= 4, `the plate has its actions at ${width}px`);
       assert.ok(actions.every(right => right <= width), `hero actions stay on screen at ${width}px`);
       assert.equal(await page.$$eval('.account-dashboard button', buttons => buttons.filter(button => button.textContent.trim() === 'Выйти').length), 1,
         'sign-out is offered once');
+    }
+  } finally {
+    if (browser) await browser.close();
+    await runtime.close();
+  }
+});
+
+// The bar's icons have the account beside them, so a panel as wide as the phone and hung from an icon would start
+// left of the screen, where nothing scrolls and `scrollWidth` says nothing.
+test('the search and the help of the account bar open inside the screen', { timeout: 60_000 }, async () => {
+  const runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true });
+  let browser;
+  try {
+    browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome',
+      headless: true, args: ['--no-sandbox'] });
+    for (const viewer of ['guest', 'known']) {
+      const context = await browser.createBrowserContext();
+      const page = await context.newPage();
+      if (viewer === 'known') {
+        const [name, value] = runtime.cookie.split('=');
+        await page.setCookie({ name, value, url: runtime.origin });
+      }
+      for (const width of [320, 390, 768, 1024]) {
+        await page.setViewport({ width, height: 900 });
+        await page.goto(`${runtime.origin}/me/`, { waitUntil: 'networkidle2' });
+        await page.waitForSelector(`.account-bar[data-viewer-state="${viewer}"]`);
+        const inside = async selector => {
+          const box = await (await page.waitForSelector(selector, { visible: true })).evaluate(element => {
+            const { left, right } = element.getBoundingClientRect();
+            return { left, right };
+          });
+          assert.ok(box.left >= 0 && box.right <= width, `${selector} for a ${viewer} at ${width}px: ${JSON.stringify(box)}`);
+        };
+        await page.click('.account-bar .global-search__input');
+        await inside('.account-bar .global-search-panel');
+        await inside('.account-bar .global-search__input');
+        const texts = await page.evaluate(() => [
+          getComputedStyle(document.querySelector('.account-bar .global-search__hint')).display !== 'none',
+          getComputedStyle(document.querySelector('.account-bar .global-search__input'), '::placeholder').color !== 'rgba(0, 0, 0, 0)',
+        ].filter(Boolean).length);
+        assert.equal(texts, 1, `one prompt in the empty search at ${width}px`);
+        // Safari gives a pressed row no focus: the list stays, so the field may not fold away above it.
+        const fold = await page.evaluate(() => {
+          const field = document.querySelector('.account-bar .global-search');
+          const open = field.getBoundingClientRect().width;
+          document.activeElement.blur();
+          return { open, blurred: field.getBoundingClientRect().width };
+        });
+        assert.equal(fold.blurred, fold.open, `the field stays open with its list at ${width}px`);
+        await page.focus('.account-bar .global-search__input');
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => document.activeElement.blur());
+        await page.waitForSelector('.account-bar .global-search-panel', { hidden: true });
+        await page.click('.account-bar .global-faq-button');
+        await inside('.account-bar .global-help-menu');
+        await page.focus('.account-bar__brand');
+        await page.keyboard.press('Tab');
+        assert.equal(await page.$eval('.account-bar .player-cabinet-nav a:focus-visible', link => getComputedStyle(link).outlineOffset), '-4px',
+          'the ring of a section stays inside the row, which cuts what is outside it');
+      }
+      await context.close();
     }
   } finally {
     if (browser) await browser.close();

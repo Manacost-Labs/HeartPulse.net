@@ -1,0 +1,190 @@
+/*
+ * The Graphite shell: the tracker landing and the player's own pages (docs/specs/graphite-shell.md).
+ * The colours are the app's own Graphite theme, so the site reads as the same product.
+ * Everything here is scoped by `data-shell`, so the public tool pages keep their parchment.
+ */
+html:has([data-shell='graphite']) { --mobile-tabbar-height: 0px; }
+html:has([data-shell='graphite']),
+body:has([data-shell='graphite']) {
+  background: #0d0f12;
+  color: #e7e9ec;
+  color-scheme: dark;
+}
+
+/* These pages bring their own bar: the landing its menu, the player's pages theirs (AccountBar.tsx). */
+body:has([data-shell='graphite']) :is(.arena-sidebar, .arena-mobile-topbar, .arena-mobile-tabbar) { display: none; }
+
+[data-shell='graphite'] {
+  --g-bg: #0d0f12;
+  --g-surface: #15181d;
+  --g-raised: #1b1f25;
+  --g-hover: #232831;
+  --g-line: #2b313b;
+  --g-outline: #4a5361;
+  --g-text: #e7e9ec;
+  --g-soft: #a3abb6;
+  --g-gold: #ffcb45;
+  --g-gold-strong: #ffd76e;
+  --g-on-gold: #1b1406;
+  --g-blue: #6fa3ff;
+  --g-line-blue: #4c8dff;
+  --g-win: #4cc764;
+  --g-loss: #ff6f66;
+  --g-heading: 'Tracker Heading', 'Tracker Heading Fallback', var(--font-body);
+  --g-gutter: clamp(16px, 4.5vw, 72px);
+  --g-width: 1296px;
+
+  /* Shared pieces (loading surfaces, dialogs, charts) read the site palette. */
+  --arena-ink: var(--g-text);
+  --arena-muted-ink: var(--g-soft);
+  --arena-parchment: var(--g-bg);
+  --arena-parchment-light: var(--g-raised);
+  --arena-parchment-texture: none;
+  --arena-paper-line: var(--g-line);
+  --arena-red: var(--g-gold);
+  --arena-red-dark: var(--g-gold-strong);
+  --arena-red-soft: var(--g-loss);
+  --arena-gold: var(--g-gold);
+  --arena-wood-divider: none;
+  --loading-fill: rgb(163 171 182 / 0.16);
+  --font-display: var(--g-heading);
+  --font-hs: var(--g-heading);
+}
+/* The landing's own ground is a shade bluer than the app's window. */
+.arena-app-home[data-shell='graphite'] { --g-bg: #0b0e14; }
+
+[data-shell='graphite'].bg-wood,
+[data-shell='graphite'] :is(.arena-workspace, .arena-main),
+html[data-nav-compact] [data-shell='graphite'] .arena-workspace.arena-workspace {
+  margin-left: 0;
+  background: var(--g-bg);
+  color: var(--g-text);
+}
+[data-shell='graphite'] .arena-main { padding: 0; }
+[data-shell='graphite'] .arena-content.arena-content-open {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--g-text);
+}
+.arena-app-profile[data-shell='graphite'] .arena-content.arena-content-open {
+  max-width: calc(var(--g-width) + 2 * var(--g-gutter));
+  padding: clamp(24px, 3vw, 44px) var(--g-gutter) clamp(56px, 7vw, 104px);
+}
+
+[data-shell='graphite'] .arena-footer {
+  margin-top: 0;
+  border-image: none;
+  border-top: 1px solid var(--g-line);
+  background: #090b0e;
+  color: var(--g-soft);
+}
+/* The footer keeps the page's own edges; four short lists, two by two on a phone. */
+[data-shell='graphite'] .arena-footer__columns {
+  width: min(calc(100% - 2 * var(--g-gutter)), var(--g-width));
+  margin: 0 auto;
+  padding: 40px 0 32px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 32px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-shell='graphite'] .arena-footer__links { display: flex; }
+[data-shell='graphite'] .arena-footer__heading { margin-bottom: 4px; font: 500 15px/1.4 var(--font-body); text-transform: none; color: var(--g-text); }
+[data-shell='graphite'] .arena-footer__link { color: var(--g-soft); }
+[data-shell='graphite'] .arena-footer__link:hover { color: var(--g-gold); }
+[data-shell='graphite'] .arena-footer__legal { width: min(calc(100% - 2 * var(--g-gutter)), var(--g-width)); margin: 0 auto; padding: 16px 0 20px; border-color: var(--g-line); }
+[data-shell='graphite'] .arena-footer__legal p { color: var(--g-soft); }
+@media (max-width: 767px) {
+  [data-shell='graphite'] .arena-footer__columns { padding: 28px 0 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+  [data-shell='graphite'] .arena-footer__legal { align-items: flex-start; text-align: left; }
+  [data-shell='graphite'] .arena-footer__legal-links { justify-content: flex-start; }
+}
+
+/* The delayed support prompt never flashes red leather on a dark page. */
+[data-shell='graphite'] .support-prompt {
+  border-color: var(--g-line);
+  background: var(--g-surface);
+  color: var(--g-text);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
+}
+[data-shell='graphite'] .support-prompt__trigger { color: var(--g-text); }
+[data-shell='graphite'] .support-prompt__dismiss { color: var(--g-soft); background: rgb(255 255 255 / 0.06); }
+[data-shell='graphite'] .support-prompt__copy strong { font-family: var(--font-body); color: var(--g-text); }
+[data-shell='graphite'] .support-prompt__copy span { color: var(--g-soft); }
+[data-shell='graphite'] .support-prompt__button { background: var(--g-gold); color: var(--g-on-gold); }
+[data-shell='graphite'] :is(.support-prompt__close, .support-prompt__qr) { border-color: var(--g-line); }
+
+/* Controls of the player's pages. A row that scrolls sideways cuts an outer ring off: its items set
+   `--g-ring-offset`, because this selector outweighs an `outline-offset` of their own. */
+.arena-app-profile[data-shell='graphite'] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--g-ring, var(--g-gold));
+  outline-offset: var(--g-ring-offset, 2px);
+}
+
+/* The kit's widgets keep the class of the parchment theme; its values turn Graphite here. */
+[data-shell='graphite'] .hp-varylo-parchment {
+  --ui-bg: var(--g-surface);
+  --ui-fg: var(--g-text);
+  --ui-fg-muted: var(--g-soft);
+  --ui-fg-subtle: var(--g-soft);
+  --ui-fg-faint: #8a93a0;
+  --ui-fg-disabled: #6b7380;
+  --ui-surface: var(--g-surface);
+  --ui-surface-2: var(--g-raised);
+  --ui-surface-3: var(--g-hover);
+  --ui-elevated: var(--g-raised);
+  --ui-border: var(--g-line);
+  --ui-border-field: var(--g-outline);
+  --ui-divider: var(--g-line);
+  --ui-glass-border: var(--g-line);
+  --ui-hover: rgb(255 255 255 / 0.05);
+  --ui-active: rgb(255 255 255 / 0.09);
+  --ui-accent: var(--g-gold);
+  --ui-accent-hover: var(--g-gold-strong);
+  --ui-accent-fg: var(--g-on-gold);
+  --ui-accent-text: var(--g-gold);
+  --ui-accent-soft: rgb(255 203 69 / 0.14);
+  --ui-primary: var(--g-gold);
+  --ui-primary-hover: var(--g-gold-strong);
+  --ui-primary-fg: var(--g-on-gold);
+  --ui-focus-color: var(--g-gold);
+  --ui-focus-ring: 0 0 0 2px var(--g-gold);
+  --ui-success: var(--g-win);
+  --ui-success-text: var(--g-win);
+  --ui-danger: var(--g-loss);
+  --ui-danger-text: var(--g-loss);
+  --ui-danger-hover: var(--g-loss);
+  --ui-danger-soft: rgb(255 111 102 / 0.14);
+  --ui-danger-fg: #1a0605;
+  --ui-warning: #f2a20c;
+  --ui-amber: #f2a20c;
+  --ui-blue: var(--g-blue);
+  --ui-gray: var(--g-soft);
+  --ui-shadow-card: none;
+  --ui-shadow-sm: none;
+  --ui-font-display: var(--g-heading);
+  --ui-radius-card: 8px;
+  --ui-radius-button: 6px;
+  --ui-radius-field: 6px;
+  --ui-radius-md: 6px;
+  --ui-radius-lg: 8px;
+  --ui-segmented-control-bg: var(--g-surface);
+  --ui-segmented-control-thumb-bg: var(--g-hover);
+  --ui-segmented-control-item-fg: var(--g-soft);
+  --ui-segmented-control-shadow: inset 0 0 0 1px var(--g-line);
+  --ui-segmented-control-thumb-shadow: inset 0 0 0 1px var(--g-outline);
+  --ui-button-secondary-bg: var(--g-raised);
+  --ui-button-secondary-bg-hover: var(--g-hover);
+  --ui-button-secondary-fg: var(--g-text);
+  --ui-button-secondary-shadow: inset 0 0 0 1px var(--g-line);
+  --ui-button-ghost-fg: var(--g-text);
+  --ui-button-shadow-active: none;
+  --ui-button-solid-glow: none;
+  --ui-button-solid-highlight: none;
+  --ui-button-solid-sheen: none;
+  --ui-field-shadow: none;
+  color: var(--ui-fg);
+}

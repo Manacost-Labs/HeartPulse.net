@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { LibraryBig, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useSavedDecks, type SavedDecksControl } from '../hooks/useSavedDecks';
 import { MAX_DECK_COMMENT_LENGTH } from '../model/savedDeck';
 import AccountSectionHead from './AccountSectionHead';
@@ -63,8 +63,6 @@ export default function AccountDecks() {
     <section id="account-decks" className="account-section account-decks" aria-labelledby="account-decks-title">
       <AccountSectionHead
         id="account-decks-title"
-        icon={<LibraryBig size={15} aria-hidden="true" />}
-        eyebrow="Колоды"
         title="Мои колоды"
         description="Вставьте код колоды — мы сохраним её с картинкой, а код всегда будет под рукой."
         aside={decks && decks.length > 0 && !adding ? (

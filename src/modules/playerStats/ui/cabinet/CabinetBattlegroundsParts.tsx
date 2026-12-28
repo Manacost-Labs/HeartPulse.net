@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import {
   CABINET_LOW_SAMPLE,
@@ -16,23 +16,7 @@ import type { GlobalAvailability, HeroStats } from '../../model/stats';
 import { VsGlobal } from '../VsGlobal';
 import './CabinetBattlegrounds.css';
 
-export type CabinetKpi = { id: string; label: string; value: string; tone?: 'better' | 'worse'; compare?: ReactNode };
-
 export const signTone = (value: number | null) => (!value ? undefined : value > 0 ? 'better' as const : 'worse' as const);
-
-/** The page's key numbers in one row of plates; a number shown here is not repeated below. */
-export function CabinetKpis({ items, label }: { items: readonly CabinetKpi[]; label: string }) {
-  return (
-    <dl className="player-cabinet-kpis" aria-label={label}>
-      {items.map(item => (
-        <div key={item.id}>
-          <dt>{item.label}</dt>
-          <dd><span data-tone={item.tone}>{item.value}</span>{item.compare}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 /** Why the «в среднем по данным Hearthpulse» values are missing; nothing when they are shown or never exist. */
 export function CabinetGlobalNote({ availability }: { availability: GlobalAvailability }) {
@@ -63,7 +47,7 @@ export function CabinetCombatTurns({ own, global, label }: {
   const describe = turns.map(point => `ход ${point.turn}: ${formatPercent(point.winrate)} из ${point.rounds}`
     + (globalByTurn.has(point.turn) ? `, в среднем ${formatPercent(globalByTurn.get(point.turn) ?? null)}` : '')).join('; ');
   return (
-    <figure className="player-cabinet-turns" role="img" aria-label={`${label}: ${describe}`}>
+    <div className="player-cabinet-turns" role="img" aria-label={`${label}: ${describe}`}>
       <ol className="player-cabinet-turns__columns" style={{ gridTemplateColumns: `repeat(${turns.length}, minmax(0, 1fr))` }}>
         {turns.map(point => {
           const average = globalByTurn.get(point.turn);
@@ -83,11 +67,11 @@ export function CabinetCombatTurns({ own, global, label }: {
           );
         })}
       </ol>
-      <figcaption className="player-cabinet-legend">
+      <div className="player-cabinet-legend">
         <span>Ход таверны, % побед в бою</span>
         {globalByTurn.size ? <span><i className="player-cabinet-legend__global" aria-hidden="true" />в среднем по данным Hearthpulse</span> : null}
-      </figcaption>
-    </figure>
+      </div>
+    </div>
   );
 }
 

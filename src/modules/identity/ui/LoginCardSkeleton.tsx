@@ -23,7 +23,7 @@ function FieldBlock({ label }: { label: string }) {
 
 /**
  * The loading state of the signed-out sign-in card (`LoginCard`, login mode):
- * the same page frame, card, emblem, title, mode switch, two fields, submit,
+ * the same page frame, card, title, mode switch, two fields, submit,
  * hint, footer link and legal note, so the card replaces it without a shift.
  * It also stands in while a remembered session is checked; the signed-in
  * dashboard has its own layout and simply replaces it.
@@ -33,7 +33,6 @@ export function LoginCardSkeleton({ label = 'Загружаем вход' }: { l
     <LoadingSurface label={label} quiet layout="rows" className="login-card-skeleton__card"
       blocksClassName="login-card-skeleton__stack">
       <span className="login-card-skeleton__header">
-        <LoadingBlock className="login-card-skeleton__emblem" />
         <span className="login-card-skeleton__title"><TextBlock text="Вход в HearthPulse" /></span>
         <span className="login-card-skeleton__intro">
           <TextBlock text="Один аккаунт для статистики, статей и конкурсов Манакоста." />
@@ -48,7 +47,6 @@ export function LoginCardSkeleton({ label = 'Загружаем вход' }: { l
       </span>
       <span className="login-card-skeleton__link"><TextBlock text="Забыли пароль?" /></span>
       <span className="login-card-skeleton__legal">
-        {/* The two links of the note are bold, so they wrap as bold copy. */}
         <span className="loading-block login-card-skeleton__text">
           <span data-text="Продолжая, вы принимаете " /><b data-text="условия использования" />
           <span data-text=" и " /><b data-text="политику конфиденциальности" /><span data-text="." />

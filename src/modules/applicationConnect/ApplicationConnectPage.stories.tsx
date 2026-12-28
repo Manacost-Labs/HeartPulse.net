@@ -29,14 +29,7 @@ const meta = {
     onApprove: fn(),
     onDeny: fn(),
   },
-  parameters: { layout: 'fullscreen' },
-  decorators: [
-    Story => (
-      <div style={{ minHeight: '100vh', padding: 'clamp(12px, 4vw, 48px)', background: '#e8cf96' }}>
-        <Story />
-      </div>
-    ),
-  ],
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof ApplicationConnectView>;
 
 export default meta;

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Copy, Globe } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import type { OwnPublicProfile } from '../model/publicProfile';
 import { publicProfilePath } from '../model/publicProfile';
 import AccountSectionHead from './AccountSectionHead';
@@ -62,8 +62,6 @@ export default function AccountPublicProfile({ identity, failed, saving, saveNic
     <section id="account-public-profile" className="account-section account-public-profile" aria-labelledby="account-public-profile-title">
       <AccountSectionHead
         id="account-public-profile-title"
-        icon={<Globe size={15} aria-hidden="true" />}
-        eyebrow="Профиль"
         title="Публичный профиль"
         description="По ссылке видны ник, месяц регистрации и значок «Подписчик». Почта, контакты и подписка скрыты."
       />
@@ -101,7 +99,7 @@ export default function AccountPublicProfile({ identity, failed, saving, saveNic
               </div>
               <p id="account-nickname-hint" className="account-row__hint">
                 {lockedUntil
-                  ? `Ник меняется раз в 30 дней. Следующая смена — ${lockedUntil}.`
+                  ? `Ник меняется раз в 30 дней. Следующая смена: ${lockedUntil}`
                   : '3–24 символа: буквы, цифры, «_» и «-». Менять можно раз в 30 дней.'}
               </p>
             </div>

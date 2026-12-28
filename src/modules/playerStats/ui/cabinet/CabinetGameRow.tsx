@@ -35,7 +35,7 @@ function describe(game: HistoryGame, names: Record<string, string>, opponentFirs
     art: classIconUrl(game.playerClass),
     portrait: false,
     title,
-    detail: `${MODE_LABELS[game.mode]}${game.mode === 'arena' ? `, игра ${game.gameNumber}` : ''} · против: ${opponent}`,
+    detail: `${MODE_LABELS[game.mode]}${game.mode === 'arena' ? `, игра ${game.gameNumber}` : ''}, против: ${opponent}`,
     outcome: RESULT[game.result],
     tone: game.result,
     after: game.mode === 'arena' || !game.ranked ? null : rankLabel(game.rankAfter),

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, BarChart3, X } from 'lucide-react';
+import { BarChart3, X } from 'lucide-react';
 import type { SubscriptionStatus } from '../../subscriptions/public';
 import type { AccountSocialLinks } from '../model/accountDashboard';
 import { accountPlanSummary } from '../model/accountPlan';
@@ -107,8 +107,6 @@ function CabinetLink() {
     <section id="account-cabinet" className="account-section account-cabinet-link" aria-labelledby="account-cabinet-title">
       <AccountSectionHead
         id="account-cabinet-title"
-        icon={<Activity size={15} aria-hidden="true" />}
-        eyebrow="Hearthpulse"
         title="Моя статистика"
         description="Рейтинг, герои, колоды, забеги и история игр из приложения Hearthpulse — на отдельных страницах."
       />

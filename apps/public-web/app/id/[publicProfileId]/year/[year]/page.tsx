@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import '@/src/route-parchment.css';
 import './year.css';
 import { loadPublicYearReview, monthName, percent, type PublicYearReview } from '@/apps/public-web/lib/publicYearReview';
 import { MadeWithHearthpulse } from '@/apps/public-web/ui/MadeWithHearthpulse';
-import { SharedPageShell } from '@/apps/public-web/ui/SharedPageShell';
+import { SharedGraphiteShell } from '@/apps/public-web/ui/SharedGraphiteShell';
+import { GRAPHITE_VIEWPORT } from '@/apps/public-web/lib/graphiteViewport';
+
+export const viewport = GRAPHITE_VIEWPORT;
 
 type Props = { params: Promise<{ publicProfileId: string; year: string }> };
 export const dynamic = 'force-dynamic';
@@ -52,10 +54,9 @@ export default async function Page({ params }: Props) {
   const bg = review.battlegrounds;
   const constructed = review.games - bg.games;
   return (
-    <SharedPageShell pathname={`/id/${publicProfileId}/year/${review.year}/`}>
+    <SharedGraphiteShell pathname={`/id/${publicProfileId}/year/${review.year}/`}>
     <div className="year-review">
       <header className="year-review__head">
-        <p className="year-review__kicker">Hearthpulse</p>
         <h1>Итоги года {review.year}</h1>
         <p>{summaryLine(review)}</p>
       </header>
@@ -72,7 +73,7 @@ export default async function Page({ params }: Props) {
           ) : null}
           {bg.favouriteHero ? <Tile label="Герой Полей сражений" value={bg.favouriteHero.name} note={`${bg.favouriteHero.games} игр`} /> : null}
           {bg.games > 0 ? <Tile label="В топ-4 на Полях сражений" value={percent(bg.top4Rate)}
-            note={bg.averagePlacement !== null ? `среднее место ${bg.averagePlacement}` : undefined} /> : null}
+            note={bg.averagePlacement !== null ? `среднее место ${bg.averagePlacement.toLocaleString('ru-RU')}` : undefined} /> : null}
           {bg.bestRating !== null ? <Tile label="Лучший рейтинг Полей сражений" value={String(bg.bestRating)} /> : null}
         </dl>
       )}
@@ -94,6 +95,6 @@ export default async function Page({ params }: Props) {
       <p className="year-review__back"><a href={`/id/${publicProfileId}/`}>Профиль игрока</a></p>
       <MadeWithHearthpulse />
     </div>
-    </SharedPageShell>
+    </SharedGraphiteShell>
   );
 }

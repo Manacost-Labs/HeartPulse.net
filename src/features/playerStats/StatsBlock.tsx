@@ -17,7 +17,7 @@ export function StatsBlock({ title, note, aside, wide, children }: {
     <section className="player-stats-block" data-wide={wide || undefined}>
       <header className="player-stats-block__head">
         <div>
-          <h3>{title}</h3>
+          <h2>{title}</h2>
           {note ? <p className="player-stats-block__note">{note}</p> : null}
         </div>
         {aside ? <div className="player-stats-block__aside">{aside}</div> : null}

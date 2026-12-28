@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
-import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
+import { GraphitePageShell } from '@/src/app/shell/GraphitePageShell';
 import { loadPublicProfileCard, type PublicProfile } from '@/src/modules/identity/public';
 import { usePublicAccess } from './usePublicAccess';
 import { navigate } from './navigation';
@@ -21,7 +21,7 @@ export function PublicProfilePageClient({ profile, pathname }: { profile: Public
       {children}
     </PublicProfileCard>
   );
-  return <PublicPageShell activeTab="home" pathname={pathname} account access={access} navigate={navigate}>
+  return <GraphitePageShell pathname={pathname} access={access} navigate={navigate}>
     {profile.showsStats ? <PublicPlayerStats publicProfileId={profile.publicProfileId} card={card} /> : card({})}
-  </PublicPageShell>;
+  </GraphitePageShell>;
 }

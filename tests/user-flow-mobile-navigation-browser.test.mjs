@@ -38,17 +38,20 @@ test('on a 390 px phone a guest opens the menu, keeps focus inside it, closes it
     await page.waitForFunction(() => scrollY > innerHeight);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 
-    // Signing in from the menu opens the profile, which keeps the menu of the site.
+    // Signing in from the menu opens the account, whose bar has no drawer: the site's menu is on the pages of the site.
     await clickByRole(page, 'button', 'Открыть меню');
     await page.click(`${role('navigation', LANDING)} ${role('link', 'Войти')}`);
     await page.waitForFunction(() => location.pathname === '/' && location.search === '?login');
     await findByRole(page, 'heading', 'Вход в HearthPulse');
+    await findByRole(page, 'link', 'HearthPulse');
+    await waitForRoleGone(page, 'button', 'Открыть меню');
+    await clickByRole(page, 'link', 'Конфиденциальность');
+    await page.waitForFunction(() => location.pathname === '/privacy/');
 
     await clickByRole(page, 'button', 'Открыть меню');
     await findByRole(page, 'navigation', MENU);
     assert.equal(await ariaState(page, role('button', 'Закрыть меню'), 'aria-expanded'), 'true');
     await page.waitForFunction(() => document.activeElement?.matches('#arena-mobile-menu a[href="/"]'));
-    assert.equal(await ariaState(page, inMenu('link', 'Главная'), 'aria-current'), 'page');
     await page.keyboard.down('Shift');
     await page.keyboard.press('Tab');
     await page.keyboard.up('Shift');

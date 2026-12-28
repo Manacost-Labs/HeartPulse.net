@@ -41,6 +41,8 @@ public `/api/deck/resolve` (card names in Russian, HearthstoneJSON art through
 - `X-Robots-Tag: noindex`. Replay embeds send `Cache-Control: no-cache` (a
   replay its author deleted disappears at once, then shows «Реплей не
   найден»); deck embeds `public, max-age=3600`.
+- `?theme=dark` on a replay embed switches the document to the Graphite
+  colours; the game page of `/me/` uses it. Other sites get parchment.
 - Footer: «Сделано в Hearthpulse» → `/download/`, «Открыть на hearthpulse.net»
   → the replay page (or the standalone deck embed).
 

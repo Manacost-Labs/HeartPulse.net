@@ -2,9 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
+import { GraphitePageShell } from '@/src/app/shell/GraphitePageShell';
 import { loginUrlReturningTo } from '@/src/modules/identity/public';
-import { CabinetLayout, cabinetSectionOfPath, fetchCabinetModes, type CabinetState } from '@/src/modules/playerStats/public';
+import { CabinetLayout, fetchCabinetModes, type CabinetState } from '@/src/modules/playerStats/public';
 import { useLocationSearch } from '@/src/shared/navigation/locationSearch';
 import { navigate } from './navigation';
 import { usePublicAccess } from './usePublicAccess';
@@ -37,10 +37,10 @@ export function PlayerCabinetLayoutClient({ children }: { children: ReactNode })
     setLoaded(null);
     setAttempt(value => value + 1);
   };
-  return <PublicPageShell activeTab="home" pathname={pathname} account access={access} navigate={navigate}>
-    <CabinetLayout current={cabinetSectionOfPath(pathname)} accountName={access.user?.name ?? null} state={state}
+  return <GraphitePageShell pathname={pathname} access={access} navigate={navigate}>
+    <CabinetLayout state={state}
       loginHref={loginUrlReturningTo(`${pathname}${search ?? ''}`)} onRetry={retry}>
       {children}
     </CabinetLayout>
-  </PublicPageShell>;
+  </GraphitePageShell>;
 }

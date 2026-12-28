@@ -28,7 +28,7 @@ after(async () => { await runtime?.close(); });
 
 test('image hints fetch each width only the parchment and banner files it paints', async () => {
   // Phones paint the parchment inline from tokens.css, so no page fetches the file below 768px.
-  for (const path of ['/faq/', '/articles/', '/terms/', '/?login']) {
+  for (const path of ['/faq/', '/articles/', '/terms/']) {
     const { hints } = await imageHints(runtime.origin, path);
     const parchment = hintsFor(hints, PARCHMENT);
     assert.ok(parchment.length >= 1, `${path} preloads the parchment for wider screens`);
@@ -38,6 +38,13 @@ test('image hints fetch each width only the parchment and banner files it paints
     }
     assert.ok(hintsFor(hints, '/wallpaper/arena-rail-red.jpg').length >= 1, `${path} preloads red rail texture`);
     assert.ok(hintsFor(hints, '/wallpaper/main-page-rail-border.png').length >= 1, `${path} preloads rail border texture`);
+  }
+  // The player's own pages are Graphite: a hint for parchment or red rails would be fetched for nothing.
+  for (const path of ['/?login', '/connect/', '/me/']) {
+    const { hints } = await imageHints(runtime.origin, path);
+    for (const href of [PARCHMENT, '/wallpaper/arena-rail-red.jpg', '/wallpaper/main-page-rail-border.png']) {
+      assert.equal(hintsFor(hints, href).length, 0, `${path} must not preload ${href}`);
+    }
   }
   // The tracker home (`/`) does not paint parchment or red-rail textures; it preloads its own first table.
   {

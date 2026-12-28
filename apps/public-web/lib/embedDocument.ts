@@ -11,7 +11,9 @@ export function escapeHtml(value: unknown): string {
 export const EMBED_SIZES = { replay: { width: 600, height: 360 }, deck: { width: 380, height: 760 } } as const;
 
 const STYLE = `
-:root{color-scheme:light;--ink:#30251c;--muted:#74624d;--paper:#f5e7c6;--line:rgba(84,51,22,.22);--red:#7b151b;--win:#2f7d32;--loss:#a43835}
+:root{color-scheme:light;--ink:#30251c;--muted:#74624d;--paper:#f5e7c6;--line:rgba(84,51,22,.22);--red:#7b151b;--win:#2f7d32;--loss:#a43835;--on-red:#fff;--tint:rgba(255,255,255,.35)}
+:root[data-theme=dark]{color-scheme:dark;--ink:#e7e9ec;--muted:#a3abb6;--paper:#15181d;--line:#2b313b;--red:#ffcb45;--win:#2f7d32;--loss:#b3403a;--on-red:#1b1406;--tint:#1b1f25}
+:root[data-theme=dark] .hp-badge:not(.win,.loss){background:#4a5361}:root[data-theme=dark] .hp-board li{background:#232831}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);display:flex;flex-direction:column}
 a{color:var(--red)}main{flex:1;overflow:auto;padding:10px 14px 8px}
@@ -22,12 +24,12 @@ a{color:var(--red)}main{flex:1;overflow:auto;padding:10px 14px 8px}
 .hp-badge{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;background:var(--muted);font-weight:700}
 .hp-badge.win{background:var(--win)}.hp-badge.loss{background:var(--loss)}
 .hp-heroes{display:flex;align-items:center;gap:10px;margin:6px 0}
-.hp-hero{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.35)}
+.hp-hero{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
 .hp-hero img{display:block;width:100%;height:34px;object-fit:cover;border-radius:4px}
 .hp-hero span{display:block;margin-top:4px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hp-board{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;padding:0;list-style:none}
 .hp-board li{padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.06)}
-.hp-open{display:inline-block;margin-top:6px;padding:5px 12px;border-radius:8px;background:var(--red);color:#fff;text-decoration:none;font-weight:700}
+.hp-open{display:inline-block;margin-top:6px;padding:5px 12px;border-radius:8px;background:var(--red);color:var(--on-red);text-decoration:none;font-weight:700}
 .hp-curve{display:flex;align-items:flex-end;gap:4px;height:64px;margin:6px 0 10px}
 .hp-curve div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
 .hp-curve i{display:block;width:100%;min-height:2px;border-radius:3px 3px 0 0;background:var(--red)}
@@ -39,7 +41,7 @@ a{color:var(--red)}main{flex:1;overflow:auto;padding:10px 14px 8px}
 .hp-card span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
 .hp-card em{font-style:normal;font-weight:700;color:#f1d27e}
 .hp-card.legendary em{color:#ff9d3a}
-.hp-copy{width:100%;margin:0 0 10px;padding:8px;border:0;border-radius:8px;background:var(--red);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.hp-copy{width:100%;margin:0 0 10px;padding:8px;border:0;border-radius:8px;background:var(--red);color:var(--on-red);font:inherit;font-weight:700;cursor:pointer}
 ${EMBED_BOARD_STYLE}`;
 
 /** Copies the deck code from the button's data attribute; the fallback covers browsers without the async clipboard. */
@@ -53,10 +55,13 @@ const BOARD_SCRIPT_HASH = `'sha256-${createHash('sha256').update(EMBED_BOARD_SCR
  */
 const CSP = `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src ${COPY_SCRIPT_HASH} ${BOARD_SCRIPT_HASH}; base-uri 'none'; form-action 'none'; frame-ancestors *`;
 
+/** `?theme=dark` of an embed address: the Graphite colours for a dark host page, such as the player's own game page. */
+export const embedIsDark = (request: Request): boolean => new URL(request.url).searchParams.get('theme') === 'dark';
+
 /** A complete embed document: no site chrome, one footer link back to Hearthpulse. */
-export function embedDocument({ title, body, back, script = false }: { title: string; body: string; back: string; script?: boolean | 'copy' | 'board' }): string {
+export function embedDocument({ title, body, back, script = false, dark = false }: { title: string; body: string; back: string; script?: boolean | 'copy' | 'board'; dark?: boolean }): string {
   const inlineScript = script === 'board' ? EMBED_BOARD_SCRIPT : (script === true || script === 'copy') ? COPY_SCRIPT : '';
-  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
+  return `<!doctype html><html lang="ru"${dark ? ' data-theme="dark"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body>`
     + `<main>${body}</main>`
     + `<footer class="hp-foot"><a href="https://hearthpulse.net/download/" target="_blank" rel="noopener"><img src="/hearthpulse-logo.webp" width="15" height="16" alt="">Сделано в Hearthpulse</a>`
@@ -82,7 +87,7 @@ export function embedResponse(html: string, status: number, cache: string): Resp
 }
 
 /** A short page for an absent or unavailable subject, still frameable so the host page shows text, not an error. */
-export function embedMessage(text: string, status: number): Response {
-  return embedResponse(embedDocument({ title: 'Hearthpulse', body: `<p class="hp-meta">${escapeHtml(text)}</p>`, back: 'https://hearthpulse.net/' }),
+export function embedMessage(text: string, status: number, dark = false): Response {
+  return embedResponse(embedDocument({ title: 'Hearthpulse', body: `<p class="hp-meta">${escapeHtml(text)}</p>`, back: 'https://hearthpulse.net/', dark }),
     status, 'no-store');
 }

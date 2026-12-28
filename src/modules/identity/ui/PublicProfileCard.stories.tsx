@@ -5,6 +5,7 @@ import PublicProfileCard from './PublicProfileCard';
 const meta = {
   title: 'Identity/Public Profile',
   component: PublicProfileCard,
+  parameters: { layout: 'fullscreen', graphite: true },
   args: {
     profile: {
       publicProfileId: '7',

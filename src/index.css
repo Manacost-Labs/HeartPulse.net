@@ -1114,19 +1114,19 @@
     color: #1f3654 !important;
   }
 
-  .arena-app-shell:not(.arena-app-game-data) .arena-content p,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content li,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content dt,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content .text-sm,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content .text-xs {
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content p,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content li,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content dt,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content .text-sm,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content .text-xs {
     color: #52667f;
   }
 
-  .arena-app-shell:not(.arena-app-game-data) .arena-content h1,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content h2,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content h3,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content h4,
-  .arena-app-shell:not(.arena-app-game-data) .arena-content .font-hs {
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content h1,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content h2,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content h3,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content h4,
+  .arena-app-shell:not(.arena-app-game-data, [data-shell='graphite']) .arena-content .font-hs {
     color: #1f3654;
   }
 

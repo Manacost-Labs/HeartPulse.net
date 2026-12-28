@@ -90,7 +90,7 @@ export function RecentConstructedGames({ games, text = PROFILE_STATS_TEXT.ru }: 
       main: <><ClassName playerClass={game.playerClass} detail={game.deckName ?? game.archetype} />
         <Opponent><ClassName playerClass={game.opponentClass} detail={game.opponentArchetype} /></Opponent></>,
       facts: [game.ranked ? rankLabel(game.rankAfter) : 'Обычная', game.turns ? `${game.turns} ход.` : null,
-        formatDuration(game.durationSeconds)].filter(Boolean).join(' · '),
+        formatDuration(game.durationSeconds)].filter(Boolean).join(', '),
     })} />
   );
 }
@@ -112,7 +112,7 @@ export function RecentBattlegroundsGames({ games, names, text = PROFILE_STATS_TE
         </span>
       ),
       facts: [game.ratingAfter === null ? null : `${game.ratingAfter.toLocaleString('ru-RU')} (${formatSigned(game.delta)})`,
-        formatDuration(game.durationSeconds)].filter(Boolean).join(' · '),
+        formatDuration(game.durationSeconds)].filter(Boolean).join(', '),
     })} />
   );
 }

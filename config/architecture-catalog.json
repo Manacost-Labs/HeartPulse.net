@@ -1401,7 +1401,8 @@
         "src/modules/playerStats"
       ],
       "publicEntrypoints": [
-        "src/modules/playerStats/public.ts"
+        "src/modules/playerStats/public.ts",
+        "src/modules/playerStats/public/index.ts"
       ],
       "frontendRoutes": [],
       "backendRoutes": [],

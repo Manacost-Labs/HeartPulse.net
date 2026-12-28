@@ -57,7 +57,7 @@ function HeroRow({ hero, stats }: { hero: HeroStats; stats: BattlegroundsStats }
   return (
     <li className="profile-hero">
       <span className="profile-hero__portrait"><img src={cardImageUrl(hero.heroCardId)} alt="" width="56" height="56" loading="lazy" decoding="async" /></span>
-      <span className="profile-hero__name"><strong>{name}</strong><small>{hero.games} игр{pick !== null ? ` · выбор ${formatPercent(pick)}` : ''}</small></span>
+      <span className="profile-hero__name"><strong>{name}</strong><small>{hero.games} игр{pick !== null ? `, выбор ${formatPercent(pick)}` : ''}</small></span>
       <span className="profile-hero__metric profile-hero__metric--average">
         <small>Среднее место</small>
         <strong>{formatNumber(hero.averagePlacement, 2)}</strong>

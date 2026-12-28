@@ -30,29 +30,33 @@ function surfaceClasses(activeTab: TabId, editorial: boolean, account: boolean):
   return `arena-app-${surface} arena-app-${activeTab}`;
 }
 
-export function PublicPageShell({ children, activeTab, pathname, access, navigate, editorial = false, account = false, wide = false, updatedAtLabel = 'Нет данных' }: {
+export function PublicPageShell({ children, activeTab, pathname, access, navigate, editorial = false, account = false, wide = false, updatedAtLabel = 'Нет данных', bar }: {
   children: ReactNode; activeTab: TabId; pathname: string; access: Access; navigate: (path: string) => void; editorial?: boolean; account?: boolean; wide?: boolean; updatedAtLabel?: string;
   /** No effect: every page preloads the parchment only from 768px. Kept until the call sites drop it. */
   parchmentPreload?: 'always' | 'tablet-up';
+  /** The page's own bar around the search and the help; it makes the page Graphite (GraphitePageShell). */
+  bar?: (tools: ReactNode) => ReactNode;
 }) {
-  const isGraphiteHome = pathname === '/' && activeTab === 'home' && !account && !editorial;
+  // The landing brings its bar in its own content.
+  const graphite = Boolean(bar) || (pathname === '/' && activeTab === 'home' && !account && !editorial);
   // Parchment and wood-rail textures are painted on every surface except the
-  // dark Graphite landing (`/`). Skipping them on `/` keeps high-priority HTTP/2
-  // slots free for the landing hero image and critical chunks.
-  if (!isGraphiteHome) {
+  // Graphite ones. Skipping them there keeps high-priority HTTP/2 slots free
+  // for the landing hero image and critical chunks.
+  if (!graphite) {
     preload(PARCHMENT_TEXTURE_URL, { as: 'image', fetchPriority: 'high', media: PARCHMENT_TABLET_UP });
     preload('/wallpaper/arena-rail-red.jpg', { as: 'image' });
     preload('/wallpaper/main-page-rail-border.png', { as: 'image' });
   }
   const reportUpdatedAt = useContext(PublicNavigationContext);
   useEffect(() => { reportUpdatedAt?.(updatedAtLabel); }, [reportUpdatedAt, updatedAtLabel]);
-  return <div className={`min-h-screen bg-wood text-[#3d2a1e] font-body arena-app-shell ${surfaceClasses(activeTab, editorial, account)}`}>
+  const tools = pathname !== '/' && <GlobalUtilityHeader accessStatus={access.admin || access.subscription} onNavigate={navigate} pagePath={pathname} auth={Boolean(access.user)}
+    accessConfirmed={access.state ? access.state.phase === 'confirmed' : !access.checking} />;
+  return <div data-shell={graphite ? 'graphite' : undefined} className={`min-h-screen bg-wood text-[#3d2a1e] font-body arena-app-shell ${surfaceClasses(activeTab, editorial, account)}`}>
     {!reportUpdatedAt && <a className="arena-skip-link" href="#main-content">К основному содержимому</a>}
     <div className="arena-layout-shell">
       {!reportUpdatedAt && <PublicNavigationController activeTab={activeTab} pathname={pathname} access={access} navigate={navigate} updatedAtLabel={updatedAtLabel} />}
       <div className={`arena-workspace arena-workspace-with-tools ${wide ? 'arena-workspace-wide' : ''}`}>
-        {pathname !== '/' && <GlobalUtilityHeader accessStatus={access.admin || access.subscription} onNavigate={navigate} pagePath={pathname} auth={Boolean(access.user)}
-          accessConfirmed={access.state ? access.state.phase === 'confirmed' : !access.checking} />}
+        {bar ? bar(tools) : tools}
         <main id="main-content" tabIndex={-1} className={`arena-main relative flex flex-col items-center ${wide ? 'arena-main-wide' : ''}`}>
           <div data-route-content className={`arena-content w-full max-w-6xl mx-auto bg-parchment rounded-xl border-[3px] sm:border-[4px] border-[#6b4c2a] shadow-[inset_0_0_60px_rgba(139,69,19,0.15),0_0_0_2px_#2c1e16,0_15px_30px_rgba(0,0,0,0.6)] p-3 sm:p-6 md:p-10 relative z-0 ${wide ? 'arena-content-wide' : ''} arena-content-open`}>
             {/* The head's `rel=expect` waits for this marker only: the content box exists

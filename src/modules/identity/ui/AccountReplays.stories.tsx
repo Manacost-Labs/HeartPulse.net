@@ -17,14 +17,14 @@ const meta = {
   component: AccountReplays,
   args: { load: async () => ({ replays, next: null }), remove: fn(async () => {}), confirmDelete: fn(() => true) },
   decorators: [Story => <div className="account-dashboard" style={{ maxWidth: 760, margin: '0 auto', padding: 16 }}><Story /></div>],
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', graphite: true },
 } satisfies Meta<typeof AccountReplays>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const List: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText('Рейтинговая игра · Победа')).toBeVisible();
+    await expect(await canvas.findByText('Рейтинговая игра, победа')).toBeVisible();
     await expect(canvas.getByText('Поля сражений, 3-е место')).toBeVisible();
   },
 };
@@ -36,7 +36,7 @@ export const DeleteAsksFirst: Story = {
     await userEvent.click(buttons[0]);
     await expect(args.confirmDelete).toHaveBeenCalled();
     await expect(args.remove).not.toHaveBeenCalled();
-    await expect(canvas.getByText('Рейтинговая игра · Победа')).toBeVisible();
+    await expect(canvas.getByText('Рейтинговая игра, победа')).toBeVisible();
   },
 };
 
@@ -58,8 +58,8 @@ export const More: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Показать ещё' }));
-    await expect(await canvas.findByText('Подпольная арена · Победа')).toBeVisible();
-    await expect(canvas.getByText('Рейтинговая игра · Победа')).toBeVisible();
+    await expect(await canvas.findByText('Подпольная арена, победа')).toBeVisible();
+    await expect(canvas.getByText('Рейтинговая игра, победа')).toBeVisible();
     await expect(canvas.queryByRole('button', { name: 'Показать ещё' })).toBeNull();
   },
 };
@@ -78,7 +78,7 @@ export const Removed: Story = {
   play: async ({ canvas }) => {
     const buttons = await canvas.findAllByRole('button', { name: 'Удалить' });
     await userEvent.click(buttons[0]);
-    await expect(canvas.queryByText('Рейтинговая игра · Победа')).toBeNull();
+    await expect(canvas.queryByText('Рейтинговая игра, победа')).toBeNull();
     await expect(canvas.getByText('Поля сражений, 3-е место')).toBeVisible();
   },
 };

@@ -1,5 +1,4 @@
 import { Suspense, useContext } from 'react';
-import { CreditCard } from 'lucide-react';
 import type { SubscriptionStatus } from '../../subscriptions/public';
 import { accountAccessNote, accountAccessTiles } from '../model/accountDashboard';
 import type { AccountPlanSummary } from '../model/accountPlan';
@@ -81,8 +80,6 @@ export default function AccountPlanSection({ plan, subscription, loading, checke
     <section id="account-access" className={`account-section account-plan account-plan--${plan.state}`} aria-labelledby="account-access-title">
       <AccountSectionHead
         id="account-access-title"
-        icon={<CreditCard size={15} aria-hidden="true" />}
-        eyebrow="Подписка"
         title={head.title}
         description={description}
         aside={plan.state !== 'pending' && (

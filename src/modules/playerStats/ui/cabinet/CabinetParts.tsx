@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, RotateCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
 import { LoadingBlock } from '../../../../shared/ui/LoadingSurface';
 import { PERIOD_OPTIONS } from '../../model/format';
 import type { GlobalMmrFilter, StatsPeriod } from '../../model/stats';
 
-/** The page's only `h1` block, under the shell's strip. */
-export function CabinetPageHeader({ eyebrow, title, description, actions }: {
-  eyebrow?: string; title: string; description?: ReactNode; actions?: ReactNode;
+/** The page's only `h1` block. `back` is the list a detail page belongs to. */
+export function CabinetPageHeader({ back, title, description, actions }: {
+  back?: { href: string; label: string }; title: string; description?: ReactNode; actions?: ReactNode;
 }) {
   return (
     <header className="player-cabinet-page-head">
       <div>
-        {eyebrow ? <p className="player-cabinet-eyebrow">{eyebrow}</p> : null}
+        {back ? <a className="player-cabinet-back" href={back.href}><ArrowLeft size={17} aria-hidden="true" />{back.label}</a> : null}
         <h1>{title}</h1>
         {description ? <p className="player-cabinet-muted">{description}</p> : null}
       </div>
@@ -20,15 +20,14 @@ export function CabinetPageHeader({ eyebrow, title, description, actions }: {
   );
 }
 
-/** One framed section with the site's three-part head (eyebrow with icon, display title, one line). */
-export function CabinetSection({ id, icon, eyebrow, title, description, actions, children }: {
-  id: string; icon: ReactNode; eyebrow: string; title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode;
+/** One section of a page. `lead` is the block right under the page's title: its own title is for screen readers only. */
+export function CabinetSection({ id, title, description, actions, lead = false, children }: {
+  id: string; title: string; description?: ReactNode; actions?: ReactNode; lead?: boolean; children: ReactNode;
 }) {
   return (
     <section className="player-cabinet-section" aria-labelledby={`${id}-title`} id={id}>
-      <header className="player-cabinet-section__head">
+      <header className={lead ? 'player-cabinet-sr' : 'player-cabinet-section__head'}>
         <div>
-          <p className="player-cabinet-eyebrow">{icon}{eyebrow}</p>
           <h2 id={`${id}-title`}>{title}</h2>
           {description ? <p className="player-cabinet-muted">{description}</p> : null}
         </div>
@@ -36,6 +35,24 @@ export function CabinetSection({ id, icon, eyebrow, title, description, actions,
       </header>
       {children}
     </section>
+  );
+}
+
+export type CabinetKpi = { label: string; value: ReactNode; tone?: 'better' | 'worse'; caption?: string; compare?: ReactNode };
+
+/** The page's key numbers on one plate; a number shown here is not repeated below. */
+export function CabinetKpis({ items, label }: { items: readonly CabinetKpi[]; label?: string }) {
+  return (
+    <dl className="player-cabinet-kpis" aria-label={label}>
+      {items.map(item => (
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd data-tone={item.tone}>{item.value}</dd>
+          {item.caption ? <dd className="player-cabinet-kpis__caption">{item.caption}</dd> : null}
+          {item.compare ? <dd className="player-cabinet-kpis__caption">{item.compare}</dd> : null}
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -108,7 +125,7 @@ export function CabinetError({ message, onRetry }: { message: string; onRetry: (
 export function CabinetPlaceholder({ title, links }: { title: string; links: ReadonlyArray<{ href: string; label: string }> }) {
   return (
     <>
-      <CabinetPageHeader eyebrow="Моя статистика" title={title} />
+      <CabinetPageHeader title={title} />
       <div className="player-cabinet-empty">
         <p><strong>Страница скоро появится</strong></p>
         <p className="player-cabinet-muted">Мы собираем для неё отдельный экран. Пока загляните сюда:</p>

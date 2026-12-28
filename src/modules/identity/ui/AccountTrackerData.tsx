@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, HardDrive } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { pluralRu } from '../../../shared/text/pluralRu';
 import { deleteTrackerData, fetchTrackerDataSummary, TRACKER_DATA_EXPORT_URL, type TrackerDataSummary } from '../api/trackerDataApi';
 import AccountSectionHead from './AccountSectionHead';
@@ -50,8 +50,6 @@ export default function AccountTrackerData() {
     <section id="account-tracker-data" className="account-section account-tracker-data" aria-labelledby="account-tracker-data-title">
       <AccountSectionHead
         id="account-tracker-data-title"
-        icon={<HardDrive size={15} aria-hidden="true" />}
-        eyebrow="Hearthpulse"
         title="Данные приложения"
         description={`Сохранено ${count} из приложения Hearthpulse (${formatDay(summary.firstOccurredAt)} — ${formatDay(summary.lastOccurredAt)}). Они видны только вам.`}
         aside={(

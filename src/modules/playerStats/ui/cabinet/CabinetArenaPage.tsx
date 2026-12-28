@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { pluralRu } from '../../../../shared/text/pluralRu';
-import { ArrowRight, History, ListOrdered, Shield, Trophy } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { gameStatsFromPayload, gameStatsUrl } from '../../api/gameStatsApi';
 import { useGameHistory } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
@@ -13,7 +13,7 @@ import type { ArenaRun, ArenaStats, StatsPeriod } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
 import { useCabinet } from './CabinetContext';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSegmented, CabinetSkeleton } from './CabinetParts';
+import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetKpis, CabinetSegmented, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 import './CabinetGames.css';
 
 const RUNS_SHOWN = 10;
@@ -25,12 +25,12 @@ const arenaFromPayload = (payload: unknown): ArenaStats | null => {
 };
 const arenaUrl = (period: StatsPeriod) => gameStatsUrl({ mode: 'arena', period, duos: false, mmr: 'TOP_50_PERCENT' });
 const score = (run: Pick<ArenaRun, 'wins' | 'losses'>) => `${run.wins}–${run.losses}`;
-const toneAgainst = (value: number | null, middle: number) => (value === null || value === middle ? undefined : value > middle ? 'better' : 'worse');
+const toneAgainst = (value: number | null, middle: number) => (value === null || value === middle ? undefined : value > middle ? 'better' as const : 'worse' as const);
 
 function ArenaSummary({ stats }: { stats: ArenaStats }) {
   const { summary } = stats;
   const best = summary.bestRun;
-  const items = [
+  const items: CabinetKpi[] = [
     { label: 'Забегов', value: formatNumber(summary.runs) },
     { label: 'Среднее побед', value: formatNumber(summary.averageWins, 2) },
     { label: 'Лучший забег', value: best ? `${score(best)}, ${CLASS_LABELS[best.playerClass]}` : '—' },
@@ -39,16 +39,7 @@ function ArenaSummary({ stats }: { stats: ArenaStats }) {
       caption: `${summary.wins}–${summary.losses}` },
     { label: 'В игре', value: formatDuration(summary.timePlayedSeconds) },
   ];
-  return (
-    <dl className="player-cabinet-kpis">
-      {items.map(item => (
-        <div key={item.label}>
-          <dt>{item.label}</dt>
-          <dd><span data-tone={item.tone}>{item.value}</span>{item.caption ? <small>{item.caption}</small> : null}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <CabinetKpis items={items} />;
 }
 
 function AverageWinsTrend({ runs }: { runs: readonly ArenaRun[] }) {
@@ -63,7 +54,7 @@ function AverageWinsTrend({ runs }: { runs: readonly ArenaRun[] }) {
         describe={point => `${formatGameDay(point.startedAt)}, ${CLASS_LABELS[point.run.playerClass]} ${score(point.run)}: в среднем ${format(point.value)}`}
         renderCard={point => (
           <div className="player-stats-timeline__card-head">
-            <div><small>{formatGameDay(point.startedAt)} · {CLASS_LABELS[point.run.playerClass]} {score(point.run)}</small>
+            <div><small>{formatGameDay(point.startedAt)}, {CLASS_LABELS[point.run.playerClass]} {score(point.run)}</small>
               <strong>{format(point.value)}</strong></div>
           </div>
         )} />
@@ -92,8 +83,7 @@ function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
     : (left, right) => right.lastPlayedAt - left.lastPlayedAt), [runs, order]);
   const shown = all ? sorted : sorted.slice(0, RUNS_SHOWN);
   return (
-    <CabinetSection id="cabinet-arena-runs" icon={<ListOrdered size={15} aria-hidden="true" />} eyebrow="Забеги" title="Забеги"
-      description="Счёт побед и поражений каждого забега Арены и Подземелья."
+    <CabinetSection id="cabinet-arena-runs" title="Забеги"
       actions={<CabinetSegmented<RunOrder> label="Порядок забегов" value={order} options={RUN_ORDER} onChange={setOrder} />}>
       <ol className="player-cabinet-runs">
         {shown.map(run => (
@@ -121,8 +111,7 @@ function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
 
 function ArenaClasses({ classes }: { classes: ArenaStats['classes'] }) {
   return (
-    <CabinetSection id="cabinet-arena-classes" icon={<Shield size={15} aria-hidden="true" />} eyebrow="Классы" title="Классы"
-      description="Сколько забегов сыграно каждым классом и с каким результатом.">
+    <CabinetSection id="cabinet-arena-classes" title="Классы">
       <div className="player-cabinet-table-wrap" role="region" aria-label="Классы на Арене" tabIndex={0}>
         <table className="player-cabinet-table">
           <thead>
@@ -161,15 +150,14 @@ export function CabinetArenaBody({ stats, latest, filters }: { stats: ArenaStats
   }
   return (
     <>
-      <CabinetSection id="cabinet-arena-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты"
-        description="Арена и Подземелье вместе за выбранный период.">
+      <CabinetSection id="cabinet-arena-summary" title="Результаты" lead>
         <ArenaSummary stats={stats} />
         <AverageWinsTrend runs={stats.runs} />
       </CabinetSection>
       {stats.runs.length ? <ArenaRuns runs={stats.runs} /> : null}
       {stats.classes.length ? <ArenaClasses classes={stats.classes} /> : null}
       {latest?.games.length ? (
-        <CabinetSection id="cabinet-arena-latest" icon={<History size={15} aria-hidden="true" />} eyebrow="История" title="Последние игры"
+        <CabinetSection id="cabinet-arena-latest" title="Последние игры"
           actions={(
             <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: 'arena', period: filters.period })}>
               Вся история<ArrowRight size={15} aria-hidden="true" />
@@ -195,7 +183,7 @@ export function CabinetArenaPage() {
   const latest = useGameHistory(latestFilters);
   return (
     <>
-      <CabinetPageHeader eyebrow="Моя статистика" title="Арена" description="Забеги, классы и средние победы на Арене и в Подземелье." />
+      <CabinetPageHeader title="Арена" />
       {!played ? <CabinetEmpty title="В этом режиме пока нет игр" text="Сыграйте забег на Арене с запущенным Hearthpulse — он появится здесь." /> : (
         <>
           {filters ? <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} /> : null}

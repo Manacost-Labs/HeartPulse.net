@@ -225,6 +225,10 @@ is a separate administrator workspace and retains its permission gate.
 - Plausible is loaded once by the document layout and its existing tracker
   observes History API navigation. No extra pageview calls are added:
   [official SPA contract](https://plausible.io/docs/spa-support).
+- The landing and the player's pages (`/?login`, `/me/`, `/id/`, `/connect/`,
+  `/replay/`) use the dark [Graphite shell](../../docs/specs/graphite-shell.md):
+  `ui/AccountPageClient.tsx` and `ui/SharedGraphiteShell.tsx` compose it, and
+  their routes export `GRAPHITE_VIEWPORT`.
 - `PublicPageShell` preloads the parchment page material
   (`--arena-parchment-texture`) at high priority. React sends the hint in the
   `Link` response header, or at the top of `<head>` for a prerendered page.

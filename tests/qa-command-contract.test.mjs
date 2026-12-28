@@ -123,7 +123,7 @@ assert.ok(
   'responsive QA must protect the shared header and footer geometry',
 );
 assert.ok(
-  browserQa.includes("const expectedFooterColumns = profileId === 'medium' ? 2 : 1;")
+  browserQa.includes("const expectedFooterColumns = profileId === 'medium' ? 4 : 2;")
     && browserQa.includes('chrome.footerLinks.every(targetIsLargeEnough)')
     && browserQa.includes('https://hs-manacost.ru/meta/')
     && browserQa.includes('https://hs-manacost.ru/hearthstone-top-decks/'),

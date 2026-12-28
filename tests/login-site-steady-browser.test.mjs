@@ -53,7 +53,7 @@ async function measure(page, origin, width, site) {
     frames: window.__tops.length,
     named: window.__named,
     text: document.body.innerText.replace(/\s+/g, ' '),
-    inter: document.fonts.check('600 16px Inter', 'Вход через'),
+    inter: document.fonts.check('500 16px Inter', 'Вход через'),
     family: getComputedStyle(document.querySelector('.login-site')).fontFamily,
     overflow: document.documentElement.scrollWidth > window.innerWidth,
     bannerHeight: document.querySelector('.login-site').getBoundingClientRect().height,

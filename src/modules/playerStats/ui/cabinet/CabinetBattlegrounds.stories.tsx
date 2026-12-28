@@ -32,12 +32,12 @@ function BattlegroundsPages({ page, stats, hero, games, search }: {
   const withGlobal = (page === 'mode' ? stats : hero)?.global.availability === 'available';
   return (
     <div style={{ padding: '1rem', maxWidth: 1200, margin: '0 auto' }}>
-      <CabinetLayout current="battlegrounds" accountName="Arena_Fan" state={{ status: 'ready', modes: CABINET_MODES_FIXTURE }}
+      <CabinetLayout state={{ status: 'ready', modes: CABINET_MODES_FIXTURE }}
         loginHref={LOGIN_HREF} onRetry={() => {}}>
         <CabinetProvider value={{ modes: CABINET_MODES_FIXTURE }}>
           {page === 'mode'
-            ? <CabinetPageHeader eyebrow="Моя статистика" title="Поля сражений" description="Места, рейтинг и герои по вашим играм из приложения Hearthpulse." />
-            : <CabinetPageHeader eyebrow="Поля сражений · герой" title={hero?.cards[HERO_ID] ?? 'Герой'} />}
+            ? <CabinetPageHeader title="Поля сражений" description="Места, рейтинг и герои по вашим играм из приложения Hearthpulse." />
+            : <CabinetPageHeader back={{ href: '/me/battlegrounds/', label: 'Все герои' }} title={hero?.cards[HERO_ID] ?? 'Герой'} />}
           <CabinetFilters period={filters.period} onPeriod={() => {}} duos={filters.duos} onDuos={() => {}}
             mmr={filters.mmr} onMmr={withGlobal ? () => {} : undefined} />
           <div className="player-cabinet-stack">
@@ -53,7 +53,7 @@ function BattlegroundsPages({ page, stats, hero, games, search }: {
 const meta = {
   title: 'Profile/Player cabinet/Battlegrounds',
   component: BattlegroundsPages,
-  parameters: { layout: 'fullscreen', backgrounds: { default: 'parchment' } },
+  parameters: { layout: 'fullscreen', graphite: true },
   args: { page: 'mode', stats: BATTLEGROUNDS_STATS_FIXTURE, search: '' },
 } satisfies Meta<typeof BattlegroundsPages>;
 

@@ -80,7 +80,7 @@ font:
 | `Inter Fallback` 600–900 | the same, Bold | 101.45% | Inter 600–700 |
 | `HSDisplay Fallback` | Times New Roman, Liberation Serif | 120.43% | HSDisplay |
 | `HSDisplay Fallback Android` | Noto Serif | 101.71% | estimate |
-| `Tracker Heading Fallback` | Arial Bold, Liberation Sans Bold, Roboto Bold | 102% | Rubik 600, `tracker-landing.css` |
+| `Tracker Heading Fallback` | Arial Bold, Liberation Sans Bold, Roboto Bold | 102% | Rubik 600, `graphite-heading.css` |
 <!-- markdownlint-enable MD013 -->
 
 The ratios were measured in Chromium by rendering Russian text with the

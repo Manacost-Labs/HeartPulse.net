@@ -23,7 +23,7 @@ const render = (args: TelegramAccountLinkActionsViewProps) => (
 const meta = {
   title: 'Identity/Telegram Account Link Actions',
   component: TelegramAccountLinkActionsView,
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen', graphite: true },
   render,
   args: {
     mode: 'oidc',

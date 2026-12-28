@@ -5,16 +5,15 @@ import { AccountPlanCardSlot, loadLoginPanel } from '../modules/identity/public'
 import AccountBillingPlanCard from './AccountBillingPlanCard';
 const LoginPanel = lazy(loadLoginPanel);
 import { mockProfileRequests, profileUser } from '../../tests/fixtures/profile-workspace-data';
-import '../parchment-theme.css';
 
 const meta = {
   title: 'Profile/Account workspace',
   component: LoginPanel,
   args: { initialAuthUser: profileUser },
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', fullPage: true },
   beforeEach: () => mockProfileRequests(),
   decorators: [Story => (
-    <div className="profile-story-shell arena-app-shell arena-app-profile bg-wood">
+    <div className="arena-app-shell arena-app-profile bg-wood" data-shell="graphite">
       <div className="arena-main">
         <div className="arena-content arena-content-open"><AccountPlanCardSlot.Provider value={AccountBillingPlanCard}><Suspense fallback="Загрузка профиля…"><Story /></Suspense></AccountPlanCardSlot.Provider></div>
       </div>

@@ -1,4 +1,4 @@
-import { Download, LineChart } from 'lucide-react';
+import { Download } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   GameStatsSourceContext,
@@ -15,12 +15,11 @@ function PublicStatsEmpty({ lang }: { lang: ProfileStatsLang }) {
   const text = PROFILE_STATS_TEXT[lang];
   return (
     <section className="public-player-stats-empty" aria-labelledby="public-player-stats-empty-title">
-      <span className="public-player-stats-empty__icon" aria-hidden="true"><LineChart size={22} /></span>
       <div>
         <h2 id="public-player-stats-empty-title">{text.publicEmptyTitle}</h2>
         <p>{text.publicEmptyText}</p>
       </div>
-      <a className="public-player-stats-empty__cta" href="/download/"><Download size={16} aria-hidden="true" />{text.install}</a>
+      <a className="public-player-stats-empty__cta" href="/download/"><Download size={18} aria-hidden="true" />{text.install}</a>
     </section>
   );
 }

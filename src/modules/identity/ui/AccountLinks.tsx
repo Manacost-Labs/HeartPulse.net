@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check, KeyRound } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import type { SubscriptionStatus } from '../../subscriptions/public';
 import type { AccountSessionsControl } from '../hooks/useAccountSessions';
 import { accountLinkRows, hasTelegramLinkActions, type AccountSocialLinks } from '../model/accountDashboard';
@@ -31,8 +31,6 @@ export default function AccountLinks({ user, subscription, telegram, patreonLink
     <section id="account-links" className="account-section account-links" aria-labelledby="account-links-title">
       <AccountSectionHead
         id="account-links-title"
-        icon={<KeyRound size={15} aria-hidden="true" />}
-        eyebrow="Входы"
         title="Вход и привязки"
         description="Привяжите все способы входа к одному аккаунту, чтобы подписка открывалась с любого из них."
         aside={<a className="account-section__help" href="/faq/#faq-telegram-link">Как привязать Telegram<ArrowRight size={15} aria-hidden="true" /></a>}
