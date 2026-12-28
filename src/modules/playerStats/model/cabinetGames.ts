@@ -21,14 +21,19 @@ export const CLASS_GENITIVE: Record<HearthstoneClass, string> = {
   WARRIOR: 'Воина',
 };
 
+/** A run worth marking: four of the regular Arena's five wins, or seven in Underground and in runs by its longer rules. */
+export function arenaRunIsGood({ wins, losses, underground }: Pick<ArenaRun, 'wins' | 'losses' | 'underground'>): boolean {
+  return wins >= (underground || wins > 5 || losses > 2 ? 7 : 4);
+}
+
 /**
- * Average wins per run after each run, oldest first: the last point equals the
- * summary's `averageWins` (the server averages every run of the period,
- * unfinished ones included, and so does this).
+ * Average wins per run after each finished run, oldest first: the last point
+ * equals the summary's `averageWins`, which leaves out the run still being
+ * played too.
  */
 export function arenaAverageWinsTrend(runs: readonly ArenaRun[]): Array<{ id: string; startedAt: number; value: number; run: ArenaRun }> {
   let wins = 0;
-  return [...runs].sort((left, right) => left.startedAt - right.startedAt).map((run, index) => {
+  return runs.filter(run => run.complete).sort((left, right) => left.startedAt - right.startedAt).map((run, index) => {
     wins += run.wins;
     return { id: run.runId, startedAt: run.startedAt, value: wins / (index + 1), run };
   });

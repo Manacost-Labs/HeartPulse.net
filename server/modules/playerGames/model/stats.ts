@@ -1,5 +1,5 @@
 import type { BoardCardMeta } from '../../../shared/minionBoard.js';
-import type { BoardMinion, GameResult, HearthstoneClass, LadderRank } from './game.js';
+import type { BoardMinion, GameResult, HearthstoneClass, LadderRank, PlayerGameMode } from './game.js';
 
 export const STATS_PERIODS = ['all', '7', '30', '90', 'season'] as const;
 export type StatsPeriod = typeof STATS_PERIODS[number];
@@ -22,7 +22,18 @@ export const MAX_RECENT_GAMES = 50;
  */
 export type GlobalAvailability = 'available' | 'subscription' | 'unavailable' | 'none';
 
-export type WinLoss = { games: number; wins: number };
+/** `ties` only when there are any: a tie is neither a win nor a loss. */
+export type WinLoss = { games: number; wins: number; ties?: number };
+
+/**
+ * Which tabs have data (`GET …/game-stats/modes`): readable version 2 games
+ * and runs per tab, Standard and Wild apart, and the Battlegrounds games per
+ * queue, so the page can open on the queue that has them.
+ */
+export type AvailableModes = {
+  modes: Record<PlayerGameMode, number>;
+  battlegroundsQueues: { solo: number; duos: number };
+};
 
 /**
  * One game of «Последние игры», newest first. `replayId` is the account's web replay of this game (uploaded from the
@@ -37,6 +48,8 @@ export type RecentConstructedGame = RecentGameBase & {
   opponentArchetype: string | null;
   ranked: boolean;
   rankAfter: LadderRank | null;
+  /** The rank the game shows (`gameRank`): after it, else before it; null for a Casual game. */
+  rank: LadderRank | null;
 };
 export type RecentBattlegroundsGame = RecentGameBase & {
   heroCardId: string;
@@ -147,22 +160,30 @@ export type ArenaRun = {
   underground: boolean;
 };
 
+/** `averageWins` covers finished runs only. */
+export type ArenaKindTotals = { runs: number; averageWins: number | null };
+
 export type ArenaStats = {
   mode: 'arena';
   period: StatsPeriod;
   games: number;
   summary: {
     runs: number;
+    /** Over finished runs: the one still being played would pull it down. */
     averageWins: number | null;
     bestRun: ArenaRun | null;
     twelveWinRuns: number;
+    /** Runs that won every game their Arena allows: 5 in the regular Arena, 12 in Underground. */
+    fullRuns: number;
+    /** The two Arenas apart: their runs end at different scores, so one average hides both. */
+    byArena: { regular: ArenaKindTotals; underground: ArenaKindTotals };
     wins: number;
     losses: number;
     gameWinrate: number | null;
     timePlayedSeconds: number;
   };
   runs: ArenaRun[];
-  classes: Array<{ playerClass: HearthstoneClass; runs: number; averageWins: number; games: number; wins: number; }>;
+  classes: Array<{ playerClass: HearthstoneClass; runs: number; averageWins: number | null; games: number; wins: number; ties?: number }>;
   recentGames: RecentArenaGame[];
   global: { availability: GlobalAvailability };
 };

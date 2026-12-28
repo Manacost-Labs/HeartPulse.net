@@ -34,7 +34,8 @@ export type CabinetFilters = {
   period: StatsPeriod;
   /**
    * `duos=1` true, `duos=0` false, absent null. The Battlegrounds and hero pages
-   * read null as Solo (their default); the history reads it as Solo and Duos.
+   * read null as Solo, or as Duos for a player without Solo games; the history
+   * reads it as Solo and Duos.
    */
   duos: boolean | null;
   mmr: GlobalMmrFilter;

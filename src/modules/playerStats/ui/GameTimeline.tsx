@@ -1,5 +1,7 @@
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { usePlotWidth } from '../../../shared/ui/analytics/usePlotWidth';
+import { useGameDayFormat } from '../hooks/gameStatsSource';
+import { roundTicks } from '../model/timelineTicks';
 import './PlayerStatsCharts.css';
 
 const HEIGHT = 260;
@@ -9,14 +11,6 @@ const RIGHT_GAP = 12;
 const CARD_WIDTH = 330;
 
 export type TimelinePoint = { id: string; startedAt: number; value: number };
-
-function niceTicks(low: number, high: number): number[] {
-  const step = 10 ** Math.floor(Math.log10(Math.max(1, (high - low) / 3)));
-  const spaced = [1, 2, 5, 10].map(factor => factor * step).find(value => (high - low) / value <= 5) ?? step * 10;
-  const ticks: number[] = [];
-  for (let value = Math.ceil(low / spaced) * spaced; value <= high; value += spaced) ticks.push(value);
-  return ticks;
-}
 
 /**
  * A value after every game, one point per game in play order, like HSReplay's
@@ -37,6 +31,7 @@ export function GameTimeline<T extends TimelinePoint>({ points, label, formatVal
 }) {
   const { ref, width } = usePlotWidth();
   const id = useId();
+  const formatDay = useGameDayFormat();
   const [active, setActive] = useState<number | null>(null);
   const geometry = useMemo(() => {
     const values = points.map(point => point.value);
@@ -50,7 +45,7 @@ export function GameTimeline<T extends TimelinePoint>({ points, label, formatVal
     const y = (value: number) => BOTTOM - ((value - low) / Math.max(1e-9, high - low)) * (BOTTOM - TOP);
     const path = points.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.value).toFixed(1)}`).join('');
     const dates = points.length <= 1 ? [0] : [...new Set([0, Math.round((points.length - 1) / 2), points.length - 1])];
-    return { right, x, y, path, ticks: (ticks ?? niceTicks)(low, high).filter(tick => tick >= low && tick <= high), dates };
+    return { right, x, y, path, ticks: (ticks ?? roundTicks)(low, high).filter(tick => tick >= low && tick <= high), dates };
   }, [points, width, ticks, leftAxis]);
 
   if (!points.length) return null;
@@ -98,7 +93,7 @@ export function GameTimeline<T extends TimelinePoint>({ points, label, formatVal
         {geometry.dates.map(index => (
           <text key={index} className="player-stats-timeline__date" x={geometry.x(index)} y={HEIGHT - 8}
             textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}>
-            {new Date(points[index].startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
+            {formatDay(points[index].startedAt)}
           </text>
         ))}
         <defs>

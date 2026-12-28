@@ -89,7 +89,7 @@ export function RecentConstructedGames({ games, text = PROFILE_STATS_TEXT.ru }: 
       tone: game.result,
       main: <><ClassName playerClass={game.playerClass} detail={game.deckName ?? game.archetype} />
         <Opponent><ClassName playerClass={game.opponentClass} detail={game.opponentArchetype} /></Opponent></>,
-      facts: [game.ranked ? rankLabel(game.rankAfter) : 'Обычная', game.turns ? `${game.turns} ход.` : null,
+      facts: [game.ranked ? rankLabel(game.rank ?? game.rankAfter) : 'Обычная', game.turns ? `${game.turns} ход.` : null,
         formatDuration(game.durationSeconds)].filter(Boolean).join(', '),
     })} />
   );
@@ -111,7 +111,7 @@ export function RecentBattlegroundsGames({ games, names, text = PROFILE_STATS_TE
           <span>{names[game.heroCardId] ?? 'Герой'}</span>
         </span>
       ),
-      facts: [game.ratingAfter === null ? null : `${game.ratingAfter.toLocaleString('ru-RU')} (${formatSigned(game.delta)})`,
+      facts: [game.ratingAfter === null ? null : `${game.ratingAfter.toLocaleString('ru-RU')}${game.delta === null ? '' : ` (${formatSigned(game.delta)})`}`,
         formatDuration(game.durationSeconds)].filter(Boolean).join(', '),
     })} />
   );
@@ -124,7 +124,7 @@ export function RecentArenaGames({ games, text = PROFILE_STATS_TEXT.ru }: { game
       result: RESULT_LABELS[game.result],
       tone: game.result,
       main: <><ClassName playerClass={game.playerClass} /><Opponent><ClassName playerClass={game.opponentClass} /></Opponent></>,
-      facts: `${game.gameNumber}-я игра забега`,
+      facts: `${game.gameNumber}-я игра забега${game.underground ? ', Подземелье' : ''}`,
     })} />
   );
 }

@@ -30,7 +30,7 @@ test('the format page shows the numbers, rank line, decks, matchups, opponents a
   }
   assert.match(html, /<dt>Первый ход<\/dt><dd data-tone="better">60%<\/dd>/);
   assert.match(html, /<dt>С монетой<\/dt>/);
-  assert.match(html, /<dt>Ранг сейчас<\/dt><dd>Алмаз 5<\/dd><dd class="player-cabinet-kpis__caption">лучший: Легенда №4\s210<\/dd>/);
+  assert.match(html, /<dt>Последний ранг<\/dt><dd>Алмаз 5<\/dd><dd class="player-cabinet-kpis__caption">лучший: Легенда №4\s210<\/dd>/);
   assert.match(html, /data-testid="heat-grid"/);
   assert.match(html, /Все игры за период, где трекер узнал архетип соперника/);
   assert.doesNotMatch(html, /По последним/, 'the archetypes are the whole period, not a sample');
@@ -72,7 +72,7 @@ test('the deck page compares with the archetype, draws its win rate and links op
     <CabinetDeckBody answer={DECK_FIXTURE} deck={DECK_FIXTURE.deck!} format="standard" deckId={BLOOD_DK_ID} filters={filters} history={history} />,
   );
   assert.match(html, /<dt>Архетип в среднем<\/dt><dd>52,4%<\/dd>/);
-  assert.doesNotMatch(html, /Ранг сейчас/);
+  assert.doesNotMatch(html, /Последний ранг/);
   assert.match(html, /<h2[^>]*>Винрейт колоды<\/h2>/);
   assert.match(html, /<h2[^>]*>Против классов<\/h2>/);
   assert.match(html, new RegExp(`href="/me/games/\\?mode=standard&amp;period=30&amp;opponentClass=MAGE&amp;deck=${BLOOD_DK_ID}"`));

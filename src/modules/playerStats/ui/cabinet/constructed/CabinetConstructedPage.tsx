@@ -7,7 +7,7 @@ import type { GameHistoryPage } from '../../../model/cabinet';
 import { DEFAULT_CABINET_FILTERS, cabinetHref, type CabinetFilters as Filters } from '../../../model/cabinetRoutes';
 import { cabinetDeckRows, firstCoinSplit, opponentArchetypeRows } from '../../../model/constructedCabinet';
 import { winrateTone } from '../../../model/profileView';
-import { MODE_LABELS, formatDuration, formatNumber, formatPercent, rankLabel } from '../../../model/format';
+import { MODE_LABELS, formatDuration, formatNumber, formatPercent, formatRecord, rankLabel } from '../../../model/format';
 import type { ConstructedStats } from '../../../model/stats';
 import { RankTimeline } from '../../RankTimeline';
 import { CabinetGameRow } from '../CabinetGameRow';
@@ -28,15 +28,15 @@ export function constructedMetrics(stats: Pick<ConstructedStats, 'games' | 'summ
   const { summary } = stats;
   const metrics: CabinetKpi[] = [
     { label: 'Винрейт', value: formatPercent(summary.winrate), tone: toneWord(winrateTone(summary.winrate)),
-      caption: `${formatNumber(summary.wins)}–${formatNumber(summary.losses)}${summary.ties ? `–${formatNumber(summary.ties)}` : ''}` },
+      caption: formatRecord({ games: stats.games, wins: summary.wins, ties: summary.ties }) },
     { label: 'Игр', value: formatNumber(stats.games), caption: summary.rankedGames < stats.games ? `рейтинговых ${formatNumber(summary.rankedGames)}` : undefined },
   ];
   if (rank && summary.currentRank) {
     const best = rankLabel(summary.bestRank);
-    metrics.push({ label: 'Ранг сейчас', value: rankLabel(summary.currentRank), caption: best !== rankLabel(summary.currentRank) ? `лучший: ${best}` : undefined });
+    metrics.push({ label: 'Последний ранг', value: rankLabel(summary.currentRank), caption: best !== rankLabel(summary.currentRank) ? `лучший: ${best}` : undefined });
   }
   for (const side of firstCoinSplit(summary)) {
-    metrics.push({ label: side.label, value: formatPercent(side.rate), tone: toneWord(side.tone), caption: `${side.wins}–${side.games - side.wins}` });
+    metrics.push({ label: side.label, value: formatPercent(side.rate), tone: toneWord(side.tone), caption: formatRecord(side) });
   }
   if (summary.averageDurationSeconds !== null) {
     metrics.push({ label: 'Средняя игра', value: formatDuration(summary.averageDurationSeconds),

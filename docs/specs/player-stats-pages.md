@@ -108,7 +108,7 @@ invalid values are ignored (the default applies), never an error page.
 | Parameter | Values | Default | Pages |
 | --- | --- | --- | --- |
 | `period` | `7`, `30`, `90`, `season`, `all` | `all` | every page |
-| `duos` | `1` (Duos), `0` (Solo) | Solo on Поля сражений and hero; Solo and Duos on История | Поля сражений, hero, История (implies `mode=battlegrounds`) |
+| `duos` | `1` (Duos), `0` (Solo) | Solo on Поля сражений and hero, Duos for a player without Solo games (`useBattlegroundsQueue`); Solo and Duos on История | Поля сражений, hero, История (implies `mode=battlegrounds`) |
 | `mmr` | `TOP_20_PERCENT`, `TOP_5_PERCENT`, `TOP_1_PERCENT` | `TOP_50_PERCENT` | Поля сражений, hero |
 | `mode` | `battlegrounds`, `standard`, `wild`, `arena` | all modes | История |
 | `class`, `opponentClass` | class keys (`MAGE`, …) | any | История |
@@ -181,13 +181,17 @@ Data: `GET /api/account/game-stats/overview?period=` (one request).
 - Filters: period.
 - «Режимы»: one card per mode, in the navigation's order, each a link to the
   mode page: Поля сражений (Solo; Duos as a second line when played) — games,
-  average place, top-4 share, current rating and its change; Стандарт and
-  Вольный — games, win rate, current rank (and best rank); Арена — runs,
-  average wins, best run, game win rate. A mode without games in the period
+  average place, top-4 share, current rating and its change (a player of Duos
+  only gets the Duos numbers with «Топ-2» and a link to Duos); Стандарт and
+  Вольный — games, win rate, «Последний ранг» (the app sends the rank before a
+  game, so it trails by one) and best rank; Арена — runs, average wins, best
+  run, game win rate. A mode without games in the period
   shows «Нет игр за период» and still links to its page.
-- «Динамика»: the Battlegrounds rating line (`RatingTimeline` data shape) and
-  the Standard/Wild rank line (`RankTimeline`), each only when it has at
-  least two points; on phones they stack.
+- «Рейтинг и ранг»: the Solo and the Duos rating line (`RatingTimeline` data
+  shape) and the Standard/Wild rank line (`RankTimeline`), each only when it
+  has at least two points; four lines stand two and two, on phones they stack.
+  A line played wholly in Legend plots the place («№2 500», the better the
+  higher), any other the ranks (`model/rankLine.ts`).
 - «Последние игры»: the newest ten games of every mode, each a row linking to
   `/me/games/<id>/` (mode icon, class or hero, opponent, result or place, rank
   or rating after, date, «Повтор» when a web replay exists), and «Вся история»
@@ -215,8 +219,9 @@ Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
   (`CABINET_LOW_SAMPLE`). With the comparison, average place and pick rate show
   their «в среднем по данным Hearthpulse» difference; without the subscription
   one note links to the account's access tab (`/?login#account-access`), a
-  failing source says the comparisons are hidden. On narrow screens the table
-  scrolls inside its own labelled region.
+  failing source says the comparisons are hidden. Below 768 px the table
+  scrolls inside its own labelled region; below 600 px it shows the hero,
+  games, average place and rating at once and leaves the rest to the hero page.
 - «Последние игры»: the newest ten of `recentGames` as history rows
   (`CabinetGameRow`, linking to `/me/games/<id>/`), «Вся история» to
   `/me/games/?mode=battlegrounds&duos=0|1[&period=…]` (the history's bare
@@ -260,7 +265,7 @@ implementation serves both formats (`CabinetConstructedPage`, composed by
 `apps/public-web/ui/PlayerCabinetConstructedPages.tsx`). Filters: period.
 
 - «Итоги»: win rate (wins–losses[–ties]), games (ranked ones when fewer),
-  current rank with the best one, going first and with the coin (only when
+  «Последний ранг» with the best one, going first and with the coin (only when
   the tracker sent the turn order), average game and turns, time played.
 - «Прогресс по рангу»: `RankTimeline` of `rankSeries`, from two points.
 - «Мои колоды»: one row per deck (class icon, name, class · archetype, games,
@@ -317,9 +322,11 @@ Data: `GET /api/account/game-stats?mode=arena&period` and the first page of
 `GET /api/account/games?mode=arena&period` for the latest games. Filters:
 period. No global comparison.
 
-- «Итоги»: runs, average wins, best run, runs with 12 wins, game win rate
-  (wins–losses) and time played; Arena and Underground together. Under them
-  the line «Среднее побед после каждого забега» (runs oldest first, each
+- «Итоги»: runs (with those still going), average wins of the finished runs,
+  best run with its class, «Полных забегов» (5 wins in the Arena, 12 in
+  Underground), game win rate (wins–losses) and time played. A player of both
+  Arenas sees the averages apart under the common one. Under them
+  the line «Среднее побед после каждого забега» (finished runs oldest first, each
   point the average of all runs so far, so the last point is the summary's
   average; `model/cabinetGames.ts`), shown from two runs; its keyboard hint
   and label speak of runs («забег»), not games.
@@ -327,7 +334,7 @@ period. No global comparison.
   runs and unfinished ones carry a tag. «Последние» / «Лучшие» order, the
   first 10 and «Показать все забеги (N)».
 - «Классы»: a table (runs, average wins, games, game win rate) in a labelled
-  region that scrolls sideways on phones.
+  region; below 600 px without the games column, so it fits a phone.
 - «Последние игры»: up to 10 history rows and «Вся история» to
   `/me/games/?mode=arena[&period]`.
 - An account without Arena games sees «В этом режиме пока нет игр» and no
@@ -364,12 +371,14 @@ the site's «Страница не найдена»; both with HTTP 200 (see «R
   ranked or casual) under it.
 - «Как прошла игра»: date, length, turns and per mode the place, rating
   before → after and its change, tavern tier (Battlegrounds); the rank
-  before → after and who went first (Standard, Wild); the run score before
+  before → after and who went first (Standard, Wild); with one half unknown
+  the tile says «Рейтинг до игры» or «Ранг до игры»; the run score before
   the game (Arena). Then the two sides (class or hero portrait, deck name,
   opponent archetype), «Скопировать код колоды» when `deckCode` exists and
   links to the hero or deck page and to its games; Battlegrounds adds the
   final board (`MinionBoard`), the combats per turn and the other offered
-  heroes. Shop offers and minion races are not shown.
+  heroes. An offered hero without a known name
+  is left out. Shop offers and minion races are not shown.
 - «Повтор игры» with `replayId`: the existing embed
   `/embed/replay/<id>/?theme=dark` in an iframe and «Открыть повтор» to
   `/replay/<id>/` (no new player).
@@ -386,7 +395,7 @@ Exported from `src/modules/playerStats/public.ts`:
 | Export | Contract |
 | --- | --- |
 | `CabinetLayout` | `{ state, loginHref, onRetry, children }`: the access states above; renders `children` only in the ready state with games. Mounted once by `app/me/layout.tsx` (`PlayerCabinetLayoutClient`); pages never render it |
-| `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes }`, the `/modes` event counts (use only as «played at all», not as game counts) |
+| `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes, queues }`, the `/modes` event counts and the Battlegrounds games per queue (use only as «played at all», not as game counts) |
 | `CabinetGameRow` | `{ game: HistoryGame, names, opponentFirst? }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId`; `opponentFirst` (one deck's games) names the opponent instead of the deck. Its columns follow the width of its list (`.player-cabinet-games` is a size container), not the window: from 760 px of list one line, below that two; under 480 px the name and opponent take the whole width and wrap, the result and rank go below |
 | `CabinetSkeleton` | `{ blocks? }`: the loading body |
 | `CabinetOverviewPage` | the Обзор page body |
@@ -443,6 +452,9 @@ each game kind, «Игра не найдена», phone variants).
   История игр with its filters including Solo, pages and empty states, the three
   game kinds and «Игра не найдена», the average-wins line and filter
   normalization).
+- What the app really sends: `tests/player-stats-app-data.test.tsx` (only the
+  rank before a game, a missing rating, both Arenas with their limits, ties, a
+  player of Duos only, a line wholly in Legend).
 - Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
   `#stats` redirect, the played-decks link).
 - Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,

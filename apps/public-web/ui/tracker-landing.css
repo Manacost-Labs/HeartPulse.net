@@ -407,7 +407,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 .tl-band--final::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(12 17 32 / 0.96) 12%, rgb(12 17 32 / 0.72) 55%, rgb(12 17 32 / 0.24)); }
 .tl-band--final .tl-final { position: relative; z-index: 1; }
 .tl-final h2 { max-width: 12em; font-size: clamp(38px, 6vw, 96px); line-height: 1.02; }
-.tl-final .tl-lead { max-width: 56ch; margin-top: 16px; color: var(--tl-ink); }
+.tl .tl-final .tl-lead { max-width: 56ch; margin-top: 16px; color: var(--tl-ink); }
 
 @media (max-width: 1023px) {
   .tl-move, .tl-questions, .tl-window { grid-template-columns: minmax(0, 1fr); }

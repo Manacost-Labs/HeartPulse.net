@@ -10,7 +10,7 @@ import {
   type StatsOverview,
 } from '../model/cabinet.js';
 import type { GameEventType, StatisticsEvent } from '../model/events.js';
-import type { PlayerGame } from '../model/game.js';
+import { gameRank, type PlayerGame } from '../model/game.js';
 import type { ArenaStats, BattlegroundsStats, ConstructedStats, GlobalMmrFilter, StatsPeriod } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
 import { v1Lists } from '../schema/v1Lists.js';
@@ -47,7 +47,7 @@ function historyRow(game: PlayerGame): HistoryGame {
   const detail = game.constructed;
   return { ...base, mode: game.mode, playerClass: detail.playerClass, opponentClass: detail.opponentClass,
     deckId: deckIdOf(constructedDeckKey(detail)), deckName: detail.deckName, archetype: detail.archetype,
-    opponentArchetype: detail.opponentArchetype, ranked: detail.ranked, rankAfter: detail.rankAfter };
+    opponentArchetype: detail.opponentArchetype, ranked: detail.ranked, rankAfter: detail.rankAfter, rank: gameRank(detail) };
 }
 
 function sourceOf(mode: GameHistoryFilters['mode']): HistorySource {

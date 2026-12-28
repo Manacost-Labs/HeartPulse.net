@@ -86,7 +86,7 @@ test('Обзор shows every mode, the trends and the latest games linking to th
   }
   assert.match(html, /Дуо: 28 игр, среднее место 2,21/);
   assert.match(html, /Лучший ранг<\/dt><dd>Легенда №4[\s ]?210/);
-  assert.match(html, /Лучший забег<\/dt><dd>9–3, Паладин/);
+  assert.match(html, /Лучший забег<\/dt><dd>9–3</);
   assert.match(html, /Рейтинг Полей сражений/);
   assert.match(html, /Ранг в Стандарте/);
   assert.doesNotMatch(html, /Ранг в Вольном/, 'a line needs at least two points');
@@ -106,7 +106,10 @@ test('an account with only Duos games sees its Duos numbers and modes without ga
   assert.match(html, /Среднее место<\/dt><dd>2,21/);
   assert.match(html, /data-mode="standard"[\s\S]*?Пока нет игр/);
   assert.match(html, /data-mode="wild"[\s\S]*?Нет игр за период/);
-  assert.doesNotMatch(html, /player-cabinet-trends/);
+  assert.match(html, /<dt>Топ-2<\/dt>/, 'a good Duos finish is the top two of four');
+  assert.match(html, /href="\/me\/battlegrounds\/\?duos=1"/, 'the card opens the Duos it shows');
+  assert.match(html, /<figcaption>Рейтинг в дуо<\/figcaption>/);
+  assert.doesNotMatch(html, /<figcaption>Рейтинг Полей сражений|Ранг в/);
 });
 
 test('a game row reads the same for every mode', () => {

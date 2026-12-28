@@ -9,7 +9,7 @@ import type { BattlegroundsStats } from '../../model/stats';
 import { PlacementBars } from '../PlacementBars';
 import { RatingTimeline } from '../RatingTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
-import { useCabinet } from './CabinetContext';
+import { useBattlegroundsQueue, useCabinet } from './CabinetContext';
 import { CabinetGlobalNote, CabinetHeroTable, signTone } from './CabinetBattlegroundsParts';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 
@@ -37,7 +37,7 @@ function summaryKpis(stats: BattlegroundsStats): CabinetKpi[] {
 export function CabinetBattlegroundsBody({ stats, filters }: { stats: BattlegroundsStats; filters: Filters }) {
   const { modes } = useCabinet();
   // The history's absent `duos` means both, so «Вся история» names Solo explicitly.
-  const bracket = { period: filters.period, duos: filters.duos === true };
+  const bracket = { period: filters.period, duos: stats.duos };
   if (!stats.games) {
     return modes.battlegrounds ? <CabinetEmpty title="За выбранный период игр нет" resetHref={cabinetHref({ section: 'battlegrounds' })} />
       : <CabinetEmpty title="В этом режиме пока нет игр" text="Сыграйте с запущенным приложением Hearthpulse, и игры появятся здесь." />;
@@ -77,7 +77,8 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
 /** `/me/battlegrounds/`: summary, places, rating, heroes and latest games (docs/specs/player-stats-pages.md «Поля сражений»). */
 export function CabinetBattlegroundsPage() {
   const { filters, setFilters } = useCabinetFilters();
-  const url = filters ? gameStatsUrl({ mode: 'battlegrounds', period: filters.period, duos: filters.duos === true, mmr: filters.mmr }) : null;
+  const { duos, setDuos } = useBattlegroundsQueue(filters, setFilters);
+  const url = filters ? gameStatsUrl({ mode: 'battlegrounds', period: filters.period, duos, mmr: filters.mmr }) : null;
   const stats = useCabinetQuery(url, parseBattlegrounds);
   // The bracket only changes the comparison, so it is offered only while the comparison is shown.
   const withGlobal = stats.data?.global.availability === 'available';
@@ -86,7 +87,7 @@ export function CabinetBattlegroundsPage() {
       <CabinetPageHeader title="Поля сражений" />
       {filters ? (
         <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })}
-          duos={filters.duos === true} onDuos={duos => setFilters({ duos: duos || null })}
+          duos={duos} onDuos={setDuos}
           mmr={filters.mmr} onMmr={withGlobal ? mmr => setFilters({ mmr }) : undefined} />
       ) : null}
       <div className="player-cabinet-stack" aria-busy={stats.status === 'loading' || undefined}>

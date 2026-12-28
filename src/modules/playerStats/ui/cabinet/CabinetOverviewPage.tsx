@@ -4,9 +4,11 @@ import { useStatsOverview } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import type { OverviewBattlegrounds, OverviewConstructed, StatsOverview } from '../../model/cabinet';
 import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
-import { CLASS_LABELS, MODE_LABELS, formatGameDate, formatNumber, formatPercent, formatSigned, rankLabel } from '../../model/format';
+import { MODE_LABELS, formatGameDate, formatNumber, formatPercent, formatSigned, pluralGames, rankLabel } from '../../model/format';
+import { rankLine } from '../../model/rankLine';
 import type { PlayerStatsMode } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
+import { RANK_AXIS } from '../RankTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
 import { useCabinet } from './CabinetContext';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
@@ -16,18 +18,18 @@ type Metric = { label: string; value: string; tone?: 'better' | 'worse'; change?
 
 const toneOf = (value: number | null) => (value === null || value === 0 ? undefined : value > 0 ? 'better' as const : 'worse' as const);
 
-function battlegroundsMetrics(mode: OverviewBattlegrounds): Metric[] {
+function battlegroundsMetrics(mode: OverviewBattlegrounds, duos: boolean): Metric[] {
   return [
     { label: 'Рейтинг', value: formatNumber(mode.currentRating), change: mode.ratingChange },
     { label: 'Среднее место', value: formatNumber(mode.averagePlacement, 2) },
-    { label: 'Топ-4', value: formatPercent(mode.top4Rate) },
+    { label: duos ? 'Топ-2' : 'Топ-4', value: formatPercent(mode.top4Rate) },
     { label: 'Игр', value: formatNumber(mode.games) },
   ];
 }
 
 function constructedMetrics(mode: OverviewConstructed): Metric[] {
   return [
-    { label: 'Ранг сейчас', value: rankLabel(mode.currentRank) },
+    { label: 'Последний ранг', value: rankLabel(mode.currentRank) },
     { label: 'Винрейт', value: formatPercent(mode.winrate), tone: mode.winrate === null ? undefined : toneOf(mode.winrate - 50) },
     { label: 'Лучший ранг', value: rankLabel(mode.bestRank) },
     { label: 'Игр', value: formatNumber(mode.games) },
@@ -39,17 +41,18 @@ function arenaMetrics(arena: StatsOverview['arena']): Metric[] {
   return [
     { label: 'Среднее побед', value: formatNumber(arena.averageWins, 2) },
     { label: 'Винрейт игр', value: formatPercent(arena.gameWinrate), tone: arena.gameWinrate === null ? undefined : toneOf(arena.gameWinrate - 50) },
-    { label: 'Лучший забег', value: best ? `${best.wins}–${best.losses}, ${CLASS_LABELS[best.playerClass]}` : '—' },
+    { label: 'Лучший забег', value: best ? `${best.wins}–${best.losses}` : '—' },
     { label: 'Забегов', value: formatNumber(arena.runs) },
   ];
 }
 
-function ModeCard({ mode, games, played, metrics, extra, filters }: {
-  mode: PlayerStatsMode; games: number; played: number; metrics: Metric[]; extra?: string | null; filters: Filters;
+function ModeCard({ mode, games, played, metrics, extra, address }: {
+  /** Games of the period, or Arena runs known only by their record. */
+  mode: PlayerStatsMode; games: number; played: number; metrics: Metric[]; extra?: string | null; address: Partial<Filters>;
 }) {
   return (
     <li>
-      <a className="player-cabinet-mode" data-mode={mode} href={cabinetHref({ section: mode }, { period: filters.period })}>
+      <a className="player-cabinet-mode" data-mode={mode} href={cabinetHref({ section: mode }, address)}>
         <span className="player-cabinet-mode__head">
           <img src={`/patch-notes/mode-${mode}-96.webp`} alt="" width={40} height={40} decoding="async" />
           <strong>{MODE_LABELS[mode]}</strong>
@@ -69,57 +72,67 @@ function ModeCard({ mode, games, played, metrics, extra, filters }: {
   );
 }
 
-function Trend({ title, points, format, leftAxis }: {
-  title: string; points: Array<{ startedAt: number; value: number }>; format: (value: number) => string; leftAxis?: number;
+type TrendPoint = { startedAt: number; value: number; text: string };
+
+function Trend({ title, points, format, ticks, leftAxis }: {
+  title: string; points: TrendPoint[]; format: (value: number) => string; ticks?: (low: number, high: number) => number[]; leftAxis?: number;
 }) {
-  const timeline = useMemo(() => points.map(point => ({ ...point, id: String(point.startedAt) })), [points]);
+  const timeline = useMemo(() => points.map((point, index) => ({ ...point, id: String(index) })), [points]);
   return (
     <figure className="player-cabinet-trend">
       <figcaption>{title}</figcaption>
-      <GameTimeline points={timeline} label={`${title}: ${points.length} игр`} formatValue={format} leftAxis={leftAxis}
-        describe={point => `${formatGameDate(point.startedAt)}: ${format(point.value)}`}
+      <GameTimeline points={timeline} label={`${title}: ${pluralGames(points.length)}`} formatValue={format} ticks={ticks} leftAxis={leftAxis}
+        describe={point => `${formatGameDate(point.startedAt)}: ${point.text}`}
         renderCard={point => (
           <div className="player-stats-timeline__card-head">
-            <div><small>{formatGameDate(point.startedAt)}</small><strong>{format(point.value)}</strong></div>
+            <div><small>{formatGameDate(point.startedAt)}</small><strong>{point.text}</strong></div>
           </div>
         )} />
     </figure>
   );
 }
 
-/** «Платина 10» beside the axis. */
-const RANK_AXIS = 84;
-const rankFromValue = (value: number) => rankLabel({ starLevel: Math.round(value / 4), stars: 0, legendRank: null });
+function RatingTrend({ title, series }: { title: string; series: OverviewBattlegrounds['series'] }) {
+  const points = useMemo(() => series.map(({ startedAt, rating }) => ({ startedAt, value: rating, text: formatNumber(rating) })), [series]);
+  return points.length > 1 ? <Trend title={title} points={points} format={value => formatNumber(Math.round(value))} /> : null;
+}
+
+function RankTrend({ title, series }: { title: string; series: OverviewConstructed['series'] }) {
+  const line = useMemo(() => rankLine(series.map(point => ({ ...point, text: rankLabel(point.rank) }))), [series]);
+  return line.points.length > 1
+    ? <Trend title={title} points={line.points} format={line.formatValue} ticks={line.ticks} leftAxis={RANK_AXIS} /> : null;
+}
 
 export function CabinetOverviewBody({ overview, filters }: { overview: StatsOverview; filters: Filters }) {
   const { modes } = useCabinet();
-  const trends = [
-    overview.battlegrounds.series.length > 1 && <Trend key="bg" title="Рейтинг Полей сражений"
-      points={overview.battlegrounds.series.map(point => ({ startedAt: point.startedAt, value: point.rating }))}
-      format={value => formatNumber(Math.round(value))} />,
-    overview.standard.series.length > 1 && <Trend key="standard" title="Ранг в Стандарте" points={overview.standard.series} format={rankFromValue} leftAxis={RANK_AXIS} />,
-    overview.wild.series.length > 1 && <Trend key="wild" title="Ранг в Вольном" points={overview.wild.series} format={rankFromValue} leftAxis={RANK_AXIS} />,
-  ].filter(Boolean);
+  const { battlegrounds: solo, standard, wild } = overview;
+  const hasTrend = [solo, overview.duos, standard, wild].some(mode => mode.series.length > 1);
   // Solo leads; an account that played only Duos in the period sees its Duos numbers instead.
-  const soloShown = overview.battlegrounds.games > 0 || overview.duos.games === 0;
-  const battlegrounds = soloShown ? overview.battlegrounds : overview.duos;
+  const soloShown = solo.games > 0 || overview.duos.games === 0;
+  const period = { period: filters.period };
   const duos = !soloShown ? 'Только дуо' : overview.duos.games > 0
-    ? `Дуо: ${formatNumber(overview.duos.games)} игр, среднее место ${formatNumber(overview.duos.averagePlacement, 2)}` : null;
+    ? `Дуо: ${pluralGames(overview.duos.games)}, среднее место ${formatNumber(overview.duos.averagePlacement, 2)}` : null;
   return (
     <>
       <CabinetSection id="cabinet-modes" title="Режимы" lead>
         <ul className="player-cabinet-modes">
-          <ModeCard mode="battlegrounds" games={overview.battlegrounds.games + overview.duos.games} played={modes.battlegrounds}
-            metrics={battlegroundsMetrics(battlegrounds)} extra={duos} filters={filters} />
-          <ModeCard mode="standard" games={overview.standard.games} played={modes.standard} metrics={constructedMetrics(overview.standard)} filters={filters} />
-          <ModeCard mode="wild" games={overview.wild.games} played={modes.wild} metrics={constructedMetrics(overview.wild)} filters={filters} />
-          <ModeCard mode="arena" games={overview.arena.games} played={modes.arena} metrics={arenaMetrics(overview.arena)} filters={filters} />
+          <ModeCard mode="battlegrounds" games={solo.games + overview.duos.games} played={modes.battlegrounds}
+            metrics={battlegroundsMetrics(soloShown ? solo : overview.duos, !soloShown)} extra={duos}
+            address={soloShown ? period : { ...period, duos: true }} />
+          <ModeCard mode="standard" games={standard.games} played={modes.standard} metrics={constructedMetrics(standard)} address={period} />
+          <ModeCard mode="wild" games={wild.games} played={modes.wild} metrics={constructedMetrics(wild)} address={period} />
+          <ModeCard mode="arena" games={overview.arena.games || overview.arena.runs} played={modes.arena} metrics={arenaMetrics(overview.arena)} address={period} />
         </ul>
       </CabinetSection>
-      {trends.length ? (
+      {hasTrend ? (
         <CabinetSection id="cabinet-trends" title="Рейтинг и ранг"
           description="До 100 последних игр.">
-          <div className="player-cabinet-trends">{trends}</div>
+          <div className="player-cabinet-trends">
+            <RatingTrend title="Рейтинг Полей сражений" series={solo.series} />
+            <RatingTrend title="Рейтинг в дуо" series={overview.duos.series} />
+            <RankTrend title="Ранг в Стандарте" series={standard.series} />
+            <RankTrend title="Ранг в Вольном" series={wild.series} />
+          </div>
         </CabinetSection>
       ) : null}
       <CabinetSection id="cabinet-latest" title="Последние игры"

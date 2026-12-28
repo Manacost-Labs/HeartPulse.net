@@ -10,7 +10,7 @@ import {
   createYearReviewRouter,
   readPlayerGames,
   type PlayerGame,
-  type CountStatisticsEvents,
+  type CountStatisticsEventsByField,
   type GlobalStatisticsSources,
   type GlobalStatsEntitlement,
   type LoadStatisticsEvent,
@@ -21,7 +21,7 @@ type RegisterPlayerGamesDependencies = {
   app: Application;
   /** The tracker ingestion repository's readers: the statistics never read its table directly. */
   loadEvents: LoadStatisticsEvents;
-  countEvents: CountStatisticsEvents;
+  countEventsByField: CountStatisticsEventsByField;
   /** One event of the account by id, for the game page; without it every game answers 404. */
   loadEvent?: LoadStatisticsEvent;
   userAuth: (request: Request) => { id: string } | null;
@@ -63,7 +63,7 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
   if (environment.PLAYER_STATS_ENABLED !== '1') return { invalidate: () => {}, readGames: () => [] };
   const service = createPlayerStatsService({
     loadEvents: dependencies.loadEvents,
-    countEvents: dependencies.countEvents,
+    countEventsByField: dependencies.countEventsByField,
     global: dependencies.global,
     resolveCardNames: dependencies.resolveCardNames,
     resolveCardMeta: dependencies.resolveCardMeta,

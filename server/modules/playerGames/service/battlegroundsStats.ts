@@ -1,4 +1,4 @@
-import type { PlayerGame } from '../model/game.js';
+import { knownRatings, type PlayerGame } from '../model/game.js';
 import type { GlobalBattlegroundsHero } from '../model/globalSources.js';
 import { recentBattlegroundsGames } from './recentGames.js';
 import {
@@ -75,7 +75,8 @@ export function buildBattlegroundsStats(
   const slots = options.duos ? 4 : 8;
   const chronological = [...games].sort((left, right) => left.startedAt - right.startedAt);
   const rated = chronological.filter(game => game.battlegrounds.ratingAfter !== null);
-  const ratings = rated.map(game => game.battlegrounds.ratingAfter as number);
+  // The rating after a game is sometimes not read in time; the one before the next game then still counts.
+  const ratings = chronological.flatMap(game => knownRatings(game.battlegrounds));
   const deltas = chronological.map(ratingDelta).filter((value): value is number => value !== null);
   const placements = placementCounts(games, slots);
   const byHero = new Map<string, BattlegroundsGame[]>();

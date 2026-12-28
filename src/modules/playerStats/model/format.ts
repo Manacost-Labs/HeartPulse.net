@@ -90,8 +90,20 @@ export function formatGameDay(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
+/** «3 дек.» in the viewer's time zone (own games only); another year adds it. */
+export function formatPlayedDay(timestamp: number, now = Date.now()): string {
+  const date = new Date(timestamp);
+  const year = date.getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' as const } : {};
+  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', ...year });
+}
+
 export function pluralGames(count: number): string {
   return `${count.toLocaleString('ru-RU')} ${pluralRu(count, 'игра', 'игры', 'игр')}`;
+}
+
+/** «12–7», and «12–7–1» with a tie: a tie is neither a win nor a loss. */
+export function formatRecord({ games, wins, ties = 0 }: WinLoss): string {
+  return [wins, games - wins - ties, ...(ties ? [ties] : [])].map(value => formatNumber(value)).join('–');
 }
 
 /** Card render served through the site's image cache; it works for heroes and minions alike. */

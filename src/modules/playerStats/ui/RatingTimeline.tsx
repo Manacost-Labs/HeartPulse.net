@@ -19,7 +19,7 @@ export function RatingTimeline({ points, names, cardMeta }: {
   return (
     <GameTimeline
       points={timeline}
-      label={`Рейтинг после каждой из ${points.length} игр`}
+      label={`Рейтинг после каждой игры, всего ${points.length}`}
       formatValue={value => formatNumber(Math.round(value))}
       describe={point => `${formatGameDate(point.startedAt)}: ${heroName(point.heroCardId)}, ${point.placement}-е место, рейтинг ${point.rating}`}
       renderCard={point => (
@@ -37,7 +37,7 @@ export function RatingTimeline({ points, names, cardMeta }: {
                 <dt>Рейтинг</dt>
                 <dd>
                   {formatNumber(point.rating)}
-                  {point.delta !== null ? <span data-tone={point.delta >= 0 ? 'better' : 'worse'}> ({formatSigned(point.delta)})</span> : null}
+                  {point.delta !== null ? <span data-tone={point.delta > 0 ? 'better' : point.delta < 0 ? 'worse' : undefined}> ({formatSigned(point.delta)})</span> : null}
                 </dd>
               </div>
             </dl>

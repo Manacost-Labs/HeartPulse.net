@@ -92,7 +92,7 @@ export function CabinetLayout({ state, loginHref, onRetry, children }: {
               <WhatAppears />
               <a className="player-cabinet-button" href="/download/"><Download size={18} aria-hidden="true" />Установить Hearthpulse</a>
             </StateCard>
-          ) : <CabinetProvider value={{ modes: state.modes }}>{children}</CabinetProvider>}
+          ) : <CabinetProvider value={{ modes: state.modes, queues: state.queues }}>{children}</CabinetProvider>}
       </div>
     </div>
   );

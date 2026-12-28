@@ -23,7 +23,7 @@ const registered = registerPlayerGames({
   app,
   environment: { PLAYER_STATS_ENABLED: '1' },
   loadEvents: repository.listEvents,
-  countEvents: repository.countEvents,
+  countEventsByField: repository.countEventsByField,
   loadEvent: repository.getEvent,
   userAuth: request => (request.headers.cookie === 'session=1' ? { id: 'user-1' } : request.headers.cookie === 'session=2' ? { id: 'user-2' } : null),
   hasEntitlement: async () => false,

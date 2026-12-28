@@ -2,9 +2,9 @@
  * What the profile statistics draw, computed from one answer of
  * `/api/{account,profiles/<id>}/game-stats`. The components only render.
  */
-import { CLASS_LABELS, formatDuration, formatNumber, formatPercent, formatSigned, rankLabel, winrate } from './format';
+import { CLASS_LABELS, formatDuration, formatNumber, formatPercent, formatRecord, formatSigned, rankLabel, winrate } from './format';
 import type { ProfileStatsText } from './profileText';
-import type { ArenaStats, BattlegroundsStats, ConstructedStats, PlayerStats } from './stats';
+import type { ArenaStats, BattlegroundsQueues, BattlegroundsStats, ConstructedStats, PlayerStats, WinLoss } from './stats';
 
 type HearthstoneClass = ConstructedStats['classes'][number]['playerClass'];
 type Result = 'win' | 'loss' | 'tie';
@@ -52,8 +52,8 @@ export type DeckCard = {
   subtitle: string;
   playerClass: HearthstoneClass;
   games: number;
-  wins: number;
-  losses: number;
+  /** «12–7», or «12–7–1» with a tie. */
+  record: string;
   rate: number | null;
   tone: Tone;
   low: boolean;
@@ -76,8 +76,7 @@ export function deckCards(stats: ConstructedStats): DeckCard[] {
       subtitle: deck.deckName && deck.archetype ? `${CLASS_LABELS[deck.playerClass]}, ${deck.archetype}` : CLASS_LABELS[deck.playerClass],
       playerClass: deck.playerClass,
       games: deck.games,
-      wins: deck.wins,
-      losses: deck.games - deck.wins,
+      record: formatRecord(deck),
       rate,
       tone: winrateTone(rate),
       low: deck.games < LOW_SAMPLE,
@@ -89,17 +88,17 @@ export function deckCards(stats: ConstructedStats): DeckCard[] {
   });
 }
 
-export type HeatCell = { games: number; wins: number; rate: number | null; tone: Tone; low: boolean };
+export type HeatCell = WinLoss & { rate: number | null; tone: Tone; low: boolean };
 export type Heatmap = {
   /** The player's classes by games, then `all`: every game against that opponent. */
   columns: Array<{ key: HearthstoneClass | 'all'; games: number }>;
   rows: Array<{ opponent: HearthstoneClass; cells: HeatCell[] }>;
 };
 
-const cell = (entry: { games: number; wins: number } | undefined): HeatCell => {
+const cell = (entry: WinLoss | undefined): HeatCell => {
   const games = entry?.games ?? 0;
   const rate = entry ? winrate(entry) : null;
-  return { games, wins: entry?.wins ?? 0, rate, tone: games < LOW_SAMPLE ? 0 : winrateTone(rate), low: games < LOW_SAMPLE };
+  return { games, wins: entry?.wins ?? 0, ties: entry?.ties, rate, tone: games < LOW_SAMPLE ? 0 : winrateTone(rate), low: games < LOW_SAMPLE };
 };
 
 /** The same grid turned: the player's classes as rows, opponents and «Всего» as columns (wide screens). */
@@ -137,7 +136,7 @@ export function summaryItems(stats: PlayerStats, text: ProfileStatsText): Summar
   const { summary } = stats;
   const items: SummaryItem[] = [
     { id: 'winrate', label: text.winrate, value: formatPercent(summary.winrate), tone: winrateTone(summary.winrate),
-      caption: `${formatNumber(summary.wins)}–${formatNumber(summary.losses)}` },
+      caption: formatRecord({ games: stats.games, wins: summary.wins, ties: summary.ties }) },
     { id: 'games', label: text.games, value: formatNumber(stats.games),
       caption: summary.averageDurationSeconds === null ? undefined : `${text.averageGame} ${formatDuration(summary.averageDurationSeconds)}` },
   ];
@@ -172,15 +171,25 @@ function battlegroundsItems(stats: BattlegroundsStats, text: ProfileStatsText, h
 
 function arenaItems(stats: ArenaStats, text: ProfileStatsText, hours: (seconds: number) => string): SummaryItem[] {
   const { summary } = stats;
+  const full = summary.fullRuns ?? summary.twelveWinRuns;
   return [
     { id: 'average', label: text.averageWins, value: formatNumber(summary.averageWins, 2),
       caption: `${text.runs} ${formatNumber(summary.runs)}` },
     { id: 'best', label: text.bestRun, value: summary.bestRun ? `${summary.bestRun.wins}–${summary.bestRun.losses}` : '—',
-      caption: summary.twelveWinRuns ? `${text.twelveWins} ${formatNumber(summary.twelveWinRuns)}` : undefined },
+      caption: full ? `${text.fullRuns} ${formatNumber(full)}` : undefined },
     { id: 'winrate', label: text.gameWinrate, value: formatPercent(summary.gameWinrate), tone: winrateTone(summary.gameWinrate),
       caption: `${formatNumber(summary.wins)}–${formatNumber(summary.losses)}` },
     { id: 'time', label: text.timePlayed, value: hours(summary.timePlayedSeconds) },
   ];
+}
+
+/**
+ * The Battlegrounds tab opens on Duos only when every game is in Duos, so a
+ * Duos player does not land on an empty Solo page. Without the queue counts
+ * (an older server) it opens on Solo as before.
+ */
+export function openOnDuos(queues: BattlegroundsQueues | null): boolean {
+  return queues !== null && queues.solo === 0 && queues.duos > 0;
 }
 
 /** Share of games per place in percent, and the places that count as a good finish (top half). */

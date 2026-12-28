@@ -12,28 +12,39 @@ const NOW = Date.UTC(2026, 11, 9, 20);
 const run = (index: number, playerClass: ArenaRun['playerClass'], wins: number, losses: number, extra: Partial<ArenaRun> = {}): ArenaRun => ({
   runId: `arena-${String(index).padStart(4, '0')}`, playerClass, wins, losses, games: wins + losses,
   startedAt: NOW - (12 - index) * DAY, lastPlayedAt: NOW - (12 - index) * DAY + 5 * 3_600_000,
-  complete: wins >= 12 || losses >= 3, underground: false, ...extra,
+  complete: true, underground: false, ...extra,
 });
+const underground = { underground: true };
 
+/** The regular Arena ends at 5 wins or 2 losses, Underground at 12 or 3; the newest run is still played. */
 const RUNS: ArenaRun[] = [
-  run(1, 'MAGE', 3, 3), run(2, 'PALADIN', 9, 3), run(3, 'ROGUE', 5, 3), run(4, 'PALADIN', 12, 1),
-  run(5, 'WARLOCK', 1, 3), run(6, 'MAGE', 6, 3, { underground: true }), run(7, 'HUNTER', 4, 3), run(8, 'PALADIN', 7, 3),
-  run(9, 'DRUID', 2, 3), run(10, 'MAGE', 8, 3, { underground: true }), run(11, 'ROGUE', 4, 3), run(12, 'PALADIN', 3, 1),
+  run(1, 'MAGE', 3, 2), run(2, 'PALADIN', 9, 3, underground), run(3, 'ROGUE', 5, 1), run(4, 'PALADIN', 12, 1, underground),
+  run(5, 'WARLOCK', 1, 2), run(6, 'MAGE', 6, 3, underground), run(7, 'HUNTER', 4, 2), run(8, 'PALADIN', 5, 0),
+  run(9, 'DRUID', 2, 2), run(10, 'MAGE', 8, 3, underground), run(11, 'ROGUE', 4, 2), run(12, 'PALADIN', 3, 1, { complete: false }),
 ].reverse();
 
+const total = (runs: readonly ArenaRun[], pick: (entry: ArenaRun) => number) => runs.reduce((sum, entry) => sum + pick(entry), 0);
+const averageWins = (runs: readonly ArenaRun[]) => {
+  const finished = runs.filter(entry => entry.complete);
+  return finished.length ? Math.round((total(finished, entry => entry.wins) / finished.length) * 100) / 100 : null;
+};
+const kind = (own: boolean) => {
+  const runs = RUNS.filter(entry => entry.underground === own);
+  return { runs: runs.length, averageWins: averageWins(runs) };
+};
+const GAMES = total(RUNS, entry => entry.games);
+const WINS = total(RUNS, entry => entry.wins);
+
 export const ARENA_STATS_FIXTURE: ArenaStats = {
-  mode: 'arena', period: 'all', games: 105,
-  summary: { runs: 12, averageWins: 5.33, bestRun: RUNS.find(entry => entry.wins === 12) ?? null, twelveWinRuns: 1, wins: 64, losses: 34,
-    gameWinrate: 65.3, timePlayedSeconds: 75_600 },
+  mode: 'arena', period: 'all', games: GAMES,
+  summary: { runs: RUNS.length, averageWins: averageWins(RUNS), bestRun: RUNS.find(entry => entry.wins === 12) ?? null, twelveWinRuns: 1, fullRuns: 3,
+    byArena: { regular: kind(false), underground: kind(true) }, wins: WINS, losses: GAMES - WINS,
+    gameWinrate: Math.round((WINS / GAMES) * 1_000) / 10, timePlayedSeconds: GAMES * 720 },
   runs: RUNS,
-  classes: [
-    { playerClass: 'PALADIN', runs: 4, averageWins: 7.75, games: 39, wins: 31 },
-    { playerClass: 'MAGE', runs: 3, averageWins: 5.67, games: 26, wins: 17 },
-    { playerClass: 'ROGUE', runs: 2, averageWins: 4.5, games: 15, wins: 9 },
-    { playerClass: 'HUNTER', runs: 1, averageWins: 4, games: 7, wins: 4 },
-    { playerClass: 'DRUID', runs: 1, averageWins: 2, games: 5, wins: 2 },
-    { playerClass: 'WARLOCK', runs: 1, averageWins: 1, games: 4, wins: 1 },
-  ],
+  classes: (['PALADIN', 'MAGE', 'ROGUE', 'HUNTER', 'DRUID', 'WARLOCK'] as const).map(playerClass => {
+    const runs = RUNS.filter(entry => entry.playerClass === playerClass);
+    return { playerClass, runs: runs.length, averageWins: averageWins(runs), games: total(runs, entry => entry.games), wins: total(runs, entry => entry.wins) };
+  }),
   recentGames: [],
   global: { availability: 'none' },
 };

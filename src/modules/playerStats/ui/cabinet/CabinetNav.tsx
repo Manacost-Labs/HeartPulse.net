@@ -5,8 +5,8 @@ import { CABINET_NAV, cabinetPath, type CabinetSection } from '../../model/cabin
  * The sections of the statistics, shown in the bar of the player's pages (src/app/shell/AccountBar.tsx, which
  * also owns the styles). Plain links; the public navigation bridge turns them into client navigations.
  *
- * No game counts here: `/modes` counts tracker events, which Standard and Wild share and which include Arena
- * run records, so a number would mislead.
+ * No game counts here: `/modes` counts tracker events, Arena run records among them, so a number would differ
+ * from the games the pages show.
  */
 export function CabinetNav({ current }: { current: CabinetSection | null }) {
   const list = useRef<HTMLUListElement>(null);
