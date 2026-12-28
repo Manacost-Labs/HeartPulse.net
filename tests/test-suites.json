@@ -267,6 +267,7 @@
         "tests/scroll-behavior.test.ts",
         "tests/content-card-hover.test.mjs",
         "tests/loading-keyframes.test.mjs",
+        "tests/tracker-scene-version.test.mjs",
         "tests/loading-surface.test.tsx",
         "tests/next-public-first-paint-loaders.test.ts",
         "tests/data-visualizations.test.ts",

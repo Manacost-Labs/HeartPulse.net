@@ -43,7 +43,12 @@ export const PROFILE_URL = '/?login=register';
 export const SIGN_IN_URL = '/?login';
 
 const ROOT = '/main_assets/app/scenes';
-export const sceneFile = (name: string) => `${ROOT}/${name}`;
+/**
+ * Browsers and the edges keep a picture for a month without asking again, so a new one needs a new address.
+ * This is the digest of the whole folder; tests/tracker-scene-version.test.mjs prints it when a file changes.
+ */
+const VERSION = '658002cd';
+export const sceneFile = (name: string) => `${ROOT}/${name}?v=${VERSION}`;
 /** The camera comes close to these tables, so they also have a picture for that. */
 const LARGE: BoardId[] = ['match', 'fight'];
 export const boardSrcSet = (board: BoardId, lang: LandingLang, type: 'avif' | 'webp') =>
