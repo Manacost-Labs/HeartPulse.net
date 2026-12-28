@@ -40,7 +40,8 @@ export function SceneWorld({ data, lang, stop, alt = '', first = false, still = 
             alt={board === data.rest.board ? alt : ''}
             loading={first && board === data.rest.board ? 'eager' : 'lazy'}
             fetchPriority={first && board === data.rest.board ? 'high' : undefined}
-            decoding="async"
+            // The sharp file replaces the small one in this picture: decoded apart from the paint, it would leave the table black for a moment.
+            decoding={first && board === data.rest.board ? 'sync' : 'async'}
           />
         </picture>
       ))}

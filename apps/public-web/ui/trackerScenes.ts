@@ -138,6 +138,8 @@ export type FilmShot = { scene: SceneId; id: string; board: BoardId };
 
 // The whole height of the table: a phone sees the average place of all four heroes.
 const HERO = { id: 'hero', shot: shot('heroes', [0.5, 0.2, 1.05, 0.16], [0.503, 0.35, 1]) };
+/** Both deck lists. The phone picture of the page about a Mac is cut by this camera: run `render:tracker-phone-scene` after moving it. */
+const LIKELY = { id: 'likely', shot: shot('match', [0.8, 0.2, 1.5], [0.788, 0.16, 1.9]) };
 const ODDS = { id: 'odds', shot: shot('fight', [0.5, 0, 2.1], [0.5, 0, 1.9]) };
 
 const FILMS: Record<FilmId, { id: SceneId; rest: Shot; stops: SceneData['stops'] }[]> = {
@@ -148,7 +150,7 @@ const FILMS: Record<FilmId, { id: SceneId; rest: Shot; stops: SceneData['stops']
     { id: 'match', rest: shot('match', [0.5, 0, 1], [0.5, 0, 1.04]), stops: [
       { id: 'left', shot: shot('match', [1, 0.33, 1.4], [1, 0.2, 1.7]) },
       { id: 'drawn', shot: shot('match', [0.497, 0, 2.3], [0.478, 0, 1.9]) },
-      { id: 'likely', shot: shot('match', [0.8, 0.2, 1.5], [0.788, 0.16, 1.9]) },
+      LIKELY,
     ] },
     { id: 'battlegrounds', rest: shot('fight', [0.5, 0, 1], [0.5, 0, 1]), stops: [HERO, ODDS] },
   ],
@@ -172,8 +174,7 @@ const FILMS: Record<FilmId, { id: SceneId; rest: Shot; stops: SceneData['stops']
 
 /** The table of the page about a Mac and Linux: the camera of the home film that has both deck lists in view. */
 export function computersScene(lang: LandingLang) {
-  const { data } = filmScenes('home', lang).scenes[1];
-  return { data, stop: data.stops[2] };
+  return { data: { ...sceneData('match', lang), stops: [LIKELY] }, stop: LIKELY };
 }
 /** The same view for a phone in one picture, the overlay included (`scripts/render-tracker-phone-scene.mjs`). */
 export const computersPhone = (lang: LandingLang, type: 'avif' | 'webp') => `computers-${lang}-phone.${type}`;

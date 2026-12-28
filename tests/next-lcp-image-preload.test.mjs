@@ -127,6 +127,8 @@ test('a phone fetches only its own small first table on every tracker page', asy
     if (!film) { assert.equal(path.endsWith('/mac-linux/'), true, path); continue; }
     assert.equal((film.match(/data-board=/g) ?? []).length, 1, `${path}: one table until the page has loaded`);
     assert.ok(!/data-piece="[^"]+"[^>]*data-shown="false"/.test(film), `${path}: no hidden overlay pieces`);
+    // An asynchronous decode painted the table black while the sharp file replaced the small one.
+    assert.match(film, /<img [^>]*-1920\.webp[^>]*decoding="sync"/, `${path}: the swap of the files must not flash`);
     assert.match(film, /<source media="\(max-width: 767px\)" type="image\/avif" srcSet="[^"]+-1080\.avif/i, path);
   }
 });
