@@ -2,7 +2,7 @@
 
 /* The face from the picture of a Battlegrounds hero, without its frame; a browser without object-view-box shows the middle of the picture. */
 .player-cabinet-portrait { border-radius: 50%; object-fit: cover; object-position: 50% 22%; object-view-box: inset(22% 32% 44.6% 22%); }
-.player-cabinet-neighbours { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.player-cabinet-neighbours { display: flex; flex-wrap: wrap; gap: 0 clamp(12px, 3vw, 24px); }
 .player-cabinet-game-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .player-cabinet-copy { display: inline-flex; flex-wrap: wrap; align-items: center; }
 .player-cabinet-copy [role='status']:not(:empty) { margin-left: 12px; color: var(--g-soft); font-size: 15px; }
