@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { publicDocumentHeaders } from './documentCaching.mjs';
+import { publicDocumentHeaders, trackerDocumentHeaders } from './documentCaching.mjs';
 import { contentSecurityPolicyHeaders } from './contentSecurityPolicy.mjs';
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -40,7 +40,7 @@ const config = {
   // Anonymous public documents may be restored from the back/forward cache.
   // The CSP is report-only and off unless the build sets its flag (docs/specs/csp.md).
   async headers() {
-    return [...publicDocumentHeaders(), ...prerenderedQueryRobotsHeaders(), ...contentSecurityPolicyHeaders()];
+    return [...publicDocumentHeaders(), ...trackerDocumentHeaders(), ...prerenderedQueryRobotsHeaders(), ...contentSecurityPolicyHeaders()];
   },
   poweredByHeader: false,
   reactStrictMode: true,

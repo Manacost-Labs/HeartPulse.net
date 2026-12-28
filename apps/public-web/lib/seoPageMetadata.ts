@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { SeoDataValues } from '@/src/seo/dataTemplate';
-import { seoPageForExactPath, seoPageText } from '@/src/seo/registry';
+import { type PublicSeoPage, seoPageForExactPath, seoPageText } from '@/src/seo/registry';
 import { resolvePublicUrlPolicy } from '@/src/shared/seo/publicUrlPolicy';
 import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImagePath, shareImageSectionForPath } from '@/shared/shareImages';
 import { type PageSearchParams, searchParamsQuery } from './searchParams';
@@ -31,6 +31,25 @@ async function readDataValues(source: SeoDataSource | undefined, query: string):
   }
 }
 
+function publicPageUrl(pathname: string): string {
+  return `${SITE_URL}${pathname === '/' ? '/' : `${pathname}/`}`;
+}
+
+/**
+ * `hreflang` links of a page that exists in both languages. The set names the
+ * page itself too, and readers of any other language are sent to the English page.
+ */
+function languageAlternates(seo: PublicSeoPage) {
+  if (!seo.translation) return {};
+  const [ru, en] = seo.language ? [seo.translation, seo.pathname] : [seo.pathname, seo.translation];
+  return { languages: { ru: publicPageUrl(ru), en: publicPageUrl(en), 'x-default': publicPageUrl(en) } };
+}
+
+function openGraphLocale(seo: PublicSeoPage) {
+  const [locale, other] = seo.language ? ['en_US', 'ru_RU'] : ['ru_RU', 'en_US'];
+  return { locale, ...(seo.translation ? { alternateLocale: other } : {}) };
+}
+
 /**
  * Metadata of a page registered in `config/public-seo-pages.json`: registry
  * title and description, with canonical and robots decided by the public URL
@@ -48,13 +67,14 @@ export async function seoRegistryMetadata(
   const { title, description } = seoPageText(seo, data);
   const metadata: Metadata = { title, description, robots: policy.robots };
   if (!seo.sitemap) return metadata;
-  const pageUrl = `${SITE_URL}${seo.pathname === '/' ? '/' : `${seo.pathname}/`}`;
+  const pageUrl = publicPageUrl(seo.pathname);
   const shareImage = shareImagePath(shareImageSectionForPath(seo.pathname));
   return {
     ...metadata,
-    alternates: { canonical: policy.canonicalUrl ?? pageUrl },
+    // A noindex address (`/?login`) names no translations: only the indexed page does.
+    alternates: { canonical: policy.canonicalUrl ?? pageUrl, ...(policy.robots.startsWith('noindex') ? {} : languageAlternates(seo)) },
     openGraph: {
-      type: 'website', url: pageUrl, siteName: 'HearthPulse', locale: 'ru_RU',
+      type: 'website', url: pageUrl, siteName: 'HearthPulse', ...openGraphLocale(seo),
       title, description,
       images: [{ url: shareImage, alt: shareImageAlt, width: SHARE_IMAGE_WIDTH, height: SHARE_IMAGE_HEIGHT }],
     },

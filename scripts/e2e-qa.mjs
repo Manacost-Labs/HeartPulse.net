@@ -2659,28 +2659,24 @@ for (const [source, destination] of [
   try {
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     await waitForAuthenticatedShell(page);
-    await page.waitForSelector('.app-landing__copy--ru h1', { visible: true });
+    await page.waitForSelector('#tracker-ru h1', { visible: true });
     const landing = await page.evaluate(() => ({
       shell: [...document.querySelectorAll('.arena-sidebar, .arena-mobile-topbar, .arena-mobile-tabbar')].filter(node => node.checkVisibility()).length,
       profile: document.querySelector('#tracker-ru .tl-header__cta')?.getAttribute('href'),
       missing: [...document.querySelectorAll('.tl-header a[href^="#"]')].filter(a => !document.querySelector(a.hash)).map(a => a.hash),
-      stats: Boolean(document.querySelector('.app-landing a[href="https://hs-manacost.ru/meta/"]')),
-      tracker: document.querySelector('.app-landing')?.innerText.includes('январе 2027 года'),
+      stats: Boolean(document.querySelector('.tracker-home a[href="https://hs-manacost.ru/meta/"]')),
+      tracker: document.querySelector('.tracker-home')?.innerText.includes('январе 2027 года'),
     }));
     if (landing.shell || landing.profile !== '/?login=register' || landing.missing.length
       || !landing.stats || !landing.tracker) failures.push(`tracker landing: ${JSON.stringify(landing)}`);
-    await auditAccessibility(page, 'tracker home', '.app-landing');
+    await auditAccessibility(page, 'tracker home', '.tracker-home');
     await page.click('#tracker-ru .tl-header__features');
     await page.waitForSelector('#tracker-menu-ru', { visible: true });
     await auditAccessibility(page, 'tracker menu', '#tracker-menu-ru');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#tracker-menu-ru', { hidden: true });
-    await page.click('label[for="app-landing-en"]');
-    await page.waitForSelector('.app-landing__copy--en', { visible: true });
-    await page.click('label[for="app-landing-ru"]');
-    await page.waitForSelector('.app-landing__copy--ru', { visible: true });
     await page.screenshot({ path: `${OUT}/tracker-home.png`, fullPage: true });
-    await page.click('.app-landing__copy--ru .tracker-profile');
+    await page.click('#tracker-ru .tracker-profile');
     await page.waitForSelector('.account-dashboard', { visible: true, timeout: 15000 });
     // The account has the bar of the app; the sidebar of the site is on its other pages.
     await page.goto(`${BASE}/privacy/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });

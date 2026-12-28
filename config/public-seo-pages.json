@@ -4,8 +4,47 @@
     "/": {
       "policyRouteId": "home",
       "navigationRouteId": "home",
-      "title": "HearthPulse — трекер для Hearthstone",
-      "description": "В январе 2027 года выйдет бесплатный трекер HearthPulse для Hearthstone. Следите за картами в игре, разбирайте матчи и делитесь реплеями в профиле.",
+      "title": "HearthPulse — бесплатный дек-трекер для Hearthstone",
+      "description": "Дек-трекер для Хартстоуна выйдет в январе 2027 года: оценки карт на муллигане, остаток колоды, шансы на бой на Полях сражений и повторы в 3D. Без рекламы.",
+      "translation": "/en",
+      "sitemap": true
+    },
+    "/en": {
+      "policyRouteId": "tracker-home-en",
+      "title": "HearthPulse — free Hearthstone deck tracker and overlay",
+      "description": "A free Hearthstone deck tracker, out in January 2027: mulligan grades, cards left in your deck, Battlegrounds fight odds and 3D replays. No ads, no Overwolf.",
+      "language": "en",
+      "translation": "/",
+      "sitemap": true
+    },
+    "/tracker/battlegrounds": {
+      "policyRouteId": "tracker-battlegrounds",
+      "title": "Трекер для Полей сражений Hearthstone — HearthPulse",
+      "description": "Трекер для Полей сражений: среднее место каждого героя, шансы на победу в бою, последний стол соперника и уровни таверны в лобби. Бесплатно, с января 2027.",
+      "translation": "/en/tracker/battlegrounds",
+      "sitemap": true
+    },
+    "/en/tracker/battlegrounds": {
+      "policyRouteId": "tracker-battlegrounds-en",
+      "title": "Hearthstone Battlegrounds tracker with odds — HearthPulse",
+      "description": "A free Battlegrounds tracker: average place of every hero, odds to win the fight, the last board of each opponent and tavern tiers. Out in January 2027.",
+      "language": "en",
+      "translation": "/tracker/battlegrounds",
+      "sitemap": true
+    },
+    "/tracker/arena": {
+      "policyRouteId": "tracker-arena",
+      "title": "Трекер для Арены Hearthstone: оценка карт — HearthPulse",
+      "description": "Трекер для Арены Хартстоуна: оценка каждой карты прямо на драфте, кривая маны, средний балл колоды и история забегов. Бесплатно, с января 2027 года.",
+      "translation": "/en/tracker/arena",
+      "sitemap": true
+    },
+    "/en/tracker/arena": {
+      "policyRouteId": "tracker-arena-en",
+      "title": "Hearthstone Arena tracker and draft helper — HearthPulse",
+      "description": "A free Arena tracker for Hearthstone: a grade over every card in the draft, mana curve, average deck score and a history of your runs. Out in January 2027.",
+      "language": "en",
+      "translation": "/tracker/arena",
       "sitemap": true
     },
     "/faq": {

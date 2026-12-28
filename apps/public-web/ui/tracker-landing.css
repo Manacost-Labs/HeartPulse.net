@@ -13,19 +13,11 @@
   color: var(--tl-ink);
 }
 
-/* Language: both copies are in the document, the radio pair picks one without JavaScript. */
-/* Fixed: focus goes to the radio, and one at the top of the page would drag the reader back there. */
-.tracker-home .app-landing__lang-input { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
-.tracker-home .app-landing__copy--en,
-.tracker-home:has(#app-landing-en:checked) .app-landing__copy--ru { display: none; }
-.tracker-home:has(#app-landing-en:checked) .app-landing__copy--en { display: block; }
-
 /* A reader this browser remembers sees their own profile where a guest sees «Создать профиль» and «Войти». */
 html:not([data-hp-viewer='remembered']) .tl [data-viewer='known'],
 html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 
-.tracker-home :is(a, button, iframe, summary, [tabindex]):focus-visible,
-.tracker-home:has(.app-landing__lang-input:focus-visible) .tl-header__lang {
+.tracker-home :is(a, button, iframe, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--tl-gold);
   outline-offset: 3px;
 }
@@ -45,7 +37,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 .tl-band--questions { --ground: #0e1014; }
 .tl-band--final { --ground: #0c1120; position: relative; overflow: hidden; }
 
-.tl :is(h1, h2, .tl-hero__title) {
+.tl :is(h1, h2) {
   margin-block: 0;
   font-family: var(--tl-heading);
   font-weight: 600;
@@ -54,7 +46,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
   text-wrap: balance;
   color: var(--tl-ink);
 }
-.tl :is(h1, .tl-hero__title) { max-width: 13em; font-size: clamp(33px, min(4.2vw, 8.4svh), 68px); line-height: 1.04; }
+.tl h1 { max-width: 13em; font-size: clamp(33px, min(4.2vw, 8.4svh), 68px); line-height: 1.04; }
 .tl h2 { font-size: clamp(31px, 4.2vw, 64px); line-height: 1.06; }
 .tl p { margin-block: 0; }
 .tl :is(.tl-lead, .tl-head p) { color: var(--tl-soft); font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; text-wrap: pretty; }
@@ -90,6 +82,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
   text-underline-offset: 6px;
 }
 .tl .tl-link:hover { text-decoration-color: var(--tl-gold); }
+.tl-more { padding-top: clamp(20px, 2.4vw, 36px); }
 
 /* The scene: a frame, a 16:9 table inside and a camera. The table always covers the frame; the shift is
    clamped so the camera never leaves it. */
@@ -315,12 +308,12 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 .tl-replay__status:not(:empty) { padding-top: 16px; }
 
 /* Panels of the overlay, as large as in the game: columns on a computer, one row to swipe on a phone. */
-.tl-panels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 48px); align-items: start; }
+.tl-panels { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 48px); align-items: start; }
 .tl-panels figure { margin: 0 0 clamp(36px, 3.6vw, 56px); }
 .tl-panels div > figure:last-child { margin-bottom: 0; }
 .tl-panels img { display: block; width: auto; max-width: 100%; height: auto; filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.4)); }
 .tl-panels [data-panel='library'] img { filter: none; mask-image: linear-gradient(#000 82%, transparent); }
-.tl-panels img:where([src*='-pool-'], [src*='-arena-']) { width: 100%; }
+.tl-panels img:where([src*='-pool-'], [src*='-arena-'], [src*='-popup-']) { width: 100%; }
 .tl-panels figcaption { padding-top: 18px; color: var(--tl-soft); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
 .tl-panels b { display: block; margin-bottom: 4px; color: var(--tl-ink); font: 600 20px/1.25 var(--tl-heading); }
 
@@ -366,7 +359,8 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 .tl .tl-themes span { display: block; padding-top: 12px; color: var(--tl-ink); font: 600 18px/1.3 var(--tl-heading); }
 
 .tl-questions { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 24px clamp(32px, 5vw, 80px); align-items: start; }
-.tl-questions .tl-link { margin-top: 12px; }
+.tl-questions h2 { margin-bottom: 12px; }
+.tl-questions .tl-link { display: flex; width: fit-content; }
 .tl-questions details { border-bottom: 1px solid var(--tl-line); }
 .tl-questions summary {
   display: flex;
@@ -406,11 +400,12 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 @media (max-width: 1023px) {
   .tl-questions, .tl-window { grid-template-columns: minmax(0, 1fr); }
   .tl-panels, .tl-all { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-panels { row-gap: 40px; }
 }
 
 @media (max-width: 767px) {
   .tl-head { grid-template-columns: minmax(0, 1fr); }
-  .tl :is(h1, .tl-hero__title) { font-size: clamp(24px, 7.6vw, 36px); }
+  .tl h1 { font-size: clamp(24px, 7.6vw, 36px); }
   .tl h2 { font-size: clamp(24px, 7.2vw, 34px); }
   .tl .tl-final h2 { font-size: clamp(34px, 10.4vw, 46px); }
   .tl .tl-button { padding: 0 20px; }
@@ -467,7 +462,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
   .tl-all > div { flex: 0 0 min(76vw, 300px); scroll-snap-align: start; }
   .tl-all li { padding: 6px 0; }
   .tl-band--all .tl-all,
-  .tl-band--panels .tl-panels,
+  .tl-band .tl-panels,
   .tl-band--themes .tl-themes {
     width: 100%;
     overflow-x: auto;
@@ -477,7 +472,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
   }
   .tl-themes ul { display: flex; width: max-content; padding: 0 var(--tl-gutter) 8px; }
   .tl-themes li { flex: 0 0 min(58vw, 240px); scroll-snap-align: start; }
-  .tl-band--panels .tl-panels { display: flex; gap: 24px; padding-inline: var(--tl-gutter); }
+  .tl-band .tl-panels { display: flex; gap: 24px; padding-inline: var(--tl-gutter); }
   .tl-panels > div { display: contents; }
   .tl-panels figure, .tl-panels div > figure:last-child { flex: 0 0 min(76vw, 300px); margin: 0; scroll-snap-align: start; }
   .tl-panels img { max-height: 400px; object-fit: cover; object-position: 50% 0; }

@@ -1,11 +1,12 @@
 # HearthPulse
 
-> Трекер для Hearthstone готовится к выходу. В личном кабинете игроки
-> смогут просматривать свои матчи. Общая статистика доступна на Манакосте.
+> Бесплатный трекер для Hearthstone на Windows, macOS и Linux. Он показывает
+> подсказки прямо над столом и сохраняет партии. Выйдет в январе 2027 года.
+> Общая статистика доступна на Манакосте.
 
-Редакция: 2026-12-27
+Редакция: 2026-12-28
 Сайт: https://hearthpulse.net/
-Язык контента: русский (ru-RU).
+Язык контента: русский (ru-RU), страницы трекера есть и на английском.
 Издатель: Manacost (Telegram: https://t.me/manacost_ru).
 Карта сайта: https://hearthpulse.net/sitemap.xml
 Условия использования: https://hearthpulse.net/terms/
@@ -16,7 +17,15 @@
 
 ## Трекер и статистика
 
-- [Трекер HearthPulse](https://hearthpulse.net/) — анонс, функции и снимки экрана.
+- [Трекер HearthPulse](https://hearthpulse.net/) — функции, снимки экрана,
+  чем отличаются версии для Windows, macOS и Linux, ответы на вопросы.
+- [Трекер для Полей сражений](https://hearthpulse.net/tracker/battlegrounds/) —
+  как считаются шансы на бой, средние места героев, рейтинг и повторы.
+- [Трекер для Арены](https://hearthpulse.net/tracker/arena/) — оценка карт
+  на драфте, статистика забегов.
+- [HearthPulse in English](https://hearthpulse.net/en/),
+  [Battlegrounds tracker](https://hearthpulse.net/en/tracker/battlegrounds/),
+  [Arena draft helper](https://hearthpulse.net/en/tracker/arena/).
 - [Мета и статистика](https://hs-manacost.ru/meta/)
 - [Таблица лидеров](https://hs-manacost.ru/leaderboards/)
 - [Косметика](https://hs-manacost.ru/cosmetics/)

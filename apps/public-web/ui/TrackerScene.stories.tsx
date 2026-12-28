@@ -48,7 +48,7 @@ export const BattlegroundsEnglish: Story = {
 export const Film: Story = {
   render: () => (
     <div className="tl"><section className="tl-band tl-band--hero">
-      <TrackerFilm lang="ru" copy={ru.film} title={<><h1>{ru.title}</h1><p className="tl-lead">{ru.lead}</p></>}>
+      <TrackerFilm film="home" lang="ru" copy={ru.film} title={<><h1>{ru.title}</h1><p className="tl-lead">{ru.lead}</p></>}>
         <p className="tl-launch">{ru.launch}</p>
       </TrackerFilm>
     </section></div>

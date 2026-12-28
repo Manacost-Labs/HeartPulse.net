@@ -1,0 +1,25 @@
+/* What the pages of the modes share: facts beside a picture and the page of the program (TrackerMode.tsx). */
+.tm-story { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 32px clamp(32px, 4.4vw, 72px); align-items: center; }
+.tm-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 3vw, 48px); margin: 0; padding: 0; list-style: none; }
+.tm-points li { margin: 0; }
+.tm-points h3 { margin: 0 0 6px; color: var(--tl-ink); font: 600 clamp(20px, 1.6vw, 24px) / 1.25 var(--tl-heading); text-shadow: none; }
+.tm-points p { color: var(--tl-soft); font-size: 17px; line-height: 1.5; text-wrap: pretty; }
+.tl .tm-note { margin-top: 28px; color: var(--tl-soft); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+
+/* The camera of the scene stands still on the odds. */
+.tm-odds { container-type: size; position: relative; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #000; }
+
+.tm-window > a { display: block; border-radius: 10px; overflow: hidden; background: #0d0f12; box-shadow: 0 0 0 1px var(--tl-line), 0 32px 64px rgb(0 0 0 / 0.45); }
+.tm-window img { display: block; width: 100%; height: auto; }
+.tm-window .tm-points { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(28px, 3vw, 44px); }
+
+@media (max-width: 1023px) {
+  .tm-story { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .tm-points, .tm-window .tm-points { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .tm-odds { aspect-ratio: 4 / 3; }
+  /* The window is too small to read whole: show its main part, without the side menu. */
+  .tm-window > a { aspect-ratio: 4 / 5; }
+  .tm-window img { width: 230%; max-width: none; margin-left: -46%; }
+}

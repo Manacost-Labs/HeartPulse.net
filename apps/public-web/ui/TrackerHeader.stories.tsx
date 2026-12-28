@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { TrackerHeader } from './TrackerHeader';
-import { TrackerPanels } from './TrackerPanels';
+import { HOME_PANELS, TrackerPanels } from './TrackerPanels';
 import { TrackerWindow } from './TrackerWindow';
 import { FEATURES_COPY } from './trackerFeaturesCopy';
 import { menuCopy } from './trackerMenuCopy';
@@ -12,7 +12,7 @@ import './tracker-menu.css';
 const meta = {
   title: 'Home/Tracker Menu',
   component: TrackerHeader,
-  args: { lang: 'ru', copy: menuCopy('ru') },
+  args: { lang: 'ru', page: 'home', copy: menuCopy('ru', 'home') },
   parameters: { layout: 'fullscreen' },
   decorators: [Story => (
     <div className="arena-app-home"><div className="tracker-home"><div className="tl" id="tracker-ru"><section className="tl-band tl-band--hero" style={{ minHeight: 720 }}><Story /></section></div></div></div>
@@ -43,5 +43,5 @@ export const ProgramWindow: Story = {
 
 /** Panels that open only at their moment, in four columns that a phone scrolls sideways. */
 export const Panels: Story = {
-  render: () => <TrackerPanels lang="ru" copy={FEATURES_COPY.ru.panels} />,
+  render: () => <TrackerPanels lang="ru" copy={FEATURES_COPY.ru.panels} columns={HOME_PANELS} />,
 };

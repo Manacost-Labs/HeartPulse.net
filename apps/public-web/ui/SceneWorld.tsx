@@ -34,8 +34,8 @@ export function SceneWorld({ data, lang, stop, alt = '', first = false, overlay 
             width={1920}
             height={1080}
             alt={board === data.rest.board ? alt : ''}
-            loading={first ? 'eager' : 'lazy'}
-            fetchPriority={first ? 'high' : undefined}
+            loading={first && board === data.rest.board ? 'eager' : 'lazy'}
+            fetchPriority={first && board === data.rest.board ? 'high' : undefined}
             decoding="async"
           />
         </picture>
@@ -52,7 +52,7 @@ export function SceneWorld({ data, lang, stop, alt = '', first = false, overlay 
           width={piece.width}
           height={piece.height}
           alt=""
-          loading={first ? undefined : 'lazy'}
+          loading={first && piece.board === data.rest.board ? undefined : 'lazy'}
           fetchPriority="low"
           decoding="async"
         />

@@ -56,7 +56,7 @@ export function TrackerScene({ scene, lang, copy, stops }: Props) {
   useEffect(() => {
     const onShow = (event: Event) => {
       const detail = (event as CustomEvent<ShowStop>).detail;
-      const index = detail.scene === scene && detail.lang === lang ? data.stops.findIndex(item => item.id === detail.stop) : -1;
+      const index = detail.scene === scene ? data.stops.findIndex(item => item.id === detail.stop) : -1;
       if (index < 0) return;
       taken.current = true;
       setEntrance(value => (value === 'waiting' ? 'shown' : value));
@@ -65,7 +65,7 @@ export function TrackerScene({ scene, lang, copy, stops }: Props) {
     };
     addEventListener(SHOW_STOP_EVENT, onShow);
     return () => removeEventListener(SHOW_STOP_EVENT, onShow);
-  }, [scene, lang, data]);
+  }, [scene, data]);
 
   useEffect(() => {
     if (!touring) return;

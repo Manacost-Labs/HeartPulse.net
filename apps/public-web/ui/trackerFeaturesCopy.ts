@@ -1,10 +1,12 @@
 import type { LandingLang } from './trackerScenes';
 
-export type PanelId = 'pool' | 'counters' | 'archetype' | 'strategy' | 'secrets' | 'arena' | 'library' | 'graveyard';
+type HomePanelId = 'pool' | 'counters' | 'archetype' | 'strategy' | 'secrets' | 'arena' | 'library' | 'graveyard';
+/** The last two are shown on the page of Battlegrounds only: the home page has them on its table. */
+export type PanelId = HomePanelId | 'warband' | 'lobby';
 export type WindowPage = 'standard' | 'battlegrounds' | 'arena' | 'collection' | 'history' | 'wrapped';
 
 export type FeaturesCopy = {
-  panels: { title: string; lead: string; items: Record<PanelId, { title: string; text: string }> };
+  panels: { title: string; lead: string; more: string; items: Record<HomePanelId, { title: string; text: string }> };
   window: { title: string; lead: string; open: string; alt: string; note: string; pages: { id: WindowPage; title: string; text: string }[] };
   profile: { title: string; lead: string; pageAlt: string; phoneAlt: string; note: string; points: { title: string; text: string }[] };
   all: { title: string; lead: string; groups: { title: string; items: string[] }[] };
@@ -13,6 +15,7 @@ export type FeaturesCopy = {
 const RU: FeaturesCopy = {
   panels: {
     title: 'Подсказка появляется, когда она нужна',
+    more: 'Трекер для Арены подробнее',
     lead: 'Соперник поставил секрет или открылась Раскопка, и нужная панель выходит сама. Остальные ждут нажатия или включаются в настройках.',
     items: {
       pool: { title: 'Раскопка и случайные эффекты', text: 'Все карты, которые могут прийти, с картинками и фильтрами.' },
@@ -71,6 +74,7 @@ const RU: FeaturesCopy = {
 const EN: FeaturesCopy = {
   panels: {
     title: 'Help shows up when you need it',
+    more: 'More about the Arena tracker',
     lead: 'Your opponent plays a secret or a Discover opens, and the right panel comes up by itself. The rest wait for a click or are turned on in the settings.',
     items: {
       pool: { title: 'Discover and random effects', text: 'Every card that may come, with pictures and filters.' },

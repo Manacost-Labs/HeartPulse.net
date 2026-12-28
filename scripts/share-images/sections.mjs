@@ -5,6 +5,8 @@
  * so they survive the 300–400 px previews of Telegram, Discord, VK and X.
  */
 
+import { TRACKER } from './tracker.mjs';
+
 const ARENA_RED = { accent: '#8d171d', accentDark: '#5d0d13', title: '#8d171d', glow: 'rgba(217, 171, 73, 0.42)' };
 const BG_VIOLET = { accent: '#8f536d', accentDark: '#3d2335', title: '#3d2335', glow: 'rgba(143, 83, 109, 0.45)' };
 
@@ -23,12 +25,6 @@ const TROPHY_SVG = `<svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg
 const img = (src, size, extra = '') => `<img src="${src}" alt="" style="width:${size}px;height:${size}px;${extra}">`;
 
 const ART = {
-  overview: `<div class="art-grid">
-    ${img('/card-format-standard.webp', 136)}
-    ${img('/tier-marks/s-160.webp', 136)}
-    ${img('/class_icon/mage.png', 136)}
-    <div class="art-trophy" style="width:136px;height:136px">${TROPHY_SVG}</div>
-  </div>`,
   standard: img('/card-format-standard.webp', 290),
   battlegrounds: img('/tier-marks/s-160.webp', 220),
   arena: `<div class="art-fan">
@@ -42,12 +38,12 @@ const ART = {
 
 /** @type {Record<import('../../shared/shareImages.ts').ShareImageSection, object>} */
 export const SHARE_IMAGE_CONTENT = {
-  default: {
-    kicker: '',
-    title: 'Мета и тир-листы<br>Hearthstone',
-    subtitle: 'Стандарт · Поля сражений · Арена · Лидеры',
-    art: ART.overview, palette: ARENA_RED,
-  },
+  default: TRACKER.home.ru,
+  'tracker-en': TRACKER.home.en,
+  'tracker-battlegrounds': TRACKER.battlegrounds.ru,
+  'tracker-battlegrounds-en': TRACKER.battlegrounds.en,
+  'tracker-arena': TRACKER.arena.ru,
+  'tracker-arena-en': TRACKER.arena.en,
   standard: {
     kicker: 'Стандарт',
     title: 'Мета и архетипы<br>Стандарта',

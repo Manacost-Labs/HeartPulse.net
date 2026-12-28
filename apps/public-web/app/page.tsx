@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TrackerLanding } from '@/apps/public-web/ui/TrackerLanding';
+import { TrackerHome } from '@/apps/public-web/ui/TrackerHome';
 import { AccountPageClient } from '@/apps/public-web/ui/AccountPageClient';
 import { HomePageClient } from '@/apps/public-web/ui/HomePageClient';
 import { type PageSearchParams } from '@/apps/public-web/lib/searchParams';
@@ -10,7 +10,7 @@ import { GRAPHITE_VIEWPORT } from '@/apps/public-web/lib/graphiteViewport';
 export const viewport = GRAPHITE_VIEWPORT;
 
 export const dynamic = 'force-dynamic';
-const homeMetadata = seoPageMetadata('/', 'HearthPulse — Hearthstone');
+const homeMetadata = seoPageMetadata('/', 'HearthPulse — дек-трекер Hearthstone с подсказками над столом');
 
 /** `/?login` is the account page: its own tab title, noindex from the URL policy. */
 export async function generateMetadata({ searchParams }: { searchParams: PageSearchParams }): Promise<Metadata> {
@@ -22,6 +22,6 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
   if ('login' in await searchParams) return <AccountPageClient />;
   return <>
     <SeoStructuredData path="/" />
-    <HomePageClient><TrackerLanding /></HomePageClient>
+    <HomePageClient><TrackerHome lang="ru" /></HomePageClient>
   </>;
 }

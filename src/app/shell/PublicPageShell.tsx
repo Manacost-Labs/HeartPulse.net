@@ -4,8 +4,10 @@ import { PublicNavigationController } from './PublicNavigationController';
 import { PublicNavigationContext } from './PublicNavigationContext';
 import GlobalUtilityHeader from '../../components/GlobalUtilityHeader';
 import SiteFooter from '../../components/SiteFooter';
+import { SkipLink } from './SkipLink';
 import { OptionalSurface } from '../../components/OptionalSurface';
 import type { TabId } from '../routing/navigationRoutes';
+import { trackerPathLang } from '../routing/trackerPages';
 import type { AuthUser } from '../../modules/identity/public';
 import type { SubscriptionStatus } from '../../modules/subscriptions/public';
 
@@ -37,8 +39,9 @@ export function PublicPageShell({ children, activeTab, pathname, access, navigat
   /** The page's own bar around the search and the help; it makes the page Graphite (GraphitePageShell). */
   bar?: (tools: ReactNode) => ReactNode;
 }) {
-  // The landing brings its bar in its own content.
-  const graphite = Boolean(bar) || (pathname === '/' && activeTab === 'home' && !account && !editorial);
+  // The tracker pages bring their bar in their own content.
+  const trackerLang = trackerPathLang(pathname);
+  const graphite = Boolean(bar) || (trackerLang !== null && activeTab === 'home' && !account && !editorial);
   // Parchment and wood-rail textures are painted on every surface except the
   // Graphite ones. Skipping them there keeps high-priority HTTP/2 slots free
   // for the landing hero image and critical chunks.
@@ -49,10 +52,10 @@ export function PublicPageShell({ children, activeTab, pathname, access, navigat
   }
   const reportUpdatedAt = useContext(PublicNavigationContext);
   useEffect(() => { reportUpdatedAt?.(updatedAtLabel); }, [reportUpdatedAt, updatedAtLabel]);
-  const tools = pathname !== '/' && <GlobalUtilityHeader accessStatus={access.admin || access.subscription} onNavigate={navigate} pagePath={pathname} auth={Boolean(access.user)}
+  const tools = trackerLang === null && <GlobalUtilityHeader accessStatus={access.admin || access.subscription} onNavigate={navigate} pagePath={pathname} auth={Boolean(access.user)}
     accessConfirmed={access.state ? access.state.phase === 'confirmed' : !access.checking} />;
   return <div data-shell={graphite ? 'graphite' : undefined} className={`min-h-screen bg-wood text-[#3d2a1e] font-body arena-app-shell ${surfaceClasses(activeTab, editorial, account)}`}>
-    {!reportUpdatedAt && <a className="arena-skip-link" href="#main-content">К основному содержимому</a>}
+    {!reportUpdatedAt && <SkipLink pathname={pathname} />}
     <div className="arena-layout-shell">
       {!reportUpdatedAt && <PublicNavigationController activeTab={activeTab} pathname={pathname} access={access} navigate={navigate} updatedAtLabel={updatedAtLabel} />}
       <div className={`arena-workspace arena-workspace-with-tools ${wide ? 'arena-workspace-wide' : ''}`}>
@@ -65,8 +68,9 @@ export function PublicPageShell({ children, activeTab, pathname, access, navigat
             {children}
           </div>
         </main>
-        <SiteFooter />
-        <OptionalSurface scope="support-prompt"><Suspense fallback={null}><SupportPrompt /></Suspense></OptionalSurface>
+        <SiteFooter lang={trackerLang ?? 'ru'} />
+        {/* The prompt is written in Russian. */}
+        {trackerLang !== 'en' && <OptionalSurface scope="support-prompt"><Suspense fallback={null}><SupportPrompt /></Suspense></OptionalSurface>}
       </div>
     </div>
   </div>;

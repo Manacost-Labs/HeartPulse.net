@@ -10,6 +10,15 @@ third-party data source.
 
 ## Search intent ownership
 
+- `/` owns `дек-трекер Hearthstone` and `трекер хартстоун`, `/en` the English
+  `Hearthstone deck tracker`. They compare platforms and name no other mode in
+  their titles.
+- `/tracker/battlegrounds` owns `трекер для Полей сражений` («шансы на бой»,
+  «калькулятор боя»), `/en/tracker/battlegrounds` `Battlegrounds tracker` and
+  `combat odds`. Hero and strategy tier lists belong to hs-manacost.ru.
+- `/tracker/arena` owns `трекер для Арены` and `помощник драфта`,
+  `/en/tracker/arena` `Hearthstone Arena tracker` and `draft helper`. The card
+  tier list belongs to hs-manacost.ru, and both pages link to it.
 - `/tierlist` owns `тир-лист Арены Hearthstone`, supported by card-tier and
   best-card intent. It does not target Battlegrounds tiers.
 - `/tierlist/<class>/` (11 classes and `/tierlist/neutral/`, #668) owns

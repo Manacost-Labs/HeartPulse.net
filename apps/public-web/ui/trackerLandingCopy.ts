@@ -1,4 +1,5 @@
 import type { FilmCopy } from './TrackerFilm';
+import type { QuestionsCopy } from './TrackerParts';
 import type { SceneCopy, SceneStopCopy } from './TrackerScene';
 import type { LandingLang } from './trackerScenes';
 
@@ -13,17 +14,17 @@ export type TrackerCopy = {
   launch: string;
   film: FilmCopy;
   match: SceneSection;
-  battlegrounds: SceneSection;
+  battlegrounds: SceneSection & { more: string };
   replay: { title: string; lead: string; demo: { alt: string; play: string; title: string; failed: string } };
   themes: { title: string; lead: string; names: { id: string; name: string }[]; alt: (name: string) => string };
   move: { title: string; proof: { value: string; text: string }; text: string[];
     example: { found: { name: string; text: string }[]; result: { name: string; text: string }; note: string } };
-  questions: { title: string; more: string; items: { title: string; text: string }[] };
+  questions: QuestionsCopy;
   final: { title: string; text: string };
 };
 
 const RU: TrackerCopy = {
-  title: 'Трекер Hearthstone, который подсказывает прямо над столом',
+  title: 'Дек-трекер Hearthstone, который подсказывает прямо над столом',
   lead: 'HearthPulse показывает, какие карты оставить на муллигане, что осталось в колоде и какие у вас шансы в бою на Полях сражений. Бесплатно и без рекламы.',
   profile: 'Создать профиль',
   mine: 'Мой профиль',
@@ -56,6 +57,7 @@ const RU: TrackerCopy = {
   },
   battlegrounds: {
     title: 'На Полях сражений шансы видны до конца боя',
+    more: 'Трекер для Полей сражений подробнее',
     lead: 'Подсказки есть на каждом этапе, от выбора героя до последнего боя. Лучшая покупка в таверне отмечена.',
     scene: {
       alt: 'Бой на Полях сражений: два стола существ, слева список игроков, сверху шансы на победу.',
@@ -102,11 +104,12 @@ const RU: TrackerCopy = {
   },
   questions: {
     title: 'Вопросы о трекере',
-    more: 'Справка HearthPulse',
+    links: [{ label: 'Справка HearthPulse', href: '/faq/' }],
     items: [
       { title: 'Сколько он стоит?', text: 'Список колоды, муллиган, шансы на бой, повторы и своя статистика бесплатны, рекламы в программе нет. Дневной лимит возможен только у подсказок по статистике сообщества на Полях сражений, с подпиской они идут без лимита.' },
       { title: 'Вмешивается ли он в игру?', text: 'Нет. Трекер читает журнал, который Hearthstone ведёт сама. На Windows и Linux он читает ещё и память игры, чтобы узнать ранг, рейтинг, коллекцию и лобби; это отключается в настройках. В игру он ничего не записывает, не нажимает за вас и не показывает скрытых карт.' },
-      { title: 'Нужен ли Overwolf?', text: 'Нет, это отдельная программа для Windows, macOS и Linux. На macOS в ней пока нет ранга, рейтинга, коллекции, достижений и оценок карт в драфте Арены.' },
+      { title: 'Нужен ли Overwolf?', text: 'Нет, это отдельная программа. Hearthstone Deck Tracker и Firestone для неё тоже не нужны, но игры из них можно забрать.' },
+      { title: 'Есть ли трекер для телефона?', text: 'Нет: оверлей работает поверх Hearthstone на компьютере. На Android и iPhone открывается ваш профиль, в нём ранг, рейтинг, колоды и страницы партий.' },
       { title: 'Что уходит с моего компьютера?', text: 'Записи партий попадают в общую статистику без имени, BattleTag и аккаунта. Если вы вошли в профиль, партии появятся и в нём. И то и другое выключается в настройках, а уже отправленные записи программа попросит сервер удалить. Коллекция и пыль остаются на компьютере.' },
       { title: 'Какие режимы поддерживаются?', text: 'Стандартный, Вольный, Арена, Потасовка и Поля сражений в Соло и Дуэтах. Интерфейс есть на русском и английском.' },
       { title: 'Подойдёт ли он для стримов?', text: 'Да. Панели выводятся отдельными окнами для OBS, а режим стримера прячет имя и рейтинг соперника и ваш BattleTag.' },
@@ -117,7 +120,7 @@ const RU: TrackerCopy = {
 };
 
 const EN: TrackerCopy = {
-  title: 'The Hearthstone tracker that helps right over the board',
+  title: 'The Hearthstone deck tracker that helps right over the board',
   lead: 'HearthPulse shows which cards to keep in the mulligan, what is left in your deck and your odds in a Battlegrounds fight. Free, with no ads.',
   profile: 'Create a profile',
   mine: 'My profile',
@@ -150,6 +153,7 @@ const EN: TrackerCopy = {
   },
   battlegrounds: {
     title: 'In Battlegrounds you see the odds before the fight ends',
+    more: 'More about the Battlegrounds tracker',
     lead: 'Help at every step, from the hero pick to the last fight. The best buy in the tavern is marked.',
     scene: {
       alt: 'A Battlegrounds fight: two warbands, the lobby on the left and the win odds at the top.',
@@ -196,11 +200,12 @@ const EN: TrackerCopy = {
   },
   questions: {
     title: 'Questions about the tracker',
-    more: 'HearthPulse help (in Russian)',
+    links: [{ label: 'HearthPulse help (in Russian)', href: '/faq/' }],
     items: [
       { title: 'How much does it cost?', text: 'The deck list, mulligan, fight odds, replays and your own stats are free, and the program has no ads. Only the hints from community stats in Battlegrounds may have a daily limit, which a subscription lifts.' },
       { title: 'Does it interfere with the game?', text: 'No. The tracker reads the log that Hearthstone writes itself. On Windows and Linux it also reads the game’s memory for your rank, rating, collection and lobby; you can turn that off in the settings. It writes nothing to the game, never clicks for you and never shows hidden cards.' },
-      { title: 'Do I need Overwolf?', text: 'No, it is a program of its own for Windows, macOS and Linux. On macOS it has no rank, rating, collection, achievements or Arena draft scores yet.' },
+      { title: 'Do I need Overwolf?', text: 'No, it is a program of its own. It does not need Hearthstone Deck Tracker or Firestone either, though you can bring your games over from them.' },
+      { title: 'Is there a mobile version?', text: 'No: the overlay runs over Hearthstone on a computer. On Android and iPhone you can open your profile with your rank, rating, decks and games.' },
       { title: 'What leaves my computer?', text: 'Game records go to the shared stats without your name, BattleTag or account. If you are signed in, your games also appear in your profile. Both can be turned off in the settings, and the program then asks the server to delete the records already sent. Your collection and dust stay on your computer.' },
       { title: 'Which modes does it support?', text: 'Standard, Wild, Arena, Tavern Brawl and Battlegrounds in Solo and Duos. The interface is in English and Russian.' },
       { title: 'Is it good for streaming?', text: 'Yes. The panels open as separate windows for OBS, and streamer mode hides the opponent’s name and rating and your BattleTag.' },
