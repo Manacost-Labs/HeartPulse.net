@@ -59,7 +59,7 @@ html:not([data-hp-viewer='remembered']) .account-bar:not([data-viewer-state]) .a
   height: 3px;
   background: var(--g-gold);
 }
-.account-bar .player-cabinet-nav a:focus-visible { outline-offset: -4px; }
+.account-bar .player-cabinet-nav a { --g-ring-offset: -4px; }
 
 .account-bar__tools { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .account-bar :is(.account-bar__account, .account-bar__sign-in) {

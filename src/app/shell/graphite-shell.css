@@ -117,10 +117,11 @@ html[data-nav-compact] [data-shell='graphite'] .arena-workspace.arena-workspace 
 [data-shell='graphite'] .support-prompt__button { background: var(--g-gold); color: var(--g-on-gold); }
 [data-shell='graphite'] :is(.support-prompt__close, .support-prompt__qr) { border-color: var(--g-line); }
 
-/* Controls of the player's pages. */
+/* Controls of the player's pages. A row that scrolls sideways cuts an outer ring off: its items set
+   `--g-ring-offset`, because this selector outweighs an `outline-offset` of their own. */
 .arena-app-profile[data-shell='graphite'] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--g-gold);
-  outline-offset: 2px;
+  outline: 2px solid var(--g-ring, var(--g-gold));
+  outline-offset: var(--g-ring-offset, 2px);
 }
 
 /* The kit's widgets keep the class of the parchment theme; its values turn Graphite here. */

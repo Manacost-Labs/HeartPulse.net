@@ -157,11 +157,24 @@ test('the search and the help of the account bar open inside the screen', { time
           getComputedStyle(document.querySelector('.account-bar .global-search__input'), '::placeholder').color !== 'rgba(0, 0, 0, 0)',
         ].filter(Boolean).length);
         assert.equal(texts, 1, `one prompt in the empty search at ${width}px`);
+        // Safari gives a pressed row no focus: the list stays, so the field may not fold away above it.
+        const fold = await page.evaluate(() => {
+          const field = document.querySelector('.account-bar .global-search');
+          const open = field.getBoundingClientRect().width;
+          document.activeElement.blur();
+          return { open, blurred: field.getBoundingClientRect().width };
+        });
+        assert.equal(fold.blurred, fold.open, `the field stays open with its list at ${width}px`);
+        await page.focus('.account-bar .global-search__input');
         await page.keyboard.press('Escape');
         await page.evaluate(() => document.activeElement.blur());
         await page.waitForSelector('.account-bar .global-search-panel', { hidden: true });
         await page.click('.account-bar .global-faq-button');
         await inside('.account-bar .global-help-menu');
+        await page.focus('.account-bar__brand');
+        await page.keyboard.press('Tab');
+        assert.equal(await page.$eval('.account-bar .player-cabinet-nav a:focus-visible', link => getComputedStyle(link).outlineOffset), '-4px',
+          'the ring of a section stays inside the row, which cuts what is outside it');
       }
       await context.close();
     }

@@ -36,7 +36,7 @@
 .player-cabinet-table tbody tr[data-low] img { opacity: 0.6; }
 .player-cabinet-table tbody th a { display: flex; align-items: center; gap: 14px; min-height: 46px; color: var(--g-text); font-weight: 500; text-decoration: none; }
 .player-cabinet-table tbody th a::after { position: absolute; inset: 0; content: ''; }
-.player-cabinet .player-cabinet-table tbody th a:focus-visible { outline: 0; }
+.player-cabinet .player-cabinet-table tbody th a { --g-ring: transparent; }
 .player-cabinet-table tbody tr:has(a:focus-visible) { outline: 2px solid var(--g-gold); outline-offset: -2px; }
 .player-cabinet-table tbody th img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; object-view-box: inset(15% 25% 49% 25%); }
 .player-cabinet-table td .player-stats-vs { display: flex; justify-content: flex-end; }

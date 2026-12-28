@@ -18,7 +18,7 @@
 .account-tabs__tab[aria-selected='true'] { color: var(--g-text); }
 .account-tabs__tab[aria-selected='true']::after { position: absolute; inset: auto 0 0; height: 3px; background: var(--g-gold); content: ''; }
 /* The list scrolls sideways, so an outer ring would be cut off. */
-.arena-app-profile[data-shell='graphite'] .account-tabs .account-tabs__tab:focus-visible { outline-offset: -3px; }
+.account-tabs__tab { --g-ring-offset: -3px; }
 .account-tabs__panel { display: flex; flex-direction: column; min-width: 0; }
 .account-tabs__panel[hidden] { display: none; }
 

@@ -99,7 +99,7 @@
 }
 .player-cabinet-segmented button:hover { color: var(--g-text); }
 .player-cabinet-segmented button[aria-pressed='true'] { background: var(--g-hover); color: var(--g-text); }
-.player-cabinet-segmented button:focus-visible { outline-offset: -3px; }
+.player-cabinet-segmented button { --g-ring-offset: -3px; }
 
 /* ---- Controls and states ---- */
 .player-cabinet-button {
