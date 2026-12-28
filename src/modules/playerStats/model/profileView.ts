@@ -5,7 +5,7 @@
 import { deckSubtitle, deckTitle } from './deckNames';
 import { formatDuration, formatNumber, formatPercent, formatRecord, formatSigned, rankLabel, winrate } from './format';
 import type { ProfileStatsText } from './profileText';
-import type { ArenaStats, BattlegroundsQueues, BattlegroundsStats, ConstructedStats, PlayerStats, WinLoss } from './stats';
+import type { ArenaRun, ArenaStats, BattlegroundsQueues, BattlegroundsStats, ConstructedStats, PlayerStats, RatingPoint, WinLoss } from './stats';
 
 type HearthstoneClass = ConstructedStats['classes'][number]['playerClass'];
 type Result = 'win' | 'loss' | 'tie';
@@ -60,6 +60,8 @@ export type DeckCard = {
   low: boolean;
   trend: number[] | null;
   deckCode: string | null;
+  /** The cards the deck is known by, cheapest first; empty for a code the site cannot read. */
+  keyCards: string[];
   /** All players on this archetype, when the account may compare. */
   globalRate: number | null;
   lastPlayedAt: number;
@@ -83,11 +85,31 @@ export function deckCards(stats: ConstructedStats): DeckCard[] {
       low: deck.games < LOW_SAMPLE,
       trend: deckTrend(deck.results),
       deckCode: deck.deckCode,
+      keyCards: deck.keyCards ?? [],
       globalRate: deck.archetype ? global.get(`${deck.playerClass}:${deck.archetype}`) ?? null : null,
       lastPlayedAt: deck.lastPlayedAt,
     };
   });
 }
+
+/**
+ * The game whose final board has the most attack and health together, the
+ * newer one of equals. It is one of the rated games, whose boards the rating
+ * line shows anyway: the public copy names no other board.
+ */
+export function strongestRated(series: readonly RatingPoint[]): RatingPoint | null {
+  let best: { game: RatingPoint; strength: number } | null = null;
+  for (const game of series) {
+    const strength = game.board.reduce((sum, minion) => sum + minion.attack + minion.health, 0);
+    if (strength > 0 && strength >= (best?.strength ?? 0)) best = { game, strength };
+  }
+  return best?.game ?? null;
+}
+
+export type ArenaRunOrder = 'recent' | 'best';
+const newestRun = (left: ArenaRun, right: ArenaRun) => right.lastPlayedAt - left.lastPlayedAt;
+export const arenaRunsInOrder = (runs: readonly ArenaRun[], order: ArenaRunOrder): ArenaRun[] =>
+  [...runs].sort(order === 'recent' ? newestRun : (left, right) => right.wins - left.wins || left.losses - right.losses || newestRun(left, right));
 
 export type HeatCell = WinLoss & { rate: number | null; tone: Tone; low: boolean };
 export type Heatmap = {

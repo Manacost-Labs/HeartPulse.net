@@ -3,6 +3,7 @@ import { SegmentedControl } from '../../vendor/varylo-ui/navigation/SegmentedCon
 import {
   CombatSparkline,
   HERO_MIN_GAMES,
+  MinionBoard,
   PlacementBars,
   RatingTimeline,
   VsGlobal,
@@ -13,6 +14,8 @@ import {
   heroPickRate,
   heroTopHalfRate,
   placementShares,
+  strongestRated,
+  useGameDateFormat,
   visibleHeroes,
   type BattlegroundsStats,
   type GlobalMmrFilter,
@@ -51,6 +54,28 @@ function PlacementChart({ counts, average, text }: { counts: number[]; average: 
   );
 }
 
+/** The strongest final board of the shown games. */
+function StrongestBoard({ stats, text }: { stats: BattlegroundsStats; text: ProfileStatsText }) {
+  const formatGameDate = useGameDateFormat();
+  const game = useMemo(() => strongestRated(stats.ratingSeries), [stats.ratingSeries]);
+  if (!game) return null;
+  return (
+    <StatsBlock title={text.strongestBoard} wide>
+      <div className="profile-strongest">
+        <div className="profile-strongest__game">
+          <span className="profile-hero__portrait"><img src={cardImageUrl(game.heroCardId)} alt="" width="56" height="56" loading="lazy" decoding="async" /></span>
+          <p>
+            <strong>{stats.cards[game.heroCardId] ?? game.heroCardId}</strong>
+            <span>{text.placeOf(game.placement)}{game.tavernTier ? `, ${text.tavernTier(game.tavernTier).toLowerCase()}` : ''}</span>
+            <time dateTime={new Date(game.startedAt).toISOString()}>{formatGameDate(game.startedAt)}</time>
+          </p>
+        </div>
+        <MinionBoard board={game.board} names={stats.cards} cardMeta={stats.cardMeta} />
+      </div>
+    </StatsBlock>
+  );
+}
+
 /** `rated`: some game of the answer has a rating; without one the row shows the top-half share in its place. */
 function HeroRow({ hero, stats, rated }: { hero: HeroStats; stats: BattlegroundsStats; rated: boolean }) {
   const name = stats.cards[hero.heroCardId] ?? hero.heroCardId;
@@ -81,7 +106,7 @@ function HeroRow({ hero, stats, rated }: { hero: HeroStats; stats: Battlegrounds
   );
 }
 
-/** Battlegrounds under the header numbers: placements, the rating line, heroes and the latest games. */
+/** Battlegrounds under the header numbers: placements, the rating line, the strongest board, heroes and the latest games. */
 export function BattlegroundsStatsView({ stats, mmr, onMmrChange, text }: {
   stats: BattlegroundsStats;
   mmr: GlobalMmrFilter;
@@ -102,6 +127,7 @@ export function BattlegroundsStatsView({ stats, mmr, onMmrChange, text }: {
           <StatsBlock title={text.rating}><RatingTimeline points={stats.ratingSeries} names={stats.cards} cardMeta={stats.cardMeta} /></StatsBlock>
         ) : null}
       </div>
+      <StrongestBoard stats={stats} text={text} />
       <StatsBlock title={text.heroes} wide aside={(
         <>
           {stats.global.availability === 'available' ? (

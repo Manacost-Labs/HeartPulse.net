@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  arenaRunsInOrder,
   deckCards,
   deckTrend,
   matchupHeatmap,
   placementShares,
+  strongestRated,
   summaryItems,
   transposeHeatmap,
   winrateTone,
@@ -30,7 +32,7 @@ test('deck cards take the archetype global win rate and mute small decks', () =>
     ...standardFixture,
     decks: [
       { ...standardFixture.decks[0], games: 4, wins: 3 },
-      { ...standardFixture.decks[1] },
+      { ...standardFixture.decks[1], keyCards: ['CORE_EX1_012'] },
     ],
     archetypes: [{ ...standardFixture.archetypes[1], globalWinrate: 51.2 }],
   };
@@ -38,6 +40,7 @@ test('deck cards take the archetype global win rate and mute small decks', () =>
   assert.equal(small.low, true);
   assert.equal(small.tone, 3);
   assert.equal(known.globalRate, 51.2);
+  assert.deepEqual([small.keyCards, known.keyCards], [[], ['CORE_EX1_012']], 'an unreadable code has no cards');
   assert.equal(known.subtitle, 'Жрец, Dragon Priest');
 });
 
@@ -99,4 +102,20 @@ test('a deck names its class once when the archetype already carries it', () => 
     decks: [{ ...deck, playerClass: 'DEATHKNIGHT', deckName: null, archetype }] })[0];
   assert.deepEqual([unnamed('Рыцарь смерти Крови').subtitle, unnamed('Blood DK').subtitle, unnamed(null).subtitle], ['', 'Рыцарь смерти', ''],
     'a title that names the class leaves no second line');
+});
+
+test('a profile shows the strongest board of the rated games, the newer of two equal ones', () => {
+  const [point] = battlegroundsFixture.ratingSeries;
+  const game = (id: string, attack: number, health: number) => ({ ...point, id, board: attack ? [{ cardId: 'BG25_008', attack, health, golden: false }] : [] });
+  assert.equal(strongestRated([game('1', 10, 10), game('2', 30, 5), game('3', 5, 30), game('4', 0, 0)])?.id, '3');
+  assert.equal(strongestRated([game('1', 0, 0)]), null, 'no saved board');
+  assert.equal(strongestRated([]), null);
+});
+
+test('Arena runs go newest first, or best first with fewer losses ahead', () => {
+  const run = (runId: string, wins: number, losses: number, lastPlayedAt: number) =>
+    ({ runId, playerClass: 'MAGE' as const, wins, losses, games: wins + losses, startedAt: lastPlayedAt, lastPlayedAt, complete: true, underground: false });
+  const runs = [run('a', 5, 1, 1), run('b', 12, 2, 2), run('c', 5, 0, 3), run('d', 5, 1, 4)];
+  assert.deepEqual(arenaRunsInOrder(runs, 'recent').map(item => item.runId), ['d', 'c', 'b', 'a']);
+  assert.deepEqual(arenaRunsInOrder(runs, 'best').map(item => item.runId), ['b', 'c', 'd', 'a']);
 });

@@ -38,13 +38,16 @@ export { GameStatsSourceContext, useGameDateFormat } from './hooks/gameStatsSour
 export { HERO_MIN_GAMES, heroPickRate, heroTopHalfRate, visibleHeroes } from './model/heroTable';
 export { PROFILE_STATS_TEXT, type ProfileStatsLang, type ProfileStatsText } from './model/profileText';
 export {
+  arenaRunsInOrder,
   deckCards,
   matchupHeatmap,
   openOnDuos,
   placementShares,
+  strongestRated,
   summaryItems,
   transposeHeatmap,
   winrateTone,
+  type ArenaRunOrder,
   type DeckCard,
   type HeatCell,
 } from './model/profileView';
@@ -97,6 +100,7 @@ export {
   CabinetSegmented,
   CabinetSkeleton,
 } from './ui/cabinet/CabinetParts';
+export { CabinetCardRow } from './ui/cabinet/CabinetStage';
 export { CabinetGameRow } from './ui/cabinet/CabinetGameRow';
 export { CabinetOverviewPage } from './ui/cabinet/CabinetOverviewPage';
 

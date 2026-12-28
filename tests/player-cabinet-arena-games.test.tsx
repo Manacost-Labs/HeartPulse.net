@@ -11,6 +11,7 @@ import {
   historyNarrowed,
   pageWindow,
 } from '../src/modules/playerStats/model/cabinetGames';
+import { PROFILE_STATS_TEXT } from '../src/modules/playerStats/model/profileText';
 import { cabinetQuery, parseCabinetFilters } from '../src/modules/playerStats/model/cabinetRoutes';
 import {
   ARENA_GAME_FIXTURE,
@@ -28,6 +29,7 @@ const { CabinetArenaBody } = await import('../src/modules/playerStats/ui/cabinet
 const { CabinetHistoryFilters } = await import('../src/modules/playerStats/ui/cabinet/CabinetHistoryFilters');
 const { CabinetHistoryBody } = await import('../src/modules/playerStats/ui/cabinet/CabinetHistoryPage');
 const { CabinetGameBody, CabinetGameNotFound } = await import('../src/modules/playerStats/ui/cabinet/CabinetGamePage');
+const { ArenaStatsView } = await import('../src/features/playerStats/ArenaStatsView');
 
 const filters = (search: string) => historyFilters(parseCabinetFilters(search));
 
@@ -184,4 +186,13 @@ test('an Arena game names Underground and the run score before it; an unknown ga
   const missing = renderToStaticMarkup(<CabinetGameNotFound />);
   assert.match(missing, /<h1>Игра не найдена<\/h1>/);
   assert.match(missing, /href="\/me\/games\/"/);
+});
+
+test('the Arena of a public profile lists the runs, their score and the classes without cards or links', () => {
+  const html = renderToStaticMarkup(<ArenaStatsView stats={ARENA_STATS_FIXTURE} text={PROFILE_STATS_TEXT.ru} />);
+  assert.equal(html.match(/<li class="profile-run">/g)?.length, 10);
+  assert.match(html, /Показать все забеги \(12\)/);
+  assert.match(html, /Паладин<\/strong><small>идёт<\/small>[\s\S]*?3–1/);
+  assert.match(html, /<th scope="row">[\s\S]*?Паладин[\s\S]*?<td>4<\/td>/);
+  assert.doesNotMatch(html, /card-image|href=/);
 });

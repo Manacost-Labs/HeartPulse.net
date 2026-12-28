@@ -44,7 +44,7 @@ function ModeBody({ stats, filtered, mmr, onMmrChange, text }: {
   if (!stats) return <div className="profile-stats-body-skeleton" aria-hidden="true" />;
   if (stats.games === 0) return <PlayerStatsEmpty filtered={filtered} text={text} />;
   if (stats.mode === 'battlegrounds') return <BattlegroundsStatsView stats={stats} mmr={mmr} onMmrChange={onMmrChange} text={text} />;
-  if (stats.mode === 'arena') return <ArenaStatsView stats={stats} />;
+  if (stats.mode === 'arena') return <ArenaStatsView stats={stats} text={text} />;
   return <ConstructedStatsView stats={stats} text={text} />;
 }
 

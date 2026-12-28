@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, Info } from 'lucide-react';
 import { Sparkline } from '../../vendor/varylo-ui/charts/Sparkline';
 import {
+  CabinetCardRow,
   classIconUrl,
   deckCards,
   formatPercent,
@@ -32,7 +33,7 @@ function CopyDeckCode({ code, text }: { code: string; text: ProfileStatsText }) 
   );
 }
 
-function Deck({ deck, text }: { deck: DeckCard; text: ProfileStatsText }) {
+function Deck({ deck, names, text }: { deck: DeckCard; names: Record<string, string>; text: ProfileStatsText }) {
   return (
     <li className="profile-deck" data-low={deck.low || undefined}>
       <div className="profile-deck__art" aria-hidden="true">
@@ -46,6 +47,7 @@ function Deck({ deck, text }: { deck: DeckCard; text: ProfileStatsText }) {
         </div>
         {deck.deckCode ? <CopyDeckCode code={deck.deckCode} text={text} /> : null}
       </div>
+      <CabinetCardRow cards={deck.keyCards} names={names} />
       <div className="profile-deck__numbers">
         <p className="profile-deck__rate" data-tone={deck.low ? undefined : Math.sign(deck.tone) || undefined}>
           {formatPercent(deck.rate)}
@@ -64,12 +66,12 @@ function Deck({ deck, text }: { deck: DeckCard; text: ProfileStatsText }) {
   );
 }
 
-/** The player's decks as cards: class art, win rate against 50%, record and the win rate line of the latest games. */
+/** The player's decks as cards: class art, key cards, win rate against 50%, record and the win rate line of the latest games. */
 export function DeckCards({ stats, text }: { stats: ConstructedStats; text: ProfileStatsText }) {
   const decks = deckCards(stats);
   return (
     <ul className="profile-decks" aria-label={text.decks}>
-      {decks.map(deck => <Deck key={deck.key} deck={deck} text={text} />)}
+      {decks.map(deck => <Deck key={deck.key} deck={deck} names={stats.cards ?? {}} text={text} />)}
     </ul>
   );
 }
