@@ -163,6 +163,8 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 .tf-layer[data-shown='true'] { opacity: 1; }
 /* The camera never stands still while the film plays. A pause or a cut freezes the push where it is. */
 .tf-layer { --push: calc(var(--shot) * 3); transform-origin: 50% 0; animation: tf-push var(--push) linear infinite alternate paused; }
+/* The deck list ends at the right edge of its table, so the push must not move that edge. */
+.tf-layer[data-scene='match'] { transform-origin: 100% 0; }
 .tf[data-playing] .tf-layer[data-shown='true'] { animation-play-state: running; }
 @keyframes tf-push { to { transform: scale(1.06); } }
 .tf-stage::before,
@@ -192,7 +194,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 }
 .tf-title { max-width: 44rem; transition: opacity var(--motion-slow) var(--motion-ease); }
 .tf-title[data-shown='false'] { opacity: 0; }
-.tf-title .tl-lead { max-width: 32em; margin-top: 18px; color: var(--tl-ink); }
+.tl .tf-title .tl-lead { max-width: 32em; margin-top: 18px; color: var(--tl-ink); }
 .tf-questions { display: grid; }
 .tf-questions > div { grid-area: 1 / 1; align-self: end; visibility: hidden; }
 .tf-questions > div[data-shown='true'] { visibility: visible; }
@@ -431,7 +433,7 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
   .tf-stage::after { background: linear-gradient(0deg, var(--ground), transparent 34%); }
   .tf-words { position: static; order: 1; padding: 4px var(--tl-gutter) 32px; }
   .tf-words > :is(.tf-title, .tf-questions) { position: relative; align-self: start; }
-  .tf-title .tl-lead { margin-top: 12px; }
+  .tl .tf-title .tl-lead { margin-top: 12px; }
   .tf-questions > div { align-self: start; }
   .tf-questions p { font-size: clamp(40px, 13vw, 64px); }
   .tf-controls { position: relative; inset: auto; justify-content: space-between; padding: 4px var(--tl-gutter); }

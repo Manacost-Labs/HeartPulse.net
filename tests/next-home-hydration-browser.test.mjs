@@ -57,7 +57,22 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
     // A second press on it gives the title back.
     await page.click(question(6));
     await page.waitForSelector(`${film}[data-shot="0"] .tf-title[data-shown="true"]`);
+    // The deck list ends at the edge of the table: the closest push of the camera must not cut its numbers off.
+    await page.click(question(2));
+    const deck = `${film} [data-scene="match"][data-shown="true"] [data-piece="deck"]`;
+    await page.waitForFunction(selector => {
+      const piece = document.querySelector(selector);
+      return piece && getComputedStyle(piece).opacity === '1' && piece.closest('.ts-world').getAnimations().length === 0;
+    }, {}, deck);
+    const cut = await page.$eval(deck, piece => {
+      const layer = piece.closest('.tf-layer');
+      const push = layer.getAnimations().find(animation => animation.animationName === 'tf-push');
+      push.currentTime = push.effect.getTiming().duration;
+      return { scale: new DOMMatrix(getComputedStyle(layer).transform).a, out: piece.getBoundingClientRect().right - layer.parentElement.getBoundingClientRect().right };
+    });
+    assert.ok(cut.scale > 1.05 && cut.out < 1.5, `the deck list stays inside the frame (${JSON.stringify(cut)})`);
     // The overlay can be switched off and on.
+    await page.click(question(1));
     await page.click(`${RU} .ts-switch`);
     await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).visibility === 'hidden', {}, medal);
     await page.click(`${RU} .ts-switch`);
@@ -164,9 +179,15 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
       const box = document.querySelector(selector).getBoundingClientRect();
       return box.top < innerHeight && box.bottom > 0;
     }, {}, `${BATTLEGROUNDS} .ts-stage`);
+    // The bar slides in; a click before it stops would miss it.
+    const settled = bar => page.waitForFunction(selector => {
+      const header = document.querySelector(selector);
+      return header.getBoundingClientRect().top >= 0 && header.getAnimations().length === 0;
+    }, {}, bar);
     // The mulligan is a shot of the film.
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForSelector(`${HEADER}:not([data-hidden])`);
+    await settled(HEADER);
     await page.click(`${HEADER}__features`);
     await page.waitForSelector(MENU, { visible: true });
     await page.click(`${MENU} .tl-menu__group:nth-child(1) li:nth-child(1) a`);
@@ -184,11 +205,6 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
 
     // Changing the language in the bar keeps the reader where they are.
     const place = await page.evaluate(() => scrollY);
-    // The bar slides in; a click before it stops would miss it.
-    const settled = bar => page.waitForFunction(selector => {
-      const header = document.querySelector(selector);
-      return header.getBoundingClientRect().top >= 0 && header.getAnimations().length === 0;
-    }, {}, bar);
     await settled(HEADER);
     await page.click(`${HEADER}__lang`);
     await page.waitForSelector('#tracker-en', { visible: true });
