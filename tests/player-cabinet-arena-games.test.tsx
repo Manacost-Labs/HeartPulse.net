@@ -153,6 +153,10 @@ test('a constructed game shows its header, rank change, deck code, links, replay
   const old = renderToStaticMarkup(<CabinetGameBody answer={older} />);
   assert.match(old, /Нерубский яйцеклад<\/span><small aria-label="2 копии">×2/, 'an older server sends names only');
   assert.doesNotMatch(old, /Соседние игры/);
+  const { game } = CONSTRUCTED_GAME_FIXTURE;
+  const newer = renderToStaticMarkup(<CabinetGameBody answer={{ ...CONSTRUCTED_GAME_FIXTURE,
+    game: { ...game, cardLists: { ...game.cardLists, opponentCards: ['CORE_CS2_024', 'NEW_001', 'NEW_001'] } } }} />);
+  assert.match(newer, /Ледяная стрела[\s\S]*Неизвестная карта<\/span><small aria-label="2 копии">×2/, 'a card without data is not lost');
 });
 
 test('a Battlegrounds game shows the place, rating change, final board and combats without a replay', () => {

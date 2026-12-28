@@ -21,7 +21,8 @@ const combatText = ({ turn, result, damageDealt, damageTaken, opponentHeroCardId
 /** Every combat as a column: the damage dealt goes up, the damage taken goes down, the opponent's hero stands below. */
 function CombatDamage({ combats, names }: { combats: readonly Combat[]; names: Names }) {
   const peak = Math.max(1, ...combats.map(combat => Math.max(combat.damageDealt, combat.damageTaken)));
-  const size = (damage: number) => ({ blockSize: `${(damage / peak) * 100}%` });
+  // The number and its gap take the first 21px of the row.
+  const size = (damage: number) => ({ blockSize: `calc((100% - 21px) * ${damage / peak})` });
   const opponents = combats.some(combat => combat.opponentHeroCardId);
   return (
     <ol className="player-cabinet-fights" style={{ gridTemplateColumns: `repeat(${combats.length}, minmax(0, 1fr))` }}>

@@ -43,7 +43,7 @@ export function createDeckCards(read: ReadDeckCards | undefined, resolve: Resolv
       const counts = new Map<string, number>();
       for (const id of cardIds) counts.set(id, (counts.get(id) ?? 0) + 1);
       const known = await resolveCards([...counts.keys()]).catch((): Record<string, never> => ({}));
-      return [...counts].flatMap(([id, count]) => (known[id] ? [{ ...known[id], count }] : [])).sort(byCost);
+      return [...counts].flatMap(([id, count]) => (Object.hasOwn(known, id) ? [{ ...known[id], count }] : [])).sort(byCost);
     },
 
     async keyCards(deckCodes: Iterable<string | null | undefined>): Promise<KeyCards> {

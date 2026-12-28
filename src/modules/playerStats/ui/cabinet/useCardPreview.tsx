@@ -18,11 +18,14 @@ export function useCardPreview<List extends HTMLElement>(): {
   const shown = open !== null;
   const close = () => setOpen(null);
   // The preview hides itself on Escape, scroll and resize: the list forgets it too, so the same card opens again.
-  // A tap does not focus a button everywhere, so a press outside the list closes it as well as a blur.
+  // A tap does not focus a button everywhere, so a press outside the cards closes it as well as a blur.
   useEffect(() => {
     if (!shown) return undefined;
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(null); };
-    const onPress = (event: globalThis.PointerEvent) => { if (!list.current?.contains(event.target as Node)) setOpen(null); };
+    const onPress = (event: globalThis.PointerEvent) => {
+      const button = (event.target as Element).closest?.('button');
+      if (!button || !list.current?.contains(button)) setOpen(null);
+    };
     const onMove = () => setOpen(null);
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPress);

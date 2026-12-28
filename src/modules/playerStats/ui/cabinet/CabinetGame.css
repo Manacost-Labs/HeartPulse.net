@@ -45,7 +45,7 @@
 .player-cabinet-fights :is(.player-cabinet-fights__up, .player-cabinet-fights__down) { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: 0; }
 .player-cabinet-fights__up { justify-content: flex-end; }
 .player-cabinet-fights b { flex: none; font-size: 14px; font-weight: 500; line-height: 18px; }
-.player-cabinet-fights i { display: block; flex: 0 1 auto; width: min(100%, 44px); min-height: 3px; }
+.player-cabinet-fights i { display: block; flex: none; width: min(100%, 44px); min-height: 3px; }
 .player-cabinet-fights__up i { border-radius: 3px 3px 0 0; background: var(--g-win); }
 .player-cabinet-fights__up b { color: var(--g-win); }
 .player-cabinet-fights__down i { border-radius: 0 0 3px 3px; background: var(--g-loss); }
@@ -99,3 +99,6 @@
 .player-cabinet-rungames li[data-result='win'] a { border-color: var(--g-win); }
 .player-cabinet-rungames li[data-result='loss'] a { border-color: var(--g-loss); }
 .player-cabinet-rungames img { width: 40px; height: 40px; }
+.player-cabinet-rungames span { display: inline-flex; align-items: center; gap: 4px; }
+.player-cabinet-rungames li[data-result='win'] svg { color: var(--g-win); }
+.player-cabinet-rungames li[data-result='loss'] svg { color: var(--g-loss); }
