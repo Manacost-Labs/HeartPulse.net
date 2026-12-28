@@ -23,7 +23,7 @@ export function AccountBar({ pathname, user, checking, children }: {
   const account = pathname === '/profile/';
   const viewer = user ? 'known' : checking ? undefined : 'guest';
   return (
-    <header className="account-bar" data-viewer-state={viewer} data-statistics={statistics || undefined}>
+    <div className="account-bar" data-viewer-state={viewer} data-statistics={statistics || undefined}>
       <div className="account-bar__inner">
         <a className="account-bar__brand" href="/">
           <img src="/hearthpulse-logo.webp" width={32} height={35} alt="" />
@@ -47,6 +47,6 @@ export function AccountBar({ pathname, user, checking, children }: {
           {!account && <a className="account-bar__sign-in" data-viewer="guest" href={PROFILE_URL}>Войти</a>}
         </div>
       </div>
-    </header>
+    </div>
   );
 }

@@ -85,7 +85,8 @@ html:not([data-hp-viewer='remembered']) .account-bar:not([data-viewer-state]) .a
 .account-bar .account-bar__sign-in { min-height: 42px; color: var(--g-on-gold); font-weight: 700; }
 .account-bar__sign-in:hover { background: var(--g-gold-strong); }
 
-/* The site search folds into its icon and opens over the bar; the help menu keeps its icon. */
+/* The site search folds into its icon and opens over the bar; the help menu keeps its icon. The field stays open
+   while its list is: Safari gives a pressed row no focus, and folding then would move the row from under the finger. */
 .account-bar .global-utility-header { position: static; border: 0; background: none; color: inherit; box-shadow: none; }
 .account-bar .global-utility-header__inner { gap: 4px; min-height: 44px; padding: 0; }
 .account-bar .global-tour-button { display: none; }
@@ -102,7 +103,7 @@ html:not([data-hp-viewer='remembered']) .account-bar:not([data-viewer-state]) .a
   transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .account-bar .global-search:hover { background: var(--g-raised); }
-.account-bar .global-search:focus-within {
+.account-bar .global-search:is(:focus-within, :has(.global-search-panel)) {
   z-index: 2;
   width: var(--open);
   margin-left: calc(44px - var(--open));
@@ -113,9 +114,9 @@ html:not([data-hp-viewer='remembered']) .account-bar:not([data-viewer-state]) .a
 .account-bar .global-search__input { height: 42px; padding: 0 44px 0 40px; border-radius: 6px; color: var(--g-text); font: 500 16px/1.2 var(--font-body); cursor: pointer; }
 .account-bar .global-search__input:focus { cursor: text; }
 .account-bar .global-search__input::placeholder { color: var(--g-soft); }
-.account-bar .global-search:not(:focus-within) .global-search__input { padding: 0; color: transparent; }
-.account-bar .global-search:not(:focus-within) .global-search__input::placeholder { color: transparent; }
-.account-bar .global-search:not(:focus-within) :is(.global-search__shortcut, .global-search__hint, .global-search__clear) { display: none; }
+.account-bar .global-search:not(:focus-within, :has(.global-search-panel)) .global-search__input { padding: 0; color: transparent; }
+.account-bar .global-search:not(:focus-within, :has(.global-search-panel)) .global-search__input::placeholder { color: transparent; }
+.account-bar .global-search:not(:focus-within, :has(.global-search-panel)) :is(.global-search__shortcut, .global-search__hint, .global-search__clear) { display: none; }
 .account-bar .global-search__shortcut { border-color: var(--g-line); border-radius: 4px; background: var(--g-raised); color: var(--g-soft); font-weight: 500; box-shadow: none; }
 .account-bar .global-search__hint { left: 41px; color: var(--g-soft); font: 500 16px/1.2 var(--font-body); }
 .account-bar .global-search__clear { color: var(--g-soft); }
@@ -165,6 +166,16 @@ html:not([data-hp-viewer='remembered']) .account-bar:not([data-viewer-state]) .a
   .account-bar .player-cabinet-nav a { min-height: 48px; }
   .account-bar .account-bar__inner > .account-bar__guest { display: none; }
   .account-bar__account span:not(.auth-avatar, .auth-avatar *) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* The search and the help sit in the middle of the row, so their panels hang from the bar, not from the icons. */
+  .account-bar :is(.global-utility-header__inner, .global-help) { position: static; }
+  .account-bar .global-search:is(:focus-within, :has(.global-search-panel)) { position: absolute; inset: 8px var(--g-gutter) auto; width: auto; margin-left: 0; }
+  .account-bar .global-search-panel { left: 0; width: auto; }
+  .account-bar .global-help-menu { top: 56px; right: var(--g-gutter); width: min(330px, 100vw - 2 * var(--g-gutter)); }
+}
+@media (max-width: 639px) {
+  /* A phone reads the short hint instead of the placeholder (GlobalUtilityHeader.css). */
+  .account-bar .global-search__input::placeholder { color: transparent; }
 }
 @media (max-width: 380px) {
   /* Hidden from sight only: it is the name of the link. */

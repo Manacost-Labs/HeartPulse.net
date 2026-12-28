@@ -123,6 +123,54 @@ test('the Next.js account page shows the plan and keeps settings usable', async 
   }
 });
 
+// The bar's icons have the account beside them, so a panel as wide as the phone and hung from an icon would start
+// left of the screen, where nothing scrolls and `scrollWidth` says nothing.
+test('the search and the help of the account bar open inside the screen', { timeout: 60_000 }, async () => {
+  const runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true });
+  let browser;
+  try {
+    browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome',
+      headless: true, args: ['--no-sandbox'] });
+    for (const viewer of ['guest', 'known']) {
+      const context = await browser.createBrowserContext();
+      const page = await context.newPage();
+      if (viewer === 'known') {
+        const [name, value] = runtime.cookie.split('=');
+        await page.setCookie({ name, value, url: runtime.origin });
+      }
+      for (const width of [320, 390, 768, 1024]) {
+        await page.setViewport({ width, height: 900 });
+        await page.goto(`${runtime.origin}/me/`, { waitUntil: 'networkidle2' });
+        await page.waitForSelector(`.account-bar[data-viewer-state="${viewer}"]`);
+        const inside = async selector => {
+          const box = await (await page.waitForSelector(selector, { visible: true })).evaluate(element => {
+            const { left, right } = element.getBoundingClientRect();
+            return { left, right };
+          });
+          assert.ok(box.left >= 0 && box.right <= width, `${selector} for a ${viewer} at ${width}px: ${JSON.stringify(box)}`);
+        };
+        await page.click('.account-bar .global-search__input');
+        await inside('.account-bar .global-search-panel');
+        await inside('.account-bar .global-search__input');
+        const texts = await page.evaluate(() => [
+          getComputedStyle(document.querySelector('.account-bar .global-search__hint')).display !== 'none',
+          getComputedStyle(document.querySelector('.account-bar .global-search__input'), '::placeholder').color !== 'rgba(0, 0, 0, 0)',
+        ].filter(Boolean).length);
+        assert.equal(texts, 1, `one prompt in the empty search at ${width}px`);
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => document.activeElement.blur());
+        await page.waitForSelector('.account-bar .global-search-panel', { hidden: true });
+        await page.click('.account-bar .global-faq-button');
+        await inside('.account-bar .global-help-menu');
+      }
+      await context.close();
+    }
+  } finally {
+    if (browser) await browser.close();
+    await runtime.close();
+  }
+});
+
 test('sign in with a code, see linked methods, start linking Google and sign out', { timeout: 60_000 }, async () => {
   const runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true,
     backendEnv: { GOOGLE_OAUTH_CLIENT_ID: 'qa-google-client', GOOGLE_OAUTH_CLIENT_SECRET: 'qa-google-secret' } });

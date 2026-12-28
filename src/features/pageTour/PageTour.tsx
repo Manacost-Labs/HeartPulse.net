@@ -114,7 +114,7 @@ function reducedMotion(): boolean {
 /** Sticky and fixed bars at the top (the utility header, the phone app bar) cover the top of the viewport. */
 function safeTop(): number {
   let bottom = 0;
-  for (const element of document.querySelectorAll<HTMLElement>('header, nav, [class*="header"], [class*="topbar"]')) {
+  for (const element of document.querySelectorAll<HTMLElement>('header, nav, .account-bar, [class*="header"], [class*="topbar"]')) {
     const { position } = window.getComputedStyle(element);
     if (position !== 'sticky' && position !== 'fixed') continue;
     const rect = element.getBoundingClientRect();
