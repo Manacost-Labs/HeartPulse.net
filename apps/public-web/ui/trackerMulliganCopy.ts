@@ -9,7 +9,7 @@ type Graded = { name: string; edge: number; grade: 'a' | 'd' | 's' };
 export type MulliganCopy = ModeCopy & {
   film: FilmCopy;
   /** `from`: what a letter starts at, in points of win rate; the last one takes everything below. */
-  scale: { title: string; lead: string; from: (points: number) => string; below: string; cards: Graded[]; card: (edge: number) => string };
+  scale: { title: string; lead: string; from: (points: number) => string; below: string; cards: Graded[]; card: (grade: string, edge: number) => string };
   counts: { title: string; lead: string; alt: string; points: Point[]; note: string };
   panels: { title: string; lead: string; items: Partial<Record<PanelId, Point>> };
 };
@@ -38,14 +38,14 @@ const RU: MulliganCopy = {
     from: points => `от ${signed(points, true)}`, below: 'ниже −1,5',
     // From the right end of the line to the left, so no name crosses the line of another card.
     cards: [{ name: 'Горн созидания', edge: 9.3, grade: 's' }, { name: 'Манипулятор Йогг-Сарон', edge: -6.4, grade: 'd' }, { name: 'Главный канонир', edge: 6.1, grade: 'a' }],
-    card: edge => `Оценка ${signed(edge, true)}`,
+    card: (grade, edge) => `Оценка ${grade}, ${signed(edge, true)}`,
   },
   counts: {
     title: 'Что трекер учитывает',
-    lead: 'Одна и та же карта хороша в одной руке и плоха в другой, поэтому оценка зависит от партии.',
+    lead: 'Против одного соперника карта хороша, против другого лежит без дела, поэтому оценка зависит от партии.',
     alt: 'Оценка руки под картами муллигана: плюс 9,9 процента.',
     points: [
-      { title: 'Ваша колода', text: 'Сначала ищется такой же список, потом похожий, где другие не больше двух карт. Если нет и его, берётся статистика архетипа.' },
+      { title: 'Ваша колода', text: 'Сначала ищется такой же список, потом похожий, который отличается не больше чем на две карты. Если нет и его, берётся статистика архетипа.' },
       { title: 'Соперник и монетка', text: 'Класс соперника и очередь хода меняют оценку, когда по ним набралось достаточно игр.' },
       { title: 'Вторая копия', text: 'Число стоит только у первой. Вторую советуют оставить, если карту играют рано и часто оставляют.' },
       { title: 'Ранние ходы', text: 'Нет карт на первые ходы или слишком много дорогих? Об этом скажет подсказка у руки.' },
@@ -82,7 +82,7 @@ const RU: MulliganCopy = {
       { title: 'Сколько стоят подсказки на муллигане?', text: 'Нисколько. Оценки карт, список колоды, повторы и своя статистика бесплатны, рекламы в программе нет.' },
       { title: 'В каких режимах есть оценки?', text: 'В Стандартном и Вольном они считаются по статистике колод. На Арене двух одинаковых колод не бывает, поэтому там трекер берёт результаты отдельных карт.' },
       { title: 'Что будет, если моей колоды нет в статистике?', text: 'Трекер возьмёт архетип, на который она похожа, или данные по классу. Если не подходит ничего, значков не будет, и под картами появится надпись об этом.' },
-      { title: 'Откуда берутся цифры?', text: 'Из рейтинговых партий других игроков. Ранг выбирается в программе, а источник и число игр написаны в подсказке у оценки руки.' },
+      { title: 'Откуда берутся цифры?', text: 'Из рейтинговых партий других игроков. Ранг выбирается в программе, а источник написан в подсказке у оценки руки. Если нашлась ваша колода, там же указано число игр.' },
       { title: 'Меняет ли он карты за меня?', text: 'Нет. Трекер читает журнал игры и рисует поверх неё. Карты выбираете и подтверждаете вы.' },
       { title: 'Работает ли это на Mac и Linux?', text: 'Да, так же, как на Windows: карты муллигана трекер узнаёт из журнала, который Hearthstone ведёт сама.' },
     ],
@@ -99,7 +99,7 @@ const EN: MulliganCopy = {
     shots: [
       { question: 'Keep it or replace it?', answer: 'A and +6.1: hands with this card win more often.' },
       { question: 'And Yogg-Saron?', answer: 'D and −6.4: ten mana is far away, send it back.' },
-      { question: 'Is the whole hand any good?', answer: 'Two of the three make it 9.9% better than average.' },
+      { question: 'Is the whole hand any good?', answer: 'Keeping two of the three gives +9.9% over an average hand.' },
       { question: 'What may come instead?', answer: 'Your whole deck is on the right with the copies left.' },
     ],
   },
@@ -108,11 +108,11 @@ const EN: MulliganCopy = {
     lead: 'The tracker compares your card with the average card that would come from your deck instead. The number is how many percentage points more often you win if you keep it. The letter follows from the number.',
     from: points => `from ${signed(points, false)}`, below: 'below −1.5',
     cards: [{ name: 'Forge of Origination', edge: 9.3, grade: 's' }, { name: 'Mastermind Yogg-Saron', edge: -6.4, grade: 'd' }, { name: 'Cannonmaster', edge: 6.1, grade: 'a' }],
-    card: edge => `Grade ${signed(edge, false)}`,
+    card: (grade, edge) => `Grade ${grade}, ${signed(edge, false)}`,
   },
   counts: {
-    title: 'What goes into a grade',
-    lead: 'The same card is good in one hand and bad in another, so the grade depends on the game you are in.',
+    title: 'What the tracker looks at',
+    lead: 'A card can be good against one opponent and useless against another, so the grade depends on the game you are in.',
     alt: 'The grade of the whole hand under the mulligan cards: plus 9.9 percent.',
     points: [
       { title: 'Your deck', text: 'The tracker looks for the same list first, then for one that differs by two cards at most. If there is none, it takes the stats of the archetype.' },
@@ -149,7 +149,7 @@ const EN: MulliganCopy = {
       { title: 'How much does the mulligan guide cost?', text: 'Nothing. Card grades, the deck list, replays and your own stats are free, and the program has no ads.' },
       { title: 'Which modes have grades?', text: 'In Standard and Wild they come from deck stats. No two Arena decks are the same, so there the tracker uses the results of single cards.' },
       { title: 'What if there are no stats for my deck?', text: 'The tracker takes the archetype your deck looks like, or the numbers of your class. If nothing fits, there are no grades, and a line under the cards says so.' },
-      { title: 'Where do the numbers come from?', text: 'From ranked games of other players. You choose the rank in the program, and the source and the number of games are in the tooltip of the hand grade.' },
+      { title: 'Where do the numbers come from?', text: 'From ranked games of other players. You choose the rank in the program, and the tooltip of the hand grade names the source. When your own deck was found, it also shows the number of games.' },
       { title: 'Does it swap cards for me?', text: 'No. The tracker reads the game’s log and draws over the game. You choose the cards and confirm them.' },
       { title: 'Does it work on Mac and Linux?', text: 'Yes, the same way as on Windows: the tracker learns your mulligan cards from the log that Hearthstone writes itself.' },
     ],

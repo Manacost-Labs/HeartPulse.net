@@ -18,9 +18,9 @@ const RU: ComputersCopy = {
       { name: 'macOS', facts: [
         { title: 'Система', text: 'macOS 12 Monterey или новее' },
         { title: 'Процессор', text: 'Apple Silicon или Intel, у каждого свой файл' },
-        { title: 'Установка', text: '.dmg, .pkg или .zip. Пакет пока не заверен в Apple, поэтому первый запуск нужно разрешить вручную' },
+        { title: 'Установка', text: '.dmg, .pkg или .zip. Пакет пока не заверен Apple, поэтому первый запуск нужно разрешить вручную' },
         { title: 'Оверлей', text: 'Держится над игрой в полном экране. Права на запись экрана и управление компьютером не нужны' },
-        { title: 'Чего нет', text: 'Ранга, рейтинга, коллекции и оценок на драфте Арены. Их трекер берёт из памяти игры, а на Mac он её не читает' },
+        { title: 'Чего нет', text: 'Ранга, рейтинга, коллекции, достижений, типов существ лобби и оценок на драфте Арены. Их трекер берёт из памяти игры, а на Mac он её не читает' },
       ] },
       { name: 'Linux', facts: [
         { title: 'Система', text: 'X11 или Wayland с XWayland, x64 или arm64' },
@@ -48,9 +48,9 @@ const RU: ComputersCopy = {
       { label: 'Шансы на бой на Полях сражений', href: '/tracker/battlegrounds/' },
     ],
     items: [
-      { title: 'Работают ли на Mac Поля сражений?', text: 'Да. Шансы на бой, столы соперников и библиотека таверны есть, потому что столы трекер видит в журнале игры. Рейтинга в статистике на Mac не будет.' },
+      { title: 'Работают ли на Mac Поля сражений?', text: 'Да. Шансы на бой, столы соперников и библиотека таверны есть, потому что столы трекер видит в журнале игры. Типы существ лобби и рейтинг трекер на Mac не узнаёт.' },
       { title: 'Нужны ли Overwolf или Wine на Mac?', text: 'Нет. Это обычная программа для macOS, и работает она с обычной версией Hearthstone.' },
-      { title: 'Можно ли перенести историю из другого трекера?', text: 'Из Hearthstone Deck Tracker и Firestone можно, по файлам, которые они хранят на компьютере. Из HSTracker пока нельзя.' },
+      { title: 'Можно ли перенести историю из другого трекера?', text: 'Из Hearthstone Deck Tracker и Firestone можно. Папку Hearthstone Deck Tracker на Mac и Linux укажите в настройках: это программа для Windows, и сам трекер её не найдёт. Из HSTracker перенести пока нельзя.' },
       { title: 'Нужно ли что-то настраивать в игре?', text: 'При первом запуске трекер сам включит журнал Hearthstone. После этого игру нужно один раз перезапустить.' },
       { title: 'Не заблокируют ли за него?', text: 'Трекер только читает: журнал игры, а на Linux ещё и память. Он ничего в неё не записывает, не нажимает за вас и не показывает скрытых карт. С Blizzard программа не связана.' },
       { title: 'Есть ли дек-трекер на телефон?', text: 'Нет: оверлею нужна Hearthstone на компьютере. На Android и iPhone открывается ваш профиль с партиями и статистикой.' },
@@ -69,10 +69,10 @@ const EN: ComputersCopy = {
     items: [
       { name: 'macOS', facts: [
         { title: 'System', text: 'macOS 12 Monterey or later' },
-        { title: 'Processor', text: 'Apple silicon or Intel, with a file for each' },
+        { title: 'Processor', text: 'Apple Silicon or Intel, with a file for each' },
         { title: 'Install', text: '.dmg, .pkg or .zip. The package is not notarized by Apple yet, so you allow the first start by hand' },
         { title: 'Overlay', text: 'Stays over the game in full screen. It needs no screen recording and no accessibility permission' },
-        { title: 'Not there', text: 'Rank, rating, collection and Arena draft grades. The tracker takes them from the game’s memory, which it does not read on a Mac' },
+        { title: 'Not there', text: 'Rank, rating, collection, achievements, the minion types of a Battlegrounds lobby and Arena draft grades. The tracker takes them from the game’s memory, which it does not read on a Mac' },
       ] },
       { name: 'Linux', facts: [
         { title: 'System', text: 'X11, or Wayland with XWayland, x64 or arm64' },
@@ -100,9 +100,9 @@ const EN: ComputersCopy = {
       { label: 'Battlegrounds fight odds', href: '/en/tracker/battlegrounds/' },
     ],
     items: [
-      { title: 'Does the Battlegrounds tracker work on a Mac?', text: 'Yes. Fight odds, enemy warbands and the tavern library are there, because the tracker sees the boards in the game’s log. Your stats will have no rating on a Mac.' },
+      { title: 'Does the Battlegrounds tracker work on a Mac?', text: 'Yes. Fight odds, enemy warbands and the tavern library are there, because the tracker sees the boards in the game’s log. On a Mac it cannot learn your rating or the minion types of the lobby.' },
       { title: 'Do I need Overwolf, or Wine on a Mac?', text: 'No. It is a regular macOS program, and it works with the regular Mac version of Hearthstone.' },
-      { title: 'Can I bring my history from another tracker?', text: 'From Hearthstone Deck Tracker and Firestone, yes, out of the files they keep on the computer. From HSTracker, not yet.' },
+      { title: 'Can I bring my history from another tracker?', text: 'From Hearthstone Deck Tracker and Firestone, yes. On a Mac or Linux choose the Hearthstone Deck Tracker folder in the settings: it is a Windows program, so the tracker will not find it by itself. From HSTracker, not yet.' },
       { title: 'Do I have to set anything up in the game?', text: 'On its first start the tracker turns on the Hearthstone log by itself. Restart the game once after that.' },
       { title: 'Can I get banned for it?', text: 'The tracker only reads: the game’s log and, on Linux, its memory. It writes nothing to the game, never clicks for you and never shows hidden cards. The program is not affiliated with Blizzard.' },
       { title: 'Is there a deck tracker for mobile?', text: 'No: the overlay needs Hearthstone on a computer. On Android and iPhone you can open your profile with your games and stats.' },

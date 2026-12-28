@@ -27,7 +27,7 @@ function Scale({ copy }: { copy: MulliganCopy['scale'] }) {
         {copy.cards.map(({ name, edge, grade }, index) => (
           <li key={name} data-side={edge > 0 ? 'left' : 'right'} style={{ '--at': place(edge), '--n': index } as CSSProperties}>
             <span>{name}</span>
-            <img src={sceneFile(`mull-${grade}.webp`)} width={160} height={198} alt={copy.card(edge)} loading="lazy" decoding="async" />
+            <img src={sceneFile(`mull-${grade}.webp`)} width={160} height={198} alt={copy.card(grade.toUpperCase(), edge)} loading="lazy" decoding="async" />
           </li>
         ))}
       </ul>

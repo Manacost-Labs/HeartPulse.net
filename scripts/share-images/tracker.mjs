@@ -21,7 +21,7 @@ const fight = lang => table(`fight-${lang}`, { width: 1640, x: -20, y: 0 }, [
   lang === 'ru' ? piece('fight-odds-ru', 41.51, 0.56, 16.98) : piece('fight-odds-en', 41.67, 0.56, 16.67),
 ]);
 
-/** The mulligan from close: two cards with their grades. */
+/** The mulligan from close; the title covers the first card. */
 const grades = lang => table(`mulligan-${lang}`, { width: 2500, x: -640, y: -250 }, [
   piece('mull-a', 30.52, 19.26, 4.17), piece('mull-d', 48.36, 20.19, 3.91), piece('mull-s', 65.86, 19.26, 4.32),
 ]);
