@@ -1,3 +1,4 @@
+import type { FilmCopy } from './TrackerFilm';
 import type { SceneCopy, SceneStopCopy } from './TrackerScene';
 import type { LandingLang } from './trackerScenes';
 
@@ -10,12 +11,12 @@ export type TrackerCopy = {
   mine: string;
   news: string;
   launch: string;
-  hero: { scene: SceneCopy; title: string; text: string };
+  film: FilmCopy;
   match: SceneSection;
   battlegrounds: SceneSection;
   replay: { title: string; lead: string; demo: { alt: string; play: string; title: string; failed: string } };
   themes: { title: string; lead: string; names: { id: string; name: string }[]; alt: (name: string) => string };
-  move: { title: string; text: string[]; alt: string };
+  move: { title: string; proof: { value: string; text: string }; text: string[]; alt: string };
   questions: { title: string; more: string; items: { title: string; text: string }[] };
   final: { title: string; text: string };
 };
@@ -27,20 +28,24 @@ const RU: TrackerCopy = {
   mine: 'Мой профиль',
   news: 'Новости о выходе в Telegram',
   launch: 'Выйдет в январе 2027 года на Windows, macOS и Linux',
-  hero: {
-    title: 'Муллиган',
-    text: 'Карты получают оценку, и видно, как каждая меняет процент побед вашей колоды. Если данных по ней мало, трекер берёт похожую.',
-    scene: {
-      alt: 'Муллиган в Hearthstone: три карты на выбор, над ними оценки трекера, справа список колоды.',
-      overlay: 'Оверлей', pause: '', play: '',
-    },
+  film: {
+    alt: 'Муллиган в Hearthstone: три карты на выбор, над ними оценки трекера, справа список колоды.',
+    overlay: 'Оверлей', pause: 'Остановить ролик', play: 'Показать ролик',
+    shots: [
+      { question: 'Какие карты оставить?', answer: 'Над каждой видны оценка и вклад в победы.' },
+      { question: 'Что осталось в колоде?', answer: 'Список показывает, сколько копий ещё не вышло.' },
+      { question: 'Когда он взял эту карту?', answer: 'Номер хода стоит под каждой картой соперника.' },
+      { question: 'Что у него за колода?', answer: 'Трекер узнаёт её по сыгранным картам.' },
+      { question: 'Какого героя выбрать?', answer: 'Над каждым видно его среднее место.' },
+      { question: 'Кто выиграет этот бой?', answer: 'Шансы видны ещё до конца боя.' },
+    ],
   },
   match: {
     title: 'Считать карты больше не нужно',
     lead: 'Трекер читает журнал игры и помнит каждую сыгранную карту, вашу и соперника.',
     scene: {
       alt: 'Стол Hearthstone в середине партии: Воин против Жреца, по краям панели трекера.',
-      overlay: 'Оверлей', pause: 'Остановить показ', play: 'Показать по очереди',
+      pause: 'Остановить показ', play: 'Показать по очереди',
     },
     stops: [
       { title: 'Ваша колода', text: 'Сколько копий каждой карты ещё не вышло. Сыгранные карты гаснут, а не пропадают из списка.' },
@@ -53,7 +58,7 @@ const RU: TrackerCopy = {
     lead: 'Подсказки есть на каждом этапе, от выбора героя до последнего боя. Лучшая покупка в таверне отмечена.',
     scene: {
       alt: 'Бой на Полях сражений: два стола существ, слева список игроков, сверху шансы на победу.',
-      overlay: 'Оверлей', pause: 'Остановить показ', play: 'Показать по очереди',
+      pause: 'Остановить показ', play: 'Показать по очереди',
     },
     stops: [
       { title: 'Выбор героя', text: 'Среднее место каждого героя с поправкой на ваш рейтинг и типы существ в лобби.' },
@@ -83,9 +88,9 @@ const RU: TrackerCopy = {
   },
   move: {
     title: 'Партии из старого трекера переедут с вами',
+    proof: { value: '559 из 560', text: 'партий перешли из Hearthstone Deck Tracker за 21 секунду на проверке 1 ноября 2026 года' },
     text: [
       'При первом запуске HearthPulse найдёт на компьютере историю Hearthstone Deck Tracker и Firestone и предложит её забрать. Старые файлы он только читает, поэтому прежний трекер останется как был.',
-      'На проверке 1 ноября 2026 года из Hearthstone Deck Tracker за 21 секунду перешли 559 партий из 560 и 83 колоды.',
       'Firestone хранит историю на своём сервере. Из него переедет то, что лежит на компьютере.',
     ],
     alt: 'Карточка переноса в HearthPulse: найдены Hearthstone Deck Tracker с играми и колодами и Firestone с играми, под ними кнопка «Перенести». Hearthpulse не связан с HearthSim и Zero to Heroes.',
@@ -113,20 +118,24 @@ const EN: TrackerCopy = {
   mine: 'My profile',
   news: 'Release news on Telegram (in Russian)',
   launch: 'Out in January 2027 for Windows, macOS and Linux',
-  hero: {
-    title: 'Mulligan',
-    text: 'Cards get a grade, and you see how each one changes the win rate of your deck. If there is little data on it, the tracker uses a similar one.',
-    scene: {
-      alt: 'Hearthstone mulligan: three cards to choose from with tracker grades above them and the deck list on the right.',
-      overlay: 'Overlay', pause: '', play: '',
-    },
+  film: {
+    alt: 'Hearthstone mulligan: three cards to choose from with tracker grades above them and the deck list on the right.',
+    overlay: 'Overlay', pause: 'Stop the film', play: 'Play the film',
+    shots: [
+      { question: 'Which cards do I keep?', answer: 'Every card shows its grade and its effect on your win rate.' },
+      { question: 'What is left in my deck?', answer: 'The list shows how many copies are still to come.' },
+      { question: 'When did they draw it?', answer: 'The turn is under every card in their hand.' },
+      { question: 'What deck is that?', answer: 'The tracker knows it from the cards played.' },
+      { question: 'Which hero do I pick?', answer: 'The average place is above every hero.' },
+      { question: 'Who wins this fight?', answer: 'The odds are there before it ends.' },
+    ],
   },
   match: {
     title: 'You can stop counting cards',
     lead: 'The tracker reads the game log and remembers every card played, yours and your opponent’s.',
     scene: {
       alt: 'A Hearthstone board in the middle of a game: Warrior against Priest, tracker panels on the sides.',
-      overlay: 'Overlay', pause: 'Stop the tour', play: 'Play the tour',
+      pause: 'Stop the tour', play: 'Play the tour',
     },
     stops: [
       { title: 'Your deck', text: 'How many copies of each card are still to come. Played cards fade instead of leaving the list.' },
@@ -139,7 +148,7 @@ const EN: TrackerCopy = {
     lead: 'Help at every step, from the hero pick to the last fight. The best buy in the tavern is marked.',
     scene: {
       alt: 'A Battlegrounds fight: two warbands, the lobby on the left and the win odds at the top.',
-      overlay: 'Overlay', pause: 'Stop the tour', play: 'Play the tour',
+      pause: 'Stop the tour', play: 'Play the tour',
     },
     stops: [
       { title: 'Hero pick', text: 'The average place of each hero, adjusted for your rating and the minion types in the lobby.' },
@@ -169,9 +178,9 @@ const EN: TrackerCopy = {
   },
   move: {
     title: 'Games from your old tracker move with you',
+    proof: { value: '559 of 560', text: 'games came over from Hearthstone Deck Tracker in 21 seconds in our test on November 1, 2026' },
     text: [
       'On the first start HearthPulse looks for Hearthstone Deck Tracker and Firestone history on your computer and offers to bring it over. It only reads the old files, so your previous tracker stays as it was.',
-      'In our test on November 1, 2026, 559 of 560 games and 83 decks came over from Hearthstone Deck Tracker in 21 seconds.',
       'Firestone keeps its history on its own server. What it has on your computer can be moved.',
     ],
     alt: 'The transfer card in HearthPulse: Hearthstone Deck Tracker found with games and decks, Firestone found with games, and a Transfer button below. Hearthpulse is not affiliated with HearthSim or Zero to Heroes.',

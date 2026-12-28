@@ -3,6 +3,7 @@ import '@/src/app/shell/graphite-shell.css';
 import './tracker-landing.css';
 import './tracker-menu.css';
 import { preload } from 'react-dom';
+import { TrackerFilm } from './TrackerFilm';
 import { TrackerHeader } from './TrackerHeader';
 import { TrackerPanels } from './TrackerPanels';
 import { TrackerProfileLink } from './TrackerProfileLink';
@@ -51,18 +52,13 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
     <div className="tl" id={`tracker-${lang}`}>
       <TrackerHeader lang={lang} copy={menuCopy(lang)} />
       <section className="tl-band tl-band--hero">
-        <header className="tl-hero">
-          <div>
-            {lang === 'ru' ? <h1>{copy.title}</h1> : <div className="tl-hero__title" role="heading" aria-level={1}>{copy.title}</div>}
-            <p className="tl-launch">{copy.launch}</p>
-          </div>
-          <div>
-            <p className="tl-lead">{copy.lead}</p>
-            <Actions copy={copy} />
-          </div>
-        </header>
-        <TrackerScene scene="mulligan" lang={lang} copy={copy.hero.scene} hero />
-        <p className="tl-under"><b>{copy.hero.title}.</b> {copy.hero.text}</p>
+        <TrackerFilm lang={lang} copy={copy.film} title={<>
+          {lang === 'ru' ? <h1>{copy.title}</h1> : <div className="tl-hero__title" role="heading" aria-level={1}>{copy.title}</div>}
+          <p className="tl-lead">{copy.lead}</p>
+        </>}>
+          <Actions copy={copy} />
+          <p className="tl-launch">{copy.launch}</p>
+        </TrackerFilm>
       </section>
 
       <section id={`tracker-overlay-${lang}`} className="tl-band tl-band--match">
@@ -94,7 +90,9 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
         <div className="tl-move">
           <div>
             <h2>{copy.move.title}</h2>
+            <p className="tl-proof"><strong>{copy.move.proof.value}</strong> {copy.move.proof.text}</p>
             {copy.move.text.map(text => <p key={text}>{text}</p>)}
+            <Actions copy={copy} />
           </div>
           <img src={sceneFile(`move-${lang}.webp`)} width={920} height={454} alt={copy.move.alt} loading="lazy" decoding="async" />
         </div>

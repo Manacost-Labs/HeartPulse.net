@@ -42,8 +42,22 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
 
     await page.setViewport({ width: 1440, height: 900 });
     await page.goto(pilot.origin, { waitUntil: 'load' });
-    // The overlay of the first screen can be switched off and on.
-    const medal = `${RU} .ts--hero [data-piece="card-1"]`;
+    // The film of the first screen starts by itself, asks a question and lets the overlay answer it.
+    const film = `${RU} .tf`;
+    const question = number => `${film} .tf-controls li:nth-child(${number}) button`;
+    const medal = `${film} [data-piece="card-1"]`;
+    await page.waitForSelector(`${film}[data-playing][data-shot="1"]`);
+    await page.waitForSelector(`${film} .tf-questions > [data-shown="true"] .tf-answer[data-shown="true"]`);
+    assert.equal(await page.$eval(`${film} .tf-title`, title => title.dataset.shown), 'false');
+    // Any press stops it on the chosen question; the odds stand on the table of that question.
+    await page.click(question(6));
+    await page.waitForSelector(`${film}:not([data-playing])[data-shot="6"]`);
+    await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).visibility === 'visible', {},
+      `${film} [data-scene="battlegrounds"][data-shown="true"] [data-piece="odds"]`);
+    // A second press on it gives the title back.
+    await page.click(question(6));
+    await page.waitForSelector(`${film}[data-shot="0"] .tf-title[data-shown="true"]`);
+    // The overlay can be switched off and on.
     await page.click(`${RU} .ts-switch`);
     await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).visibility === 'hidden', {}, medal);
     await page.click(`${RU} .ts-switch`);
@@ -121,6 +135,7 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
     // Reduced motion: no tour, no hidden overlay, no transitions.
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.goto(pilot.origin, { waitUntil: 'load' });
+    assert.deepEqual(await page.$eval(`${RU} .tf`, film => [film.dataset.shot, film.dataset.playing ?? null]), ['0', null]);
     await page.$eval(`${MATCH} .ts-stage`, element => element.scrollIntoView({ block: 'center' }));
     const still = await page.$eval(`${MATCH} .ts`, scene => ({
       entrance: scene.dataset.entrance, touring: scene.dataset.touring ?? null,
@@ -147,6 +162,13 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
       const box = document.querySelector(selector).getBoundingClientRect();
       return box.top < innerHeight && box.bottom > 0;
     }, {}, `${BATTLEGROUNDS} .ts-stage`);
+    // The mulligan is a shot of the film.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForSelector(`${HEADER}:not([data-hidden])`);
+    await page.click(`${HEADER}__features`);
+    await page.waitForSelector(MENU, { visible: true });
+    await page.click(`${MENU} .tl-menu__group:nth-child(1) li:nth-child(1) a`);
+    await page.waitForSelector(`${film}:not([data-playing])[data-shot="1"]`);
     // The bar leaves while the reader goes down and comes back on the way up.
     // Each step waits for its own scroll event, or two steps would arrive as one.
     const scrollStep = top => page.evaluate(step => new Promise(resolve => {
@@ -206,6 +228,8 @@ test('every scene and every text is readable without JavaScript', async () => {
     const pages = await page.$$eval(`${RU} .tl-window__pages p`, nodes => nodes.map(node => node.checkVisibility() && node.getBoundingClientRect().height > 0));
     assert.deepEqual(pages, Array(6).fill(true));
     assert.equal(await page.$eval(`${MATCH} [data-piece="deck"]`, node => getComputedStyle(node).visibility), 'visible');
+    assert.ok(await page.$eval(`${RU} h1`, node => node.checkVisibility({ opacityProperty: true, visibilityProperty: true })));
+    assert.equal(await page.$eval(`${RU} .tf [data-piece="card-1"]`, node => getComputedStyle(node).visibility), 'visible');
     // The menu is a native popover and opens without scripts too.
     await page.click(`${HEADER}__toggle`);
     await page.waitForSelector(MENU, { visible: true });
