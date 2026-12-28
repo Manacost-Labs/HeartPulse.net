@@ -294,6 +294,15 @@ test('a browser without popovers opens the menu too, and a remembered reader see
     await page.waitForSelector(`${MENU}[data-open]`, { visible: true });
     await page.keyboard.press('Escape');
     await page.waitForSelector(MENU, { hidden: true });
+    // Below the first screen the row of sections gives its place to this menu.
+    await page.$eval(`${RU} .tl-band--replay`, band => band.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await page.waitForSelector(`${RU} .tl-sections`, { visible: true });
+    await page.evaluate(() => scrollBy({ top: -100, behavior: 'instant' }));
+    await page.locator(`${HEADER}__toggle`).click();
+    await page.waitForSelector(`${MENU}[data-open]`, { visible: true });
+    await page.waitForSelector(`${RU} .tl-sections`, { hidden: true });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 
     const label = () => page.$eval(`${RU} .tracker-profile`, link => link.innerText);
     assert.equal(await label(), 'Создать профиль');

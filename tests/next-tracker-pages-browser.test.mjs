@@ -50,7 +50,7 @@ test('the pages of the tracker fit every screen, speak one language and lead onl
     const inside = new Set();
     for (const path of PAGES) {
       const lang = isEnglish(path) ? 'en' : 'ru';
-      for (const width of [320, 390, 768, 1024, 1440]) {
+      for (const width of [320, 390, 768, 1024, 1200, 1320, 1440]) {
         await page.setViewport({ width, height: 900, hasTouch: width < 1024 });
         await page.goto(pilot.origin + path, { waitUntil: 'load' });
         await page.waitForSelector(`#tracker-${lang} h1`, { visible: true });
@@ -105,6 +105,13 @@ test('the pages of the tracker fit every screen, speak one language and lead onl
     await page.waitForSelector('.tl-menu', { visible: true });
     await page.click('.tl-menu a[href="#tracker-scene-mulligan-ru"]');
     await page.waitForSelector('.tf:not([data-playing])[data-shot="1"]');
+    // On a phone a tap on the open page itself closes the menu.
+    await page.setViewport({ width: 390, height: 844 });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForSelector('.tl-header:not([data-hidden])');
+    await page.locator('.tl-header__toggle').click();
+    await page.locator('.tl-menu__pages [aria-current="page"]').click();
+    await page.waitForSelector('.tl-menu', { hidden: true });
     // The names over the scale stay apart on the narrowest phone, and every grade stands over its own letter.
     await page.setViewport({ width: 320, height: 844 });
     const scale = await page.evaluate(() => {

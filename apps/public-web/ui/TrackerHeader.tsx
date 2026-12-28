@@ -169,7 +169,7 @@ export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: T
         </button>
         <div ref={menuRef} id={menuId} className="tl-menu" popover="auto" data-open={(open && !native) || undefined}>
           <div className="tl-menu__pages">
-            {copy.links.map(link => <a key={link.label} href={link.href} aria-current={link.href === path ? 'page' : undefined}>{link.label}</a>)}
+            {copy.links.map(link => <a key={link.label} href={link.href} onClick={close} aria-current={link.href === path ? 'page' : undefined}>{link.label}</a>)}
           </div>
           <div className="tl-menu__groups">
             {copy.groups.map(group => <Group key={group.title} group={group} lang={lang} path={path} onChoose={close} />)}
