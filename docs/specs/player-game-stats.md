@@ -342,7 +342,8 @@ account drops its cache.
   turns, time played, best and current rank, coin/first split, `streak` of
   equal results up to the newest game; ranks as read under
   `constructed_match` above), `rankSeries` (each ranked game's rank),
-  `decks` (each with `results`: its latest results, oldest first, at most
+  `decks` (the 40 with the most games and the 3 played last; each with
+  `results`: its latest results, oldest first, at most
   30, for the deck's win rate line; the public copy keeps them, since
   results carry no time), `archetypes`, `opponentClasses`,
   `opponentArchetypes` (every game of the answer whose opponent archetype the

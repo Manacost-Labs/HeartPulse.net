@@ -284,6 +284,19 @@ const deckStats = buildConstructedStats([lost, constructedGame('new', 2), constr
   { mode: 'standard', period: 'all', global: { availability: 'none' } }, null);
 assert.deepEqual(deckStats.decks[0].results, ['win', 'win', 'loss']);
 
+// More decks than rows: the newest decks stay in the list even with one game each, after the most played ones.
+const manyDecks = Array.from({ length: 45 }, (_, index) => index).flatMap(index => {
+  const plays = index < 5 ? 1 : 2;
+  return Array.from({ length: plays }, (_unused, play) => {
+    const game = constructedGame(`many-${index}-${play}`, 10_000 - index * 10 - play);
+    return { ...game, constructed: { ...game.constructed, deckName: `Колода ${index}`, archetype: `Deck ${index}` } };
+  });
+});
+const manyStats = buildConstructedStats(manyDecks, { mode: 'standard', period: 'all', global: { availability: 'none' } }, null);
+assert.equal(manyStats.decks.length, 43);
+assert.deepEqual(manyStats.decks.slice(-3).map(deck => deck.deckName), ['Колода 0', 'Колода 1', 'Колода 2']);
+assert.equal(new Set(manyStats.decks.map(deck => deck.id)).size, 43, 'no deck twice');
+
 // Opponent archetypes count every game of the answer, not only the latest 50 of «Последние игры».
 const met = Array.from({ length: 60 }, (_, index) => {
   const game = constructedGame(`met-${index}`, 1_000 - index);
