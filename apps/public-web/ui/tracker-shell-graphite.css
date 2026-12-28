@@ -33,13 +33,13 @@ body:has(.tracker-home) .arena-mobile-nav-toggle { color: #f2f6ff; }
 
 body:has(.tracker-home) .arena-mobile-tabbar__item[aria-current="page"],
 body:has(.tracker-home) .arena-mobile-tabbar__item[aria-expanded="true"] {
-  color: #78abff;
+  color: #ffcb45;
 }
 
 body:has(.tracker-home) .arena-mobile-tabbar__item:focus-visible,
 body:has(.tracker-home) .arena-mobile-nav-toggle:focus-visible,
 body:has(.tracker-home) .arena-mobile-brand:focus-visible {
-  outline: 2px solid #78abff;
+  outline: 2px solid #ffcb45;
   outline-offset: 2px;
 }
 
@@ -64,7 +64,7 @@ body:has(.tracker-home) .arena-mobile-menu-profile {
 
 body:has(.tracker-home) .arena-mobile-menu-profile:hover {
   background: #1d293e;
-  border-color: #4b6ea8;
+  border-color: #8a7440;
 }
 
 body:has(.tracker-home) .arena-mobile-menu .hp-nav-link {
@@ -77,19 +77,19 @@ body:has(.tracker-home) .arena-mobile-menu .hp-nav-link:is([aria-current='page']
 }
 
 body:has(.tracker-home) .arena-mobile-menu .hp-nav-link::before {
-  background: rgb(92 149 255 / 0.14);
-  box-shadow: inset 0 0 0 1px rgb(120 171 255 / 0.28);
+  background: rgb(255 203 69 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 203 69 / 0.28);
 }
 
 body:has(.tracker-home) .arena-mobile-menu .hp-nav-link::after {
-  background: #649fff;
-  box-shadow: 0 0 12px rgb(100 159 255 / 0.55);
+  background: #ffcb45;
+  box-shadow: 0 0 12px rgb(255 203 69 / 0.4);
 }
 
 body:has(.tracker-home) .arena-mobile-menu-stats { color: #d6e2f7; }
-body:has(.tracker-home) .arena-mobile-menu-stats svg { color: #78abff; }
+body:has(.tracker-home) .arena-mobile-menu-stats svg { color: #ffcb45; }
 body:has(.tracker-home) :is(.arena-mobile-menu-profile, .arena-mobile-menu-stats, .arena-mobile-menu .hp-nav-link):focus-visible {
-  outline: 2px solid #78abff;
+  outline: 2px solid #ffcb45;
   outline-offset: 2px;
 }
 
@@ -105,7 +105,7 @@ body:has(.tracker-home) :is(.arena-mobile-menu-profile, .arena-mobile-menu-stats
 .arena-app-home:has(.tracker-home) .support-prompt__dismiss { color: #9db0ce; background: rgb(255 255 255 / 0.06); }
 .arena-app-home:has(.tracker-home) .support-prompt__copy strong { font-family: var(--font-body); color: #f1f5ff; }
 .arena-app-home:has(.tracker-home) .support-prompt__copy span { color: #a8b9d4; }
-.arena-app-home:has(.tracker-home) .support-prompt__button { background: #70a4ff; color: #071325; }
+.arena-app-home:has(.tracker-home) .support-prompt__button { background: #ffcb45; color: #1b1406; }
 .arena-app-home:has(.tracker-home) :is(.support-prompt__close, .support-prompt__qr) { border-color: #2e3d57; }
 
 .arena-app-home:has(.tracker-home).bg-wood,
@@ -117,20 +117,17 @@ html[data-nav-compact] .arena-app-home:has(.tracker-home) .arena-workspace.arena
 }
 
 .arena-app-home:has(.tracker-home) .arena-main {
-  background:
-    radial-gradient(ellipse 70% 42% at 72% 10%, rgb(37 99 235 / 0.19), transparent 62%),
-    radial-gradient(ellipse 45% 30% at 15% 42%, rgb(56 189 248 / 0.06), transparent 65%),
-    #0b0e14;
+  background: #0b0e14;
   padding: 0;
 }
 
 .arena-app-home:has(.tracker-home) .arena-content.arena-content-open {
-  padding: 0 clamp(16px, 4.5vw, 72px);
-  max-width: 1440px;
+  padding: 0;
+  max-width: none;
 }
 
 .arena-app-home:has(.tracker-home) .arena-footer {
-  margin-top: 48px;
+  margin-top: 0;
   border-image: none;
   border-top: 1px solid #1e2738;
   background: #090c11;
@@ -144,6 +141,6 @@ html[data-nav-compact] .arena-app-home:has(.tracker-home) .arena-workspace.arena
 
 .arena-app-home:has(.tracker-home) .arena-footer__heading { font-family: var(--font-body); color: #e6efff; }
 .arena-app-home:has(.tracker-home) .arena-footer__link { color: #b2c3df; }
-.arena-app-home:has(.tracker-home) .arena-footer__link:hover { color: #78abff; }
+.arena-app-home:has(.tracker-home) .arena-footer__link:hover { color: #ffcb45; }
 .arena-app-home:has(.tracker-home) .arena-footer__legal { border-color: #1e2738; }
 .arena-app-home:has(.tracker-home) .arena-footer__legal p { color: #8fa2c0; }
