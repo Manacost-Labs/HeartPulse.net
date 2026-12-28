@@ -16,7 +16,8 @@ export type TrackerCopy = {
   battlegrounds: SceneSection;
   replay: { title: string; lead: string; demo: { alt: string; play: string; title: string; failed: string } };
   themes: { title: string; lead: string; names: { id: string; name: string }[]; alt: (name: string) => string };
-  move: { title: string; proof: { value: string; text: string }; text: string[]; alt: string };
+  move: { title: string; proof: { value: string; text: string }; text: string[];
+    example: { found: { name: string; text: string }[]; result: { name: string; text: string }; note: string } };
   questions: { title: string; more: string; items: { title: string; text: string }[] };
   final: { title: string; text: string };
 };
@@ -93,7 +94,11 @@ const RU: TrackerCopy = {
       'При первом запуске HearthPulse найдёт на компьютере историю Hearthstone Deck Tracker и Firestone и предложит её забрать. Старые файлы он только читает, поэтому прежний трекер останется как был.',
       'Firestone хранит историю на своём сервере. Из него переедет то, что лежит на компьютере.',
     ],
-    alt: 'Карточка переноса в HearthPulse: найдены Hearthstone Deck Tracker с играми и колодами и Firestone с играми, под ними кнопка «Перенести». Hearthpulse не связан с HearthSim и Zero to Heroes.',
+    example: {
+      found: [{ name: 'Hearthstone Deck Tracker', text: '1284 игры и 46 колод' }, { name: 'Firestone', text: '317 игр' }],
+      result: { name: 'HearthPulse', text: 'Партии из обоих в одной истории' },
+      note: 'Пример того, что программа находит при первом запуске. HearthPulse не связан с HearthSim (Hearthstone Deck Tracker) и Zero to Heroes (Firestone).',
+    },
   },
   questions: {
     title: 'Вопросы о трекере',
@@ -183,7 +188,11 @@ const EN: TrackerCopy = {
       'On the first start HearthPulse looks for Hearthstone Deck Tracker and Firestone history on your computer and offers to bring it over. It only reads the old files, so your previous tracker stays as it was.',
       'Firestone keeps its history on its own server. What it has on your computer can be moved.',
     ],
-    alt: 'The transfer card in HearthPulse: Hearthstone Deck Tracker found with games and decks, Firestone found with games, and a Transfer button below. Hearthpulse is not affiliated with HearthSim or Zero to Heroes.',
+    example: {
+      found: [{ name: 'Hearthstone Deck Tracker', text: '1,284 games and 46 decks' }, { name: 'Firestone', text: '317 games' }],
+      result: { name: 'HearthPulse', text: 'Games from both in one history' },
+      note: 'An example of what the program finds on its first start. HearthPulse is not affiliated with HearthSim (Hearthstone Deck Tracker) or Zero to Heroes (Firestone).',
+    },
   },
   questions: {
     title: 'Questions about the tracker',

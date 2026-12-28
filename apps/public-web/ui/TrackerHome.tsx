@@ -5,6 +5,7 @@ import './tracker-menu.css';
 import { preload } from 'react-dom';
 import { TrackerFilm } from './TrackerFilm';
 import { TrackerHeader } from './TrackerHeader';
+import { TrackerMove } from './TrackerMove';
 import { TrackerPanels } from './TrackerPanels';
 import { TrackerProfile } from './TrackerProfile';
 import { TrackerProfileLink } from './TrackerProfileLink';
@@ -94,14 +95,7 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
       </section>
 
       <section id={`tracker-move-${lang}`} className="tl-band tl-band--move">
-        <div className="tl-move">
-          <div>
-            <h2>{copy.move.title}</h2>
-            <p className="tl-proof"><strong>{copy.move.proof.value}</strong> {copy.move.proof.text}</p>
-            {copy.move.text.map(text => <p key={text}>{text}</p>)}
-          </div>
-          <img src={sceneFile(`move-${lang}.webp`)} width={920} height={454} alt={copy.move.alt} loading="lazy" decoding="async" />
-        </div>
+        <TrackerMove copy={copy.move} />
       </section>
 
       <section id={`tracker-themes-${lang}`} className="tl-band tl-band--themes">

@@ -113,8 +113,8 @@ Card ids match `[A-Za-z0-9_]{2,64}`.
   distinct within the answer; a name with Cyrillic letters stays as sent. The
   stored event keeps what came, and the names as sent tell decks without a code
   apart (`deckId`) and find the global win rate, so a new translation breaks no
-  link. While the dictionary is slow the last known one names the archetypes; an
-  answer made before it ever loaded is not cached.
+  link. The last known dictionary names the archetypes while it is refreshed; an
+  answer made before it ever loaded is not kept by the server.
 - `wentFirst`: boolean or null; `false` means the player had the coin.
 - `rankBefore`, `rankAfter`: `{ starLevel, stars, legendRank }` or null;
   `starLevel` 1–51 as the client counts it (Bronze 10 = 1 … Diamond 1 = 50,

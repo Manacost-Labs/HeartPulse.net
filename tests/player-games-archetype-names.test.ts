@@ -89,3 +89,15 @@ test('a slow dictionary is not remembered: the next answer has the names, and de
   stats.invalidate('user');
   assert.equal((await stats.load('user', query, false) as ConstructedStats).recentGames[0].opponentArchetype, "Граб'Зи Шаман");
 });
+
+test('a known dictionary answers at once and is refreshed behind; other modes never wait for one', async () => {
+  let load: LoadArchetypeNames = names;
+  const { stats } = services(() => load());
+  await stats.load('user', query, false);
+  load = () => new Promise<never>(() => {});
+  stats.invalidate('user');
+  const started = performance.now();
+  assert.equal((await stats.load('user', query, false) as ConstructedStats).recentGames[0].opponentArchetype, "Граб'Зи Шаман");
+  await services(() => new Promise<never>(() => {})).stats.load('user', { ...query, mode: 'arena' }, false);
+  assert.ok(performance.now() - started < 1_000, 'neither answer waited for the dictionary');
+});

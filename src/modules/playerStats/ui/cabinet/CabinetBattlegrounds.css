@@ -93,3 +93,10 @@
   .player-cabinet-table thead th:not([aria-sort]) button svg { display: none; }
   .player-cabinet-table tbody th a span { overflow-wrap: break-word; hyphens: auto; }
 }
+/* A 360px phone shows the whole table without a sideways scroll. */
+@media (max-width: 379px) {
+  .player-cabinet-table :is(th, td) { padding-inline: 2px; }
+  .player-cabinet-table tbody th a { gap: 6px; font-size: 14px; }
+  .player-cabinet-table tbody th a img { width: 28px; height: 28px; }
+  .player-cabinet-table tbody th a span { overflow-wrap: anywhere; }
+}

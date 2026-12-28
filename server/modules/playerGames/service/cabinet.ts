@@ -117,9 +117,11 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     if (hit && hit.expiresAt > stats.now()) return hit;
     const archetypes = await stats.dictionary();
     const { games, truncated } = stats.readGames(userId, HISTORY_SOURCES[source], period);
-    const name = archetypes.naming(archetypesOf(games));
+    // Each format is a list of its own, as on its statistics page: the labels agree with it.
+    const inFormat = (format: 'standard' | 'wild') => archetypes.naming(archetypesOf(games.filter(game => game.mode === format)));
+    const names = { standard: inFormat('standard'), wild: inFormat('wild') };
     const value = { expiresAt: stats.now() + ROWS_TTL_MS, truncated,
-      rows: games.map(game => historyRow(game, name)).sort((left, right) => right.startedAt - left.startedAt) };
+      rows: games.map(game => historyRow(game, game.mode === 'wild' ? names.wild : names.standard)).sort((left, right) => right.startedAt - left.startedAt) };
     if (!archetypes.ready) return value;
     rows.set(key, value);
     if (rows.size > MAX_ROW_ENTRIES) rows.delete(rows.keys().next().value as string);

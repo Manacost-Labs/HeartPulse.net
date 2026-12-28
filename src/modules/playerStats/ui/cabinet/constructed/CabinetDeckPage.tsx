@@ -10,7 +10,8 @@ import {
   opponentClassRows,
   type DeckLinePoint,
 } from '../../../model/constructedCabinet';
-import { CLASS_LABELS, MODE_LABELS, formatGameDate, formatPercent, formatPlayedDay, pluralGames } from '../../../model/format';
+import { deckSubtitle, deckTitle } from '../../../model/deckNames';
+import { MODE_LABELS, formatGameDate, formatPercent, formatPlayedDay, pluralGames } from '../../../model/format';
 import { GameTimeline } from '../../GameTimeline';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton } from '../CabinetParts';
 import { CabinetCompareNote, CabinetLatestGames, constructedMetrics } from './CabinetConstructedPage';
@@ -22,8 +23,6 @@ type Format = 'standard' | 'wild';
 type Deck = NonNullable<DeckStatsAnswer['deck']>;
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
 
-const deckTitle = (deck: Deck) => deck.deckName ?? deck.archetype ?? CLASS_LABELS[deck.playerClass];
-const deckSubtitle = (deck: Deck) => [CLASS_LABELS[deck.playerClass], deck.deckName ? deck.archetype : null].filter(Boolean).join(', ');
 
 function WinrateLine({ points }: { points: DeckLinePoint[] }) {
   return (

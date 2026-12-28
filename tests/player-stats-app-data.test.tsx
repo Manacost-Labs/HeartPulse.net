@@ -137,6 +137,13 @@ test('the rank axis always has labels, and a Legend series shows the place', () 
   assert.ok(rankLine([ranked(51, 40), ranked(51, 3)]).ticks(-43, 1).every(tick => tick < 0), 'no place 0');
   assert.ok(roundTicks(-1, 7).every(tick => !Object.is(tick, -0)), 'the axis never says «-0»');
   assert.equal(rankLine([ranked(50), ranked(51, 900)]).points[1].value, 204, 'a climb into Legend stays on the ladder scale');
+  const beyond = rankLine([ranked(46), ranked(51, 4_000), ranked(51), ranked(51, 1_000), ranked(51, 2_500)]);
+  const [diamond, worst, best, middle] = beyond.points.map(point => point.value);
+  assert.equal(beyond.points.length, 4, 'a Legend game without a place is left out once others have one');
+  assert.ok(diamond < 204 && 204 < worst && worst < middle && middle < best, 'a climb goes on through the places of Legend');
+  const labels = beyond.ticks(diamond - 2, best + 2).map(beyond.formatValue);
+  assert.deepEqual(labels.slice(0, 2), ['Алмаз 5', 'Легенда']);
+  assert.match(labels.at(-1) ?? '', /^№1\s000$/u);
 });
 
 const gamePage = (game: GameDetail) => renderToStaticMarkup(<CabinetGameBody game={game} names={{}} />);

@@ -31,7 +31,7 @@ function splitClass(tokens: string[]): { rest: string[]; className: string | nul
     }
   }
   const last = tokens.at(-1) ?? '';
-  if (FUSED_NAMES[last]) return { rest: tokens.slice(0, -1), className: FUSED_NAMES[last], fusedStem: false };
+  if (Object.hasOwn(FUSED_NAMES, last)) return { rest: tokens.slice(0, -1), className: FUSED_NAMES[last], fusedStem: false };
   for (const [pattern, russian] of FUSED_CLASS) {
     const match = last.match(pattern);
     if (match) return { rest: [...tokens.slice(0, -1), match[1].replace(/-$/, '')], className: russian, fusedStem: true };
@@ -71,8 +71,10 @@ export function autoArchetypeLabel(name: string): AutoArchetypeLabel | null {
   for (let index = 0; index < rest.length;) {
     let size = Math.min(MAX_PHRASE, rest.length - index);
     for (; size > 0; size -= 1) {
-      const term = ARCHETYPE_TERMS[rest.slice(index, index + size).join(' ')];
-      if (!term) continue;
+      const phrase = rest.slice(index, index + size).join(' ');
+      // Names come from uploads too: «constructor» is a word here, not the object's own.
+      if (!Object.hasOwn(ARCHETYPE_TERMS, phrase)) continue;
+      const term = ARCHETYPE_TERMS[phrase];
       const parts: Array<[string[], string | undefined]> = 'p' in term
         ? [[prefix, term.p], [suffix, term.s]]
         : 's' in term ? [[suffix, term.s]] : [[qualifier, term.q]];
