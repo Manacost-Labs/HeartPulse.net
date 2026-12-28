@@ -5,10 +5,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
 import {
   battlegroundsGamesAsHistory,
-  heroTopHalfRate,
   nextHeroSort,
   sortHeroes,
 } from '../src/modules/playerStats/model/cabinetBattlegrounds';
+import { heroTopHalfRate } from '../src/modules/playerStats/model/heroTable';
 import { parseCabinetFilters } from '../src/modules/playerStats/model/cabinetRoutes';
 import type { HeroStats } from '../src/modules/playerStats/model/stats';
 import {
@@ -128,4 +128,16 @@ test('a hero without games in the filters shows the empty state, not a 404', () 
     filters={parseCabinetFilters('?period=7')} />);
   assert.match(html, /За выбранный период игр на этом герое нет/);
   assert.match(html, /href="\/me\/battlegrounds\/heroes\/BG20_HERO_242\/"/);
+});
+
+test('without a rating in any game the hero table has no rating column and keeps the top-4 share on a phone', () => {
+  const unrated = { ...BATTLEGROUNDS_STATS_FIXTURE, heroes: BATTLEGROUNDS_STATS_FIXTURE.heroes.map(hero => ({ ...hero, netRating: null })) };
+  const table = (html: string) => /aria-label="Таблица героев"[\s\S]*?<\/table>/.exec(html)?.[0] ?? '';
+  const rated = table(withModes(<CabinetBattlegroundsBody stats={BATTLEGROUNDS_STATS_FIXTURE} filters={parseCabinetFilters('')} />));
+  assert.match(rated, />Рейтинг</);
+  assert.match(rated, /data-wide="true"[^>]*><button type="button">Топ-4/);
+  const plain = table(withModes(<CabinetBattlegroundsBody stats={unrated} filters={parseCabinetFilters('')} />));
+  assert.doesNotMatch(plain, />Рейтинг</);
+  assert.match(plain, /<th scope="col"><button type="button">Топ-4/);
+  assert.equal(plain.match(/<th scope="col"/g)?.length, 5);
 });

@@ -1,6 +1,7 @@
 import { gameRank, ladderValue, type HearthstoneClass, type LadderRank, type PlayerGame } from '../model/game.js';
 import { archetypeKey, classKey, type GlobalArchetype } from '../model/globalSources.js';
 import { MAX_DECK_RESULTS, MAX_SERIES_POINTS, average, rate, type ConstructedStats, type WinLoss } from '../model/stats.js';
+import { asSent, type NameArchetype } from './archetypeNames.js';
 import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 import { recentConstructedGames } from './recentGames.js';
 
@@ -50,11 +51,13 @@ function globalWinrates(global: readonly GlobalArchetype[] | null) {
 /**
  * Aggregates Standard or Wild games (newest first). Casual games count in the
  * totals; only ranked games with a reported rank (`gameRank`) draw the rank line.
+ * `name` gives the archetype names shown; decks and the comparison are told apart by the names as sent.
  */
 export function buildConstructedStats(
   games: readonly ConstructedGame[],
   options: Pick<ConstructedStats, 'mode' | 'period' | 'global'>,
   global: readonly GlobalArchetype[] | null,
+  name: NameArchetype = asSent,
 ): ConstructedStats {
   const globalRate = globalWinrates(global);
   const decks = new Map<string, ConstructedStats['decks'][number]>();
@@ -72,18 +75,20 @@ export function buildConstructedStats(
     const detail = game.constructed;
     const deckKey = constructedDeckKey(detail);
     const deck = tally(decks, deckKey, () => ({ key: deckKey, id: deckIdOf(deckKey), deckCode: detail.deckCode, deckName: detail.deckName,
-      archetype: detail.archetype, playerClass: detail.playerClass, lastPlayedAt: game.startedAt, games: 0, wins: 0, results: [] }), game);
+      archetype: detail.archetype && name(detail.archetype), playerClass: detail.playerClass, lastPlayedAt: game.startedAt, games: 0, wins: 0, results: [] }), game);
     deck.lastPlayedAt = Math.max(deck.lastPlayedAt, game.startedAt);
     // Games arrive newest first, so the first results seen are the latest ones; reversed below.
     if (deck.results.length < MAX_DECK_RESULTS) deck.results.push(game.result);
-    if (detail.archetype && archetypeKey(detail.archetype)) {
-      tally(archetypes, `${detail.playerClass}:${archetypeKey(detail.archetype)}`, () => ({ archetype: detail.archetype as string,
-        playerClass: detail.playerClass, globalWinrate: globalRate.archetype(detail.archetype as string), games: 0, wins: 0 }), game);
+    const archetype = detail.archetype && name(detail.archetype);
+    if (detail.archetype && archetype && archetypeKey(archetype)) {
+      const row = tally(archetypes, `${detail.playerClass}:${archetypeKey(archetype)}`, () => ({ archetype,
+        playerClass: detail.playerClass, globalWinrate: null, games: 0, wins: 0 }), game);
+      row.globalWinrate ??= globalRate.archetype(detail.archetype);
     }
     tally(classes, detail.playerClass, () => ({ playerClass: detail.playerClass,
       globalWinrate: globalRate.playerClass(detail.playerClass), games: 0, wins: 0 }), game);
     tally(opponents, detail.opponentClass, () => ({ opponentClass: detail.opponentClass, games: 0, wins: 0 }), game);
-    const opponentArchetype = detail.opponentArchetype?.trim();
+    const opponentArchetype = detail.opponentArchetype && name(detail.opponentArchetype).trim();
     if (opponentArchetype && archetypeKey(opponentArchetype)) {
       tally(opponentArchetypes, `${detail.opponentClass}:${archetypeKey(opponentArchetype)}`, () => ({ opponentArchetype,
         opponentClass: detail.opponentClass, games: 0, wins: 0 }), game);
@@ -144,7 +149,7 @@ export function buildConstructedStats(
     opponentClasses: byGames(opponents),
     opponentArchetypes: byGames(opponentArchetypes),
     matchups: [...matchups.values()],
-    recentGames: recentConstructedGames(games),
+    recentGames: recentConstructedGames(games, name),
     global: options.global,
   };
 }

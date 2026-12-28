@@ -18,9 +18,10 @@ type Metric = { label: string; value: string; tone?: 'better' | 'worse'; change?
 
 const toneOf = (value: number | null) => (value === null || value === 0 ? undefined : value > 0 ? 'better' as const : 'worse' as const);
 
+/** The app reads the rating and the rank after some games only; without either the plate leads with what is known. */
 function battlegroundsMetrics(mode: OverviewBattlegrounds, duos: boolean): Metric[] {
   return [
-    { label: 'Рейтинг', value: formatNumber(mode.currentRating), change: mode.ratingChange },
+    ...(mode.currentRating === null ? [] : [{ label: 'Рейтинг', value: formatNumber(mode.currentRating), change: mode.ratingChange }]),
     { label: 'Среднее место', value: formatNumber(mode.averagePlacement, 2) },
     { label: duos ? 'Топ-2' : 'Топ-4', value: formatPercent(mode.top4Rate) },
     { label: 'Игр', value: formatNumber(mode.games) },
@@ -28,10 +29,11 @@ function battlegroundsMetrics(mode: OverviewBattlegrounds, duos: boolean): Metri
 }
 
 function constructedMetrics(mode: OverviewConstructed): Metric[] {
+  const ranked = mode.currentRank !== null;
   return [
-    { label: 'Последний ранг', value: rankLabel(mode.currentRank) },
+    ...(ranked ? [{ label: 'Последний ранг', value: rankLabel(mode.currentRank) }] : []),
     { label: 'Винрейт', value: formatPercent(mode.winrate), tone: mode.winrate === null ? undefined : toneOf(mode.winrate - 50) },
-    { label: 'Лучший ранг', value: rankLabel(mode.bestRank) },
+    ranked ? { label: 'Лучший ранг', value: rankLabel(mode.bestRank) } : { label: 'Побед', value: formatNumber(mode.wins) },
     { label: 'Игр', value: formatNumber(mode.games) },
   ];
 }

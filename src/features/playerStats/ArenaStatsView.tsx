@@ -32,7 +32,7 @@ const score = (run: Pick<Run, 'wins' | 'losses'>) => `${run.wins}–${run.losses
 
 const runColumns = (formatGameDate: (timestamp: number) => string): DataTableColumn<Run>[] => [
   { key: 'playerClass', header: 'Класс', sortable: true, accessor: run => CLASS_LABELS[run.playerClass],
-    cell: run => <ClassCell playerClass={run.playerClass} note={run.underground ? 'Подземелье' : undefined} /> },
+    cell: run => <ClassCell playerClass={run.playerClass} note={run.underground ? 'Подпольная арена' : undefined} /> },
   { key: 'wins', header: 'Счёт', align: 'right', sortable: true, cell: run => (
     <span className="player-stats-score" data-best={arenaRunIsGood(run) ? 'true' : undefined}>
       {score(run)}{run.complete ? null : <small>идёт</small>}

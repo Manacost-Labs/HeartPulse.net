@@ -14,6 +14,7 @@ import { gameRank, type PlayerGame } from '../model/game.js';
 import type { ArenaStats, BattlegroundsStats, ConstructedStats, GlobalMmrFilter, StatsPeriod } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
 import { v1Lists } from '../schema/v1Lists.js';
+import { archetypesOf, type NameArchetype } from './archetypeNames.js';
 import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 import type { PlayerStatsService } from './playerStats.js';
 
@@ -32,7 +33,7 @@ type HistorySource = keyof typeof HISTORY_SOURCES;
 
 export type LoadStatisticsEvent = (userId: string, eventId: string) => StatisticsEvent | null;
 
-function historyRow(game: PlayerGame): HistoryGame {
+function historyRow(game: PlayerGame, name: NameArchetype): HistoryGame {
   const base = { id: game.id, startedAt: game.startedAt, durationSeconds: game.durationSeconds, result: game.result, turns: game.turns,
     replayId: null };
   if (game.mode === 'battlegrounds') {
@@ -46,8 +47,8 @@ function historyRow(game: PlayerGame): HistoryGame {
   }
   const detail = game.constructed;
   return { ...base, mode: game.mode, playerClass: detail.playerClass, opponentClass: detail.opponentClass,
-    deckId: deckIdOf(constructedDeckKey(detail)), deckName: detail.deckName, archetype: detail.archetype,
-    opponentArchetype: detail.opponentArchetype, ranked: detail.ranked, rankAfter: detail.rankAfter, rank: gameRank(detail) };
+    deckId: deckIdOf(constructedDeckKey(detail)), deckName: detail.deckName, archetype: detail.archetype && name(detail.archetype),
+    opponentArchetype: detail.opponentArchetype && name(detail.opponentArchetype), ranked: detail.ranked, rankAfter: detail.rankAfter, rank: gameRank(detail) };
 }
 
 function sourceOf(mode: GameHistoryFilters['mode']): HistorySource {
@@ -110,13 +111,16 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
   const rows = new Map<string, { expiresAt: number; rows: HistoryGame[]; truncated: boolean }>();
 
   /** The account's history rows of one source and period, newest first, cached like the statistics answers. */
-  function rowsOf(userId: string, source: HistorySource, period: StatsPeriod) {
+  async function rowsOf(userId: string, source: HistorySource, period: StatsPeriod) {
     const key = `${userId}|${source}:${period}`;
     const hit = rows.get(key);
     if (hit && hit.expiresAt > stats.now()) return hit;
+    const archetypes = await stats.dictionary();
     const { games, truncated } = stats.readGames(userId, HISTORY_SOURCES[source], period);
+    const name = archetypes.naming(archetypesOf(games));
     const value = { expiresAt: stats.now() + ROWS_TTL_MS, truncated,
-      rows: games.map(historyRow).sort((left, right) => right.startedAt - left.startedAt) };
+      rows: games.map(game => historyRow(game, name)).sort((left, right) => right.startedAt - left.startedAt) };
+    if (!archetypes.ready) return value;
     rows.set(key, value);
     if (rows.size > MAX_ROW_ENTRIES) rows.delete(rows.keys().next().value as string);
     return value;
@@ -138,7 +142,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     },
 
     async history(userId: string, filters: GameHistoryFilters): Promise<GameHistoryPage> {
-      const source = rowsOf(userId, sourceOf(filters.mode), filters.period);
+      const source = await rowsOf(userId, sourceOf(filters.mode), filters.period);
       const matching = source.rows.filter(row => matches(row, filters));
       const start = (filters.page - 1) * HISTORY_PAGE_SIZE;
       const page = await present(userId, matching.slice(start, start + HISTORY_PAGE_SIZE));
@@ -155,13 +159,16 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
       const event = loadEvent?.(userId, gameId);
       const read = event ? statisticsFromEvent(event, stats.now()) : null;
       if (!event || !read || !('mode' in read)) return null;
+      const name = (await stats.dictionary()).naming(archetypesOf([read]));
       const cardLists = cardListsOf(event.payload);
       const replayId = stats.replaysOf(userId, [read.id])[read.id] ?? null;
       const base = { id: read.id, startedAt: read.startedAt, durationSeconds: read.durationSeconds, result: read.result, turns: read.turns,
         replayId, cardLists };
       const game: GameDetail = read.mode === 'battlegrounds' ? { ...base, mode: 'battlegrounds', battlegrounds: read.battlegrounds }
         : read.mode === 'arena' ? { ...base, mode: 'arena', arena: read.arena }
-          : { ...base, mode: read.mode, deckId: deckIdOf(constructedDeckKey(read.constructed)), constructed: read.constructed };
+          : { ...base, mode: read.mode, deckId: deckIdOf(constructedDeckKey(read.constructed)), constructed: { ...read.constructed,
+            archetype: read.constructed.archetype && name(read.constructed.archetype),
+            opponentArchetype: read.constructed.opponentArchetype && name(read.constructed.opponentArchetype) } };
       const boardIds = read.mode === 'battlegrounds' ? [...new Set(read.battlegrounds.finalBoard.map(minion => minion.cardId))] : [];
       const [cards, cardMeta] = await Promise.all([
         stats.cardNames(cardIdsOf(read, cardLists)),
@@ -190,7 +197,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
       const [solo, duos, standard, wild, arena] = await Promise.all([
         load('battlegrounds'), load('battlegrounds', true), load('standard'), load('wild'), load('arena'),
       ]) as [BattlegroundsStats, BattlegroundsStats, ConstructedStats, ConstructedStats, ArenaStats];
-      const latest = await present(userId, rowsOf(userId, 'all', period).rows.slice(0, OVERVIEW_LATEST_GAMES));
+      const latest = await present(userId, (await rowsOf(userId, 'all', period)).rows.slice(0, OVERVIEW_LATEST_GAMES));
       const { runs, averageWins, gameWinrate, bestRun } = arena.summary;
       return {
         period,

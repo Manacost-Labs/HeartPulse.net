@@ -35,7 +35,7 @@ export { GameStatsSignedOutError, gameStatsFromPayload, gameStatsUrl } from './a
 export { useGameStats, type GameStatsState } from './hooks/useGameStats';
 export { useGameStatsModes } from './hooks/useGameStatsModes';
 export { GameStatsSourceContext, useGameDateFormat } from './hooks/gameStatsSource';
-export { HERO_MIN_GAMES, heroPickRate, visibleHeroes } from './model/heroTable';
+export { HERO_MIN_GAMES, heroPickRate, heroTopHalfRate, visibleHeroes } from './model/heroTable';
 export { PROFILE_STATS_TEXT, type ProfileStatsLang, type ProfileStatsText } from './model/profileText';
 export {
   deckCards,

@@ -5,7 +5,7 @@
  */
 import type { HistoryGame } from './cabinet';
 import type { BattlegroundsStats, HeroStats } from './stats';
-import { heroPickRate } from './heroTable';
+import { heroPickRate, heroTopHalfRate } from './heroTable';
 
 /** Fewer games than this on a hero (or rounds on a turn) is a small sample: shown muted. */
 export const CABINET_LOW_SAMPLE = 3;
@@ -20,13 +20,6 @@ export const HERO_SORT_FIRST: Record<HeroSortKey, SortDirection> = {
 };
 
 export const DEFAULT_HERO_SORT: HeroSort = { key: 'games', direction: 'desc' };
-
-/** Share of a hero's games in the top half: top 4 of 8, Duos top 2 of 4. */
-export function heroTopHalfRate(hero: Pick<HeroStats, 'games' | 'placements'>): number | null {
-  if (!hero.games) return null;
-  const top = hero.placements.slice(0, Math.floor(hero.placements.length / 2)).reduce((sum, count) => sum + count, 0);
-  return Math.round((top / hero.games) * 1000) / 10;
-}
 
 function sortValue(hero: HeroStats, key: HeroSortKey): number | null {
   switch (key) {

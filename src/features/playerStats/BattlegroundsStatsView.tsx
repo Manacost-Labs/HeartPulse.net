@@ -11,6 +11,7 @@ import {
   formatPercent,
   formatSigned,
   heroPickRate,
+  heroTopHalfRate,
   placementShares,
   visibleHeroes,
   type BattlegroundsStats,
@@ -50,7 +51,8 @@ function PlacementChart({ counts, average, text }: { counts: number[]; average: 
   );
 }
 
-function HeroRow({ hero, stats }: { hero: HeroStats; stats: BattlegroundsStats }) {
+/** `rated`: some game of the answer has a rating; without one the row shows the top-half share in its place. */
+function HeroRow({ hero, stats, rated }: { hero: HeroStats; stats: BattlegroundsStats; rated: boolean }) {
   const name = stats.cards[hero.heroCardId] ?? hero.heroCardId;
   const withGlobal = stats.global.availability === 'available';
   const pick = heroPickRate(hero);
@@ -64,8 +66,9 @@ function HeroRow({ hero, stats }: { hero: HeroStats; stats: BattlegroundsStats }
         <VsGlobal own={hero.averagePlacement} global={hero.global?.averagePlacement ?? null} digits={2} lowerIsBetter />
       </span>
       <span className="profile-hero__metric profile-hero__metric--rating">
-        <small>Рейтинг</small>
-        <strong data-tone={hero.netRating ? Math.sign(hero.netRating) : undefined}>{formatSigned(hero.netRating)}</strong>
+        <small>{rated ? 'Рейтинг' : stats.duos ? 'Топ-2' : 'Топ-4'}</small>
+        {rated ? <strong data-tone={hero.netRating ? Math.sign(hero.netRating) : undefined}>{formatSigned(hero.netRating)}</strong>
+          : <strong>{formatPercent(heroTopHalfRate(hero))}</strong>}
       </span>
       <span className="profile-hero__places">
         <PlacementBars compact counts={hero.placements} label={`Места на ${name}`}
@@ -87,6 +90,7 @@ export function BattlegroundsStatsView({ stats, mmr, onMmrChange, text }: {
 }) {
   const [minGames, setMinGames] = useState<number>(3);
   const heroes = useMemo(() => visibleHeroes(stats.heroes, minGames), [stats.heroes, minGames]);
+  const rated = stats.heroes.some(hero => hero.netRating !== null);
   const { summary } = stats;
   return (
     <>
@@ -111,7 +115,7 @@ export function BattlegroundsStatsView({ stats, mmr, onMmrChange, text }: {
       )}>
         <GlobalNote availability={stats.global.availability} section="battlegrounds" />
         {heroes.length
-          ? <ol className="profile-heroes">{heroes.map(hero => <HeroRow key={hero.heroCardId} hero={hero} stats={stats} />)}</ol>
+          ? <ol className="profile-heroes">{heroes.map(hero => <HeroRow key={hero.heroCardId} hero={hero} stats={stats} rated={rated} />)}</ol>
           : <p className="player-stats-note">{text.noHeroes(minGames)}</p>}
       </StatsBlock>
       <RecentBattlegroundsGames games={stats.recentGames} names={stats.cards} text={text} />

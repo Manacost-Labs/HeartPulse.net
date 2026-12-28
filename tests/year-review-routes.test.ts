@@ -69,6 +69,7 @@ app.use(createYearReviewRouter({
   },
   resolvePublicStatsOwner: id => owners[id] ?? null,
   readDeckCardIds: deckCardDbfIds,
+  archetypeDictionary: async () => ({ ready: true, naming: () => name => `Русское имя ${name}` }),
   resolveCardIds: async dbfIds => Object.fromEntries(dbfIds.map(dbfId => [dbfId, `CARD_${dbfId}`])),
   resolveCardNames: async ids => Object.fromEntries(ids.map(id => [id, `Имя ${id}`])),
   now: () => now,
@@ -107,6 +108,7 @@ try {
   assert.equal(open.headers.get('cache-control'), 'public, max-age=300');
   const body = await open.json();
   assert.equal(body.games, 6);
+  assert.equal(body.favouriteDeck.archetype, `Русское имя ${review.favouriteDeck?.archetype}`);
   assert.equal(body.battlegrounds.favouriteHero.name, 'Имя TB_BaconShop_HERO_41');
   assert.deepEqual(body.topCards[0], { dbfId: 1, cardId: 'CARD_1', name: 'Имя CARD_1', games: 3 });
   assert.equal(JSON.stringify(body).includes('user-1'), false, 'no account id in the public answer');

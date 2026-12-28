@@ -76,10 +76,10 @@ test('Арена shows the summary, the average-wins line, runs with Underground
   assert.match(html, /aria-label="Среднее побед после каждого из 11 забегов"/);
   assert.match(html, /Стрелки влево и вправо выбирают забег</);
   assert.match(html, /<dd>12–1<\/dd><dd class="player-cabinet-kpis__caption">Паладин</);
-  assert.match(html, /Арена 3,4, Подземелье 8,8/, 'the two Arenas end at different scores, so their averages stand apart');
+  assert.match(html, /Арена 3,4, Подпольная 8,8/, 'the two Arenas end at different scores, so their averages stand apart');
   assert.match(html, /<dt>Полных забегов<\/dt><dd>3<\/dd>/);
   assert.match(html, /идёт 1</);
-  assert.match(html, /Подземелье/);
+  assert.match(html, />Подпольная</);
   assert.match(html, /Показать все забеги \(12\)/);
   assert.match(html, /<table class="player-cabinet-table">/);
   assert.match(html, /href="\/me\/games\/\?mode=arena&amp;period=30"/);
@@ -162,7 +162,7 @@ test('a Battlegrounds game shows the place, rating change, final board and comba
 test('an Arena game names Underground and the run score before it; an unknown game says it is not found', () => {
   const { game, cards } = ARENA_GAME_FIXTURE;
   const html = renderToStaticMarkup(<CabinetGameBody game={game} names={cards} />);
-  assert.match(html, /Подземелье, игра 3/);
+  assert.match(html, /Подпольная арена, игра 3/);
   assert.match(html, /Счёт забега до игры/);
   assert.match(html, /2–0/);
   assert.doesNotMatch(html, /Скопировать код колоды/, 'no deck code, no button');

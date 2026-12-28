@@ -30,7 +30,7 @@ type Labels = Omit<MenuCopy, 'links' | 'groups'> & {
   links: [string, string, string];
   match: [string, string, string, string, string, string];
   battlegrounds: [string, string, string, string, string, string];
-  after: [string, string, string, string, string, string];
+  after: [string, string, string, string, string, string, string];
 };
 
 const LABELS: Record<LandingLang, Labels> = {
@@ -40,7 +40,7 @@ const LABELS: Record<LandingLang, Labels> = {
     links: ['Повторы', 'Переезд', 'Вопросы'],
     match: ['Во время матча', 'Муллиган', 'Ваша колода', 'Рука соперника', 'Вероятная колода', 'Секреты и счётчики'],
     battlegrounds: ['Поля сражений', 'Выбор героя', 'Шансы на бой', 'Стол соперника', 'Лобби', 'Библиотека и стратегии'],
-    after: ['После партии', 'Повтор в 3D', 'Своя статистика', 'Темы панелей', 'Все возможности', 'Мета на Манакосте'],
+    after: ['После партии', 'Повтор в 3D', 'Своя статистика', 'Профиль на сайте', 'Темы панелей', 'Все возможности', 'Мета на Манакосте'],
   },
   en: {
     label: 'Main menu', features: 'Features', open: 'Open the menu', close: 'Close the menu',
@@ -48,7 +48,7 @@ const LABELS: Record<LandingLang, Labels> = {
     links: ['Replays', 'Switching', 'Questions'],
     match: ['During the match', 'Mulligan', 'Your deck', 'Opponent’s hand', 'Likely deck', 'Secrets and counters'],
     battlegrounds: ['Battlegrounds', 'Hero pick', 'Fight odds', 'Enemy warband', 'Lobby', 'Library and strategies'],
-    after: ['After the game', '3D replay', 'Your own stats', 'Panel themes', 'All features', 'The meta on Manacost'],
+    after: ['After the game', '3D replay', 'Your own stats', 'Your profile online', 'Panel themes', 'All features', 'The meta on Manacost'],
   },
 };
 
@@ -89,9 +89,10 @@ export function menuCopy(lang: LandingLang): MenuCopy {
         title: after[0], cover: stats, items: [
           { label: after[1], anchor: 'tracker-replay', picture: `replay-${lang}.avif` },
           { label: after[2], anchor: 'tracker-after', picture: stats },
-          { label: after[3], anchor: 'tracker-themes', picture: `theme-tavern-${lang}.webp` },
-          { label: after[4], anchor: 'tracker-all' },
-          { label: after[5], href: 'https://hs-manacost.ru/meta/' },
+          { label: after[3], anchor: 'tracker-profile', picture: '/main_assets/app/window/profile-page-2026-12-1260.webp' },
+          { label: after[4], anchor: 'tracker-themes', picture: `theme-tavern-${lang}.webp` },
+          { label: after[5], anchor: 'tracker-all' },
+          { label: after[6], href: 'https://hs-manacost.ru/meta/' },
         ],
       },
     ],

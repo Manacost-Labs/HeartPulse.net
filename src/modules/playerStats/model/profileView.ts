@@ -64,6 +64,13 @@ export type DeckCard = {
   lastPlayedAt: number;
 };
 
+/** The class and the archetype under the deck's own name; «Рыцарь смерти Крови» names its class itself. */
+function deckSubtitle(deck: Pick<ConstructedStats['decks'][number], 'playerClass' | 'deckName' | 'archetype'>): string {
+  const label = CLASS_LABELS[deck.playerClass];
+  if (!deck.deckName || !deck.archetype) return label;
+  return deck.archetype.toLocaleLowerCase('ru').includes(label.toLocaleLowerCase('ru')) ? deck.archetype : `${label}, ${deck.archetype}`;
+}
+
 /** Decks by games, with the archetype's global win rate when the answer carries one. */
 export function deckCards(stats: ConstructedStats): DeckCard[] {
   const global = new Map(stats.archetypes.map(item => [`${item.playerClass}:${item.archetype}`, item.globalWinrate]));
@@ -73,7 +80,7 @@ export function deckCards(stats: ConstructedStats): DeckCard[] {
     return {
       key: deck.key,
       title,
-      subtitle: deck.deckName && deck.archetype ? `${CLASS_LABELS[deck.playerClass]}, ${deck.archetype}` : CLASS_LABELS[deck.playerClass],
+      subtitle: deckSubtitle(deck),
       playerClass: deck.playerClass,
       games: deck.games,
       record: formatRecord(deck),
@@ -145,7 +152,9 @@ export function summaryItems(stats: PlayerStats, text: ProfileStatsText): Summar
     const now = summary.currentRank ? rankLabel(summary.currentRank) : null;
     // «Легенда №820» is too long for the header's display face: the place goes to the caption.
     const [value, place] = best.split(' №');
-    const caption = [place ? `№${place}` : null, now && now !== best ? `${text.lastRank} ${now}` : null].filter(Boolean).join(', ');
+    // The value already says «Легенда», so a second Legend place is a number too.
+    const last = place && now ? now.replace(`${value} `, '') : now;
+    const caption = [place ? `№${place}` : null, last && now !== best ? `${text.lastRank} ${last}` : null].filter(Boolean).join(', ');
     items.push({ id: 'rank', label: text.bestRank, value, caption: caption || undefined });
   }
   items.push({ id: 'time', label: text.timePlayed, value: hours(summary.timePlayedSeconds) });

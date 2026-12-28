@@ -13,6 +13,7 @@ import {
   type CountStatisticsEventsByField,
   type GlobalStatisticsSources,
   type GlobalStatsEntitlement,
+  type LoadArchetypeNames,
   type LoadStatisticsEvent,
   type LoadStatisticsEvents,
 } from '../modules/playerGames/public.js';
@@ -27,6 +28,8 @@ type RegisterPlayerGamesDependencies = {
   userAuth: (request: Request) => { id: string } | null;
   hasEntitlement: (request: Request, entitlement: GlobalStatsEntitlement) => Promise<boolean>;
   global: GlobalStatisticsSources;
+  /** The site's archetype dictionary, for names the app sends in English. */
+  loadArchetypeNames?: LoadArchetypeNames;
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
   resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   /** Deck dbf ids → card ids, for the year in review's top cards. */
@@ -65,6 +68,7 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
     loadEvents: dependencies.loadEvents,
     countEventsByField: dependencies.countEventsByField,
     global: dependencies.global,
+    loadArchetypeNames: dependencies.loadArchetypeNames,
     resolveCardNames: dependencies.resolveCardNames,
     resolveCardMeta: dependencies.resolveCardMeta,
     replaysOfGames: dependencies.replaysOfGames,
@@ -83,6 +87,7 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
     loadEvents: dependencies.loadEvents,
     resolvePublicStatsOwner: dependencies.resolvePublicStatsOwner,
     readDeckCardIds: deckCardDbfIds,
+    archetypeDictionary: service.dictionary,
     resolveCardNames: dependencies.resolveCardNames,
     resolveCardIds: dependencies.resolveCardIds,
     flag: environment.YEAR_REVIEW_ENABLED,

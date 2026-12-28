@@ -56,7 +56,7 @@ export function publicProfileMetadata(profile: PublicProfile): Metadata {
   const url = `${SITE_URL}/id/${profile.publicProfileId}/`;
   const title = `${profile.displayName} — профиль игрока | HearthPulse`;
   const description = `${profile.displayName} на HearthPulse${profile.isSubscriber ? ', подписчик' : ''}. `
-    + 'Статистика Hearthstone на русском: мета, тир-листы, Арена и Поля сражений.';
+    + 'Профиль игрока Hearthstone на сайте трекера HearthPulse.';
   return {
     title,
     description,

@@ -122,8 +122,8 @@ payload with `success: true`.
   account's statistics views under it, fed from the public
   copy, dates without times, each deck card with a button to copy its deck
   code. Without games a line says the statistics will appear here and
-  links «Установить Hearthpulse» (`/download/`). Then one section about HearthPulse that
-  invites the visitor to create a profile («Мой кабинет» for a signed-in
+  links «Установить Hearthpulse» (`/download/`). Then one section on where the games
+  come from and who sees them; it invites the visitor to create a profile («Мой кабинет» for a signed-in
   viewer).
   Metadata: title `<displayName> — профиль игрока | HearthPulse`, a
   description built only from the display name and the subscriber flag,

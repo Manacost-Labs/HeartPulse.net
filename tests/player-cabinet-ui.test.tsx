@@ -136,3 +136,17 @@ test('a page another release fills says so and links what exists', () => {
   assert.match(html, /Страница скоро появится/);
   assert.match(html, /href="\/me\/"/);
 });
+
+test('a mode without a known rating or rank leads with what is known, not with a dash', () => {
+  const unknown = { ...OVERVIEW_FIXTURE,
+    battlegrounds: { ...OVERVIEW_FIXTURE.battlegrounds, currentRating: null, highestRating: null, ratingChange: null },
+    standard: { ...OVERVIEW_FIXTURE.standard, wins: 21, currentRank: null, bestRank: null } };
+  const html = renderToStaticMarkup(
+    <CabinetProvider value={{ modes: CABINET_MODES_FIXTURE }}>
+      <CabinetOverviewBody overview={unknown} filters={parseCabinetFilters('')} />
+    </CabinetProvider>,
+  );
+  assert.match(html, /data-mode="battlegrounds"[\s\S]*?<dl><div><dt>Среднее место</);
+  assert.match(html, /data-mode="standard"[\s\S]*?<dl><div><dt>Винрейт<[\s\S]*?<dt>Побед<\/dt><dd>21</);
+  assert.doesNotMatch(html, /<dd>—<\/dd>/);
+});

@@ -38,6 +38,10 @@ const bg = check('battlegrounds_match', battlegrounds({ opponentName: 'Someone#1
 assert.equal(bg.warning, undefined);
 assert.equal('opponentName' in bg.payload || 'debug' in bg.payload, false, 'unknown fields are dropped');
 assert.deepEqual(bg.payload.races, ['BEAST', 'UNDEAD']);
+const lobby = (races: unknown) => check('battlegrounds_match', battlegrounds({ races }));
+assert.deepEqual(lobby(['UNDEAD', 'ABERRATION']).payload.races, ['ABERRATION', 'UNDEAD']);
+assert.deepEqual(lobby(['BEAST', 'NEXT_TRIBE']).payload.races, ['BEAST'], 'a tribe of a new expansion never costs the game its statistics');
+assert.equal(lobby(['BEAST', 'Someone#1234']).warning, 'races.1');
 assert.deepEqual(bg.payload.finalBoard, { minions: [{ cardId: 'BG25_008', attack: 48, health: 51, golden: true }] });
 const wildPayload = check('constructed_match', constructed()).payload;
 assert.deepEqual(wildPayload.playerMulligan, { initial: ['CARD_1'] }, 'v1 lists survive');

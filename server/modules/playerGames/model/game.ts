@@ -8,7 +8,7 @@ export const HEARTHSTONE_CLASSES = [
 export type HearthstoneClass = typeof HEARTHSTONE_CLASSES[number];
 
 export const BATTLEGROUNDS_RACES = [
-  'BEAST', 'DEMON', 'DRAGON', 'ELEMENTAL', 'MECHANICAL', 'MURLOC',
+  'ABERRATION', 'BEAST', 'DEMON', 'DRAGON', 'ELEMENTAL', 'MECHANICAL', 'MURLOC',
   'NAGA', 'PIRATE', 'QUILBOAR', 'UNDEAD',
 ] as const;
 
