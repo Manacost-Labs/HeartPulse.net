@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { BOARD_SIZES, boardSrcSet, sceneFile, type LandingLang, type SceneData, type Shot } from './trackerScenes';
 
 const cameraStyle = ({ wide, phone }: Shot) => ({
-  '--x': wide.x, '--y': wide.y, '--z': wide.zoom,
+  '--x': wide.x, '--y': wide.y, '--z': wide.zoom, '--at': wide.at ?? 0.5,
   '--px': phone.x, '--py': phone.y, '--pz': phone.zoom,
 }) as CSSProperties;
 
@@ -25,7 +25,7 @@ export function SceneWorld({ data, lang, stop, alt = '', first = false, overlay 
     <div className="ts-world" style={cameraStyle(shot)} data-overlay={overlay ? 'on' : 'off'}>
       {/* The first table never leaves: the next one fades in over it, so a slow picture shows no hole. */}
       {data.boards.map(board => (
-        <picture key={board} className="ts-board" data-shown={board === data.rest.board || board === shot.board}>
+        <picture key={board} className="ts-board" data-board={board} data-shown={board === data.rest.board || board === shot.board}>
           <source type="image/avif" srcSet={boardSrcSet(board, lang, 'avif')} sizes={sizes} />
           <img
             src={sceneFile(`${board}-${lang}-1920.webp`)}

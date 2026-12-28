@@ -49,7 +49,7 @@
       "access": "subscriber",
       "state": "content",
       "ready": {
-        "selector": ".tl-hero h1"
+        "selector": ".tl-band--hero h1"
       },
       "capture": {
         "mode": "viewport",

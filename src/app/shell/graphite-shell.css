@@ -103,19 +103,19 @@ html[data-nav-compact] [data-shell='graphite'] .arena-workspace.arena-workspace 
   [data-shell='graphite'] .arena-footer__legal-links { justify-content: flex-start; }
 }
 
-/* The delayed support prompt never flashes red leather on a dark page. */
-[data-shell='graphite'] .support-prompt {
+/* The delayed support prompt is not red leather on a dark page: its own styles arrive later, so these outweigh them. */
+.arena-app-shell[data-shell='graphite'] .support-prompt {
   border-color: var(--g-line);
   background: var(--g-surface);
   color: var(--g-text);
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
 }
-[data-shell='graphite'] .support-prompt__trigger { color: var(--g-text); }
-[data-shell='graphite'] .support-prompt__dismiss { color: var(--g-soft); background: rgb(255 255 255 / 0.06); }
-[data-shell='graphite'] .support-prompt__copy strong { font-family: var(--font-body); color: var(--g-text); }
-[data-shell='graphite'] .support-prompt__copy span { color: var(--g-soft); }
-[data-shell='graphite'] .support-prompt__button { background: var(--g-gold); color: var(--g-on-gold); }
-[data-shell='graphite'] :is(.support-prompt__close, .support-prompt__qr) { border-color: var(--g-line); }
+.arena-app-shell[data-shell='graphite'] .support-prompt__trigger { color: var(--g-text); }
+.arena-app-shell[data-shell='graphite'] .support-prompt__dismiss { color: var(--g-soft); background: rgb(255 255 255 / 0.06); }
+.arena-app-shell[data-shell='graphite'] .support-prompt__copy strong { font-family: var(--font-body); color: var(--g-text); }
+.arena-app-shell[data-shell='graphite'] .support-prompt__copy span { color: var(--g-soft); }
+.arena-app-shell[data-shell='graphite'] .support-prompt__button { background: var(--g-gold); color: var(--g-on-gold); }
+.arena-app-shell[data-shell='graphite'] :is(.support-prompt__close, .support-prompt__qr) { border-color: var(--g-line); }
 
 /* Controls of the player's pages. A row that scrolls sideways cuts an outer ring off: its items set
    `--g-ring-offset`, because this selector outweighs an `outline-offset` of their own. */

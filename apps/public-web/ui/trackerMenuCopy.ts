@@ -69,7 +69,7 @@ export function menuCopy(lang: LandingLang): MenuCopy {
     groups: [
       {
         title: match[0], cover: 'match', items: [
-          { label: match[1], anchor: 'tracker-scene-mulligan', scene: 'mulligan' },
+          { label: match[1], anchor: 'tracker-scene-mulligan', scene: 'mulligan', stop: 'keep' },
           { label: match[2], anchor: MATCH, scene: 'match', stop: 'deck' },
           { label: match[3], anchor: MATCH, scene: 'match', stop: 'hand' },
           { label: match[4], anchor: MATCH, scene: 'match', stop: 'likely' },

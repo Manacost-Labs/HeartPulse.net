@@ -7,7 +7,8 @@ export type LandingLang = 'ru' | 'en';
 export type SceneId = 'mulligan' | 'match' | 'battlegrounds';
 type BoardId = 'mulligan' | 'match' | 'heroes' | 'fight';
 
-export type Camera = { x: number; y: number; zoom: number };
+/** `at`: how far down the frame the point `y` stands, the middle by default. */
+export type Camera = { x: number; y: number; zoom: number; at?: number };
 /** Where the camera looks on a wide screen and on a phone, whose frame is a tall crop of the table. */
 export type Shot = { wide: Camera; phone: Camera; board: BoardId };
 export type ScenePiece = {
@@ -52,9 +53,9 @@ export const BOARD_SIZES = '(max-width: 767px) 225vw, 100vw';
 /** A table with stops is looked at from close. */
 export const TOUR_SIZES = '(max-width: 767px) 225vw, 160vw';
 
-const shot = (board: BoardId, wide: [number, number, number], phone: [number, number, number]): Shot => ({
+const shot = (board: BoardId, wide: [number, number, number, number?], phone: [number, number, number]): Shot => ({
   board,
-  wide: { x: wide[0], y: wide[1], zoom: wide[2] },
+  wide: { x: wide[0], y: wide[1], zoom: wide[2], at: wide[3] },
   phone: { x: phone[0], y: phone[1], zoom: phone[2] },
 });
 
@@ -89,12 +90,12 @@ export function sceneData(id: SceneId, lang: LandingLang): SceneData {
         { id: 'likely', shot: shot('match', [0.86, 0.2, 1.9], [0.788, 0.22, 2.4]) },
       ],
       pieces: [
+        { id: 'deck', src: own('match-deck'), board: 'match', x: 86.46, y: 7.04, w: 13.54, width: 520, height: 1468, enter: 'right' },
+        { id: 'likely', src: own('match-likely'), board: 'match', x: 72.08, y: 7.04, w: 13.54, width: 520, height: 732, enter: 'right', notAt: 'left' },
         { id: 'opponent', src: own('match-opp'), board: 'match', x: 0, y: 7.04, w: 13.54, width: 520, height: 198, enter: 'left' },
         ...HAND.map(([x, y], index): ScenePiece => ({
           id: `mark-${index + 1}`, src: both(`match-mark-${index + 1}`), board: 'match', x, y, w: 1.46, width: 56, height: 44, enter: 'pop',
         })),
-        { id: 'likely', src: own('match-likely'), board: 'match', x: 72.08, y: 7.04, w: 13.54, width: 520, height: 732, enter: 'right' },
-        { id: 'deck', src: own('match-deck'), board: 'match', x: 86.46, y: 7.04, w: 13.54, width: 520, height: 1468, enter: 'right' },
       ],
     };
   }
@@ -119,4 +120,30 @@ export function sceneData(id: SceneId, lang: LandingLang): SceneData {
       })),
     ],
   };
+}
+
+export type FilmShot = { scene: SceneId; id: string; board: BoardId };
+
+/**
+ * The advertisement of the first screen (`TrackerFilm.tsx`): the same three tables seen by other cameras. On a
+ * wide screen the words stand under the action, so every answer is kept in the upper two thirds of the frame:
+ * `at` holds its top edge there on a low screen too.
+ */
+export function filmScenes(lang: LandingLang): { scenes: { id: SceneId; data: SceneData }[]; shots: FilmShot[] } {
+  const film = (id: SceneId, rest: Shot, stops: SceneData['stops']) => ({ id, data: { ...sceneData(id, lang), rest, stops } });
+  const scenes = [
+    film('mulligan', shot('mulligan', [0, 0.36, 1.24], [0.5, 0.42, 1.04]), [
+      { id: 'keep', shot: shot('mulligan', [0.5, 0.19, 1.12, 0.05], [0.5, 0.42, 1.04]) },
+    ]),
+    film('match', shot('match', [0.5, 0, 1], [0.5, 0, 1.04]), [
+      { id: 'left', shot: shot('match', [1, 0.33, 1.4], [1, 0.2, 1.7]) },
+      { id: 'drawn', shot: shot('match', [0.497, 0, 2.3], [0.478, 0, 1.9]) },
+      { id: 'likely', shot: shot('match', [0.8, 0.2, 1.5], [0.788, 0.16, 1.9]) },
+    ]),
+    film('battlegrounds', shot('fight', [0.5, 0, 1], [0.5, 0, 1]), [
+      { id: 'hero', shot: shot('heroes', [0.5, 0.2, 1.05, 0.16], [0.385, 0.35, 1.02]) },
+      { id: 'odds', shot: shot('fight', [0.5, 0, 2.1], [0.5, 0, 1.9]) },
+    ]),
+  ];
+  return { scenes, shots: scenes.flatMap(({ id, data }) => data.stops.map(stop => ({ scene: id, id: stop.id, board: stop.shot.board }))) };
 }

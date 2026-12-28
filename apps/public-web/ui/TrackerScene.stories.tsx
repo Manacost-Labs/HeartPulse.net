@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
+import { TrackerFilm } from './TrackerFilm';
 import { TrackerReplayDemo } from './TrackerReplayDemo';
 import { TrackerScene } from './TrackerScene';
 import { TRACKER_COPY } from './trackerLandingCopy';
@@ -43,14 +44,24 @@ export const BattlegroundsEnglish: Story = {
   },
 };
 
-/** The first screen: no stops, a switch that takes the overlay off the table. */
-export const MulliganHero: Story = {
-  args: { scene: 'mulligan', copy: ru.hero.scene, stops: undefined, hero: true },
+/** The first screen: a question, the overlay's answer to it, and a switch that takes the overlay off the table. */
+export const Film: Story = {
+  render: () => (
+    <div className="tl"><section className="tl-band tl-band--hero">
+      <TrackerFilm lang="ru" copy={ru.film} title={<><h1>{ru.title}</h1><p className="tl-lead">{ru.lead}</p></>}>
+        <p className="tl-launch">{ru.launch}</p>
+      </TrackerFilm>
+    </section></div>
+  ),
   play: async ({ canvas, canvasElement }) => {
-    const toggle = canvas.getByRole('switch', { name: 'Оверлей' });
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute('aria-checked', 'false');
-    await expect(canvasElement.querySelector('.ts-world')).toHaveAttribute('data-overlay', 'off');
+    const question = canvas.getByRole('button', { name: 'Кто выиграет этот бой?' });
+    await userEvent.click(question);
+    await expect(question).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvasElement.querySelector('.tf-title')).toHaveAttribute('data-shown', 'false');
+    const world = '.tf-layer[data-shown="true"] .ts-world';
+    await waitFor(() => expect(canvasElement.querySelector(world)).toHaveAttribute('data-overlay', 'on'));
+    await userEvent.click(canvas.getByRole('switch', { name: 'Оверлей' }));
+    await expect(canvasElement.querySelector(world)).toHaveAttribute('data-overlay', 'off');
   },
 };
 

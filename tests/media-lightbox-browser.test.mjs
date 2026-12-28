@@ -144,6 +144,7 @@ async function touchScreen(page) {
       await send('touchEnd', []);
     },
     /** The finger goes down and moves, and stays down: `release()` lifts it. */
+    /** Slow enough to stay under FLICK_SPEED (mediaLightboxGestures.ts) when a busy runner bunches the moves. */
     async hold(from, to, steps = 6) {
       await send('touchStart', [from]);
       for (let step = 1; step <= steps; step++) {
@@ -403,7 +404,7 @@ describe('the gallery lightbox on a touch screen', () => {
 
       // A swipe down follows the finger and dims the backdrop in proportion; a short, slow one lets go and the lightbox stays.
       const scrim = () => page.evaluate(() => Number(getComputedStyle(document.querySelector('button[aria-label="Закрыть просмотр"]')).opacity));
-      const dragged = await touch.hold([middle[0], 250], [middle[0], 330]);
+      const dragged = await touch.hold([middle[0], 250], [middle[0], 330], 12);
       const dimmed = await scrim();
       const lowered = (await framesOf(page)).picture.top - fitted.top;
       assert.ok(dimmed < 1 && dimmed > 0.2, `the backdrop dims as the picture is pulled down: ${dimmed}`);
