@@ -44,9 +44,9 @@ type RegisterPlayerGamesDependencies = {
 
 /** Each statistics request may aggregate up to 5 000 events, so it is limited before any work starts. */
 export function registerPlayerGamesRateLimit(app: Application): void {
-  app.use('/api/account/game-stats', rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false }));
+  app.use('/api/account/game-stats', rateLimit({ windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false }));
   // The cabinet's history reads up to 5 000 events per filter change, like a statistics answer.
-  app.use('/api/account/games', rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false }));
+  app.use('/api/account/games', rateLimit({ windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false }));
   // A path pattern, not a regular expression: Express matches it case-insensitively like the routes themselves.
   app.use('/api/profiles/:publicProfileId/game-stats', rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false }));
   app.use('/api/profiles/:publicProfileId/year', rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false }));

@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react';
-import { gameStatsFromPayload, gameStatsUrl } from '../../api/gameStatsApi';
+import { useBattlegroundsStats } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
-import { useCabinetQuery } from '../../hooks/useCabinetQuery';
 import { battlegroundsGamesAsHistory } from '../../model/cabinetBattlegrounds';
 import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
 import { formatDuration, formatNumber, formatPercent, formatSigned } from '../../model/format';
@@ -12,8 +11,6 @@ import { CabinetGameRow } from './CabinetGameRow';
 import { useBattlegroundsQueue, useCabinet } from './CabinetContext';
 import { CabinetGlobalNote, CabinetHeroTable, signTone } from './CabinetBattlegroundsParts';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
-
-const parseBattlegrounds = (payload: unknown) => gameStatsFromPayload(payload, 'battlegrounds') as BattlegroundsStats | null;
 
 function summaryKpis(stats: BattlegroundsStats): CabinetKpi[] {
   const { summary } = stats;
@@ -78,8 +75,7 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
 export function CabinetBattlegroundsPage() {
   const { filters, setFilters } = useCabinetFilters();
   const { duos, setDuos } = useBattlegroundsQueue(filters, setFilters);
-  const url = filters ? gameStatsUrl({ mode: 'battlegrounds', period: filters.period, duos, mmr: filters.mmr }) : null;
-  const stats = useCabinetQuery(url, parseBattlegrounds);
+  const stats = useBattlegroundsStats(filters && { period: filters.period, mmr: filters.mmr, duos });
   // The bracket only changes the comparison, so it is offered only while the comparison is shown.
   const withGlobal = stats.data?.global.availability === 'available';
   return (

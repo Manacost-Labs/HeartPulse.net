@@ -9,7 +9,6 @@ import * as client from '../src/modules/playerStats/model/cabinetIds';
 test('every runtime checks the cabinet ids with the same patterns', () => {
   for (const name of ['HERO_CARD_ID_PATTERN', 'DECK_ID_PATTERN', 'GAME_ID_PATTERN'] as const) {
     assert.equal(String(server[name]), String(shared[name]), name);
+    assert.equal(String(client[name]), String(shared[name]), name);
   }
-  assert.equal(String(client.HERO_CARD_ID_PATTERN), String(shared.HERO_CARD_ID_PATTERN));
-  assert.equal(String(client.DECK_ID_PATTERN), String(shared.DECK_ID_PATTERN));
 });

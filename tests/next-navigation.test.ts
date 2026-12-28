@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clientPagePath, createRoutePrefetcher, installClientNavigation, navigate, navigateTab } from '../apps/public-web/ui/navigation';
+import { clientPagePath, createRoutePrefetcher, inPlaceSection, installClientNavigation, installInPlaceSection, navigate, navigateTab } from '../apps/public-web/ui/navigation';
 import { canonicalPagePath } from '../src/app/routing/canonicalPagePath';
 import { observeRouteResponses } from '../apps/public-web/ui/routeResponses';
 import { installPageNavigator, openPage } from '../src/shared/navigation/pageNavigation';
@@ -74,6 +74,21 @@ test('an obsolete adapter cleanup cannot remove the active router', () => {
     assert.deepEqual(captureNavigation(() => navigate('/faq')), []);
     assert.deepEqual(visited, ['/faq/']);
   } finally { current(); }
+});
+
+test('a mounted section opens only its own addresses, and an old cleanup keeps its replacement', () => {
+  const section = (prefix: string) => ({ accepts: (path: string) => path.startsWith(prefix), open: () => undefined, prepare: () => undefined });
+  assert.equal(inPlaceSection('/me/'), null);
+  const first = section('/me/');
+  const removeFirst = installInPlaceSection(first);
+  assert.equal(inPlaceSection('/me/arena/'), first);
+  assert.equal(inPlaceSection('/meta/'), null);
+  const second = section('/me/');
+  const removeSecond = installInPlaceSection(second);
+  removeFirst();
+  assert.equal(inPlaceSection('/me/arena/'), second);
+  removeSecond();
+  assert.equal(inPlaceSection('/me/arena/'), null);
 });
 
 test('only same-origin public Next pages are eligible for client navigation', () => {
