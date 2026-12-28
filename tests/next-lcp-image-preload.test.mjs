@@ -85,7 +85,7 @@ test('image hints fetch each width only the parchment and banner files it paints
 
 test('the tracker landing loads only its first table eagerly', async () => {
   const { html } = await imageHints(runtime.origin, '/');
-  const boards = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/scenes\/(mulligan|match|fight|heroes)-(ru|en)-1920\.webp"[^>]*>/g)];
+  const boards = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/scenes\/(mulligan|match|fight|heroes)-(ru|en)-1920\.webp\?v=\w+"[^>]*>/g)];
   // The menu shows the same tables again, without the fight that closes the page.
   assert.ok(boards.length >= 8, `four tables in two languages (${boards.length})`);
   for (const [tag, board, lang] of boards) {

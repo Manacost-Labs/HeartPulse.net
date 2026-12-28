@@ -8,7 +8,7 @@ import { sceneFile, type LandingLang } from './trackerScenes';
 /** A made-up Battlegrounds turn 11: the demo carries no player's data. Step 3 is the start of the fight.
  *  The file is an `.hpr` replay named `.txt`: production serves `public/` by known file types and answers 404 to the rest. */
 const demoSrc = (lang: LandingLang) =>
-  `/replay-player/app.html?src=${encodeURIComponent(sceneFile('demo-fight.txt'))}&assets=%2Freplay-assets%2F&lang=${lang}&step=3&autoplay=1`;
+  `/replay-player/app.html?src=${encodeURIComponent('/main_assets/app/scenes/demo-fight.txt')}&assets=%2Freplay-assets%2F&lang=${lang}&step=3&autoplay=1`;
 
 type Props = { lang: LandingLang; copy: { alt: string; play: string; title: string; failed: string } };
 
