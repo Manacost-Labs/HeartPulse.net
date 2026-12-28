@@ -147,6 +147,14 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
     await load();
     return Object.fromEntries(dbfIds.flatMap(dbfId => (deckCardByDbf.has(dbfId) ? [[dbfId, deckCardByDbf.get(dbfId) as DeckCardInfo]] : [])));
   };
+  /** Name, cost and rarity of card ids (unknown ids are left out). */
+  const cards = async (cardIds: string[]): Promise<Record<string, DeckCardInfo>> => {
+    await load();
+    return Object.fromEntries(cardIds.flatMap(id => {
+      const card = deckCardByDbf.get(dbfById.get(id) ?? 0);
+      return card ? [[id, card]] : [];
+    }));
+  };
   /** The dbf id of a card id (a hero for a deck code), or null. */
   const dbfIdOf = async (cardId: string): Promise<number | null> => {
     await load();
@@ -157,5 +165,5 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
     await load();
     return Object.fromEntries(cardIds.flatMap(id => (metaById.has(id) ? [[id, metaById.get(id) as BoardCardMeta]] : [])));
   };
-  return Object.assign(lookup, { cardIdsByDbf, dbfIdOf, cardMeta, deckCards });
+  return Object.assign(lookup, { cardIdsByDbf, dbfIdOf, cardMeta, deckCards, cards });
 }

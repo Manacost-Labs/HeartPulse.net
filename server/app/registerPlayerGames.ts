@@ -10,6 +10,7 @@ import {
   createYearReviewRouter,
   readPlayerGames,
   type PlayerGame,
+  type ResolveCards,
   type ResolveDeckCards,
   type CountStatisticsEventsByField,
   type GlobalStatisticsSources,
@@ -37,6 +38,7 @@ type RegisterPlayerGamesDependencies = {
   resolveCardIds?: (dbfIds: number[]) => Promise<Record<number, string>>;
   /** Deck dbf ids → card id, name, cost and rarity, for the decks' key cards; without it the decks show none. */
   resolveDeckCards?: ResolveDeckCards;
+  resolveCards?: ResolveCards;
   /** The account's web replays of its games, for links in «Последние игры». */
   replaysOfGames?: (userId: string, gameIds: string[]) => Record<string, string>;
   setPrivateNoStore: (response: Response) => void;
@@ -77,6 +79,7 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
     replaysOfGames: dependencies.replaysOfGames,
     readDeckCards: decodeDeckCardCounts,
     resolveDeckCards: dependencies.resolveDeckCards,
+    resolveCards: dependencies.resolveCards,
   });
   dependencies.app.use('/api', createPlayerStatsRouter({
     userAuth: dependencies.userAuth,

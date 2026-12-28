@@ -34,6 +34,7 @@ const registered = registerPlayerGames({
   // Every card is known: the odd dbf ids are legendary and the cost grows with the id.
   resolveDeckCards: async dbfIds => Object.fromEntries(dbfIds.map(dbfId => [dbfId,
     { cardId: `CARD_${dbfId}`, name: `карта ${dbfId}`, cost: dbfId % 11, legendary: dbfId % 2 === 1 }])),
+  resolveCards: async ids => Object.fromEntries(ids.map((id, index) => [id, { cardId: id, name: `name:${id}`, cost: index, legendary: false }])),
   replaysOfGames: (userId, ids) => (userId === 'user-1' ? Object.fromEntries(ids.flatMap(id => (replayLinks[id] ? [[id, replayLinks[id]]] : []))) : {}),
   setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
 });
@@ -212,6 +213,12 @@ try {
   assert.equal(game.game.deckId, deck.id);
   assert.deepEqual(game.game.cardLists, { mulligan: { initial: ['CARD_A', 'CARD_B'], kept: ['CARD_A'] }, opponentCards: ['CARD_X'], finalDeck: [] });
   assert.equal(game.cards.CARD_X, 'name:CARD_X');
+  assert.deepEqual(game.decks, { own: [], opponent: [{ cardId: 'CARD_X', name: 'name:CARD_X', cost: 0, legendary: false, count: 1 }] });
+  assert.deepEqual([game.previousId, game.nextId, game.run], [all.games[all.games.indexOf(row(standardGame)) + 1].id, arenaFirst, []], 'the games of any mode played before and after');
+  const arenaGame = await json(`/account/games/${arenaFirst}`);
+  assert.deepEqual(arenaGame.run.slice(0, 1), [{ id: arenaFirst, opponentClass: 'ROGUE', result: 'win' }], 'the run from its first game');
+  assert.equal(arenaGame.run.length, 24);
+  assert.equal(arenaGame.decks.own.reduce((sum: number, card: { count: number }) => sum + card.count, 0), 30);
   const bgGame = await json(`/account/games/${soloWin}`);
   assert.equal(bgGame.game.battlegrounds.finalBoard[0].cardId, 'BG25_008');
   for (const id of [otherGame, randomUUID(), runRecord, 'not-an-id']) {

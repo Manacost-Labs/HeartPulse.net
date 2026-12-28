@@ -9,3 +9,5 @@ export const KEY_CARDS = 6;
 /** Deck code → its cards; an unreadable code gives none. */
 export type ReadDeckCards = (deckCode: string) => Array<{ dbfId: number; count: number }>;
 export type ResolveDeckCards = (dbfIds: number[]) => Promise<Record<number, DeckCardInfo>>;
+/** Card ids → their cards; unknown ids are left out. */
+export type ResolveCards = (cardIds: string[]) => Promise<Record<string, DeckCardInfo>>;

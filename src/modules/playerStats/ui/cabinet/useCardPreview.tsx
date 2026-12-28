@@ -1,0 +1,54 @@
+import { useEffect, useId, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { AnchoredImagePreview } from '../../../../shared/ui/AnchoredImagePreview';
+import { cardRenderUrl } from '../../../../shared/ui/cardRenderUrl';
+
+type Card = { cardId: string; name: string };
+
+/**
+ * The whole card beside the list it was pointed at, focused or pressed in.
+ * `trigger(card)` goes on each card's button, `list` on the list around them,
+ * `preview` anywhere in the output.
+ */
+export function useCardPreview<List extends HTMLElement>(): {
+  list: RefObject<List | null>; trigger: (card: Card, key?: string) => object; preview: ReactNode;
+} {
+  const previewId = useId();
+  const [open, setOpen] = useState<{ card: Card; key: string; rect: DOMRect } | null>(null);
+  const list = useRef<List>(null);
+  const shown = open !== null;
+  const close = () => setOpen(null);
+  // The preview hides itself on Escape, scroll and resize: the list forgets it too, so the same card opens again.
+  // A tap does not focus a button everywhere, so a press outside the list closes it as well as a blur.
+  useEffect(() => {
+    if (!shown) return undefined;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(null); };
+    const onPress = (event: globalThis.PointerEvent) => { if (!list.current?.contains(event.target as Node)) setOpen(null); };
+    const onMove = () => setOpen(null);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPress);
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPress);
+      window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+    };
+  }, [shown]);
+  /** `key` tells copies of one card apart. */
+  const trigger = (card: Card, key = card.cardId) => {
+    const show = (event: FocusEvent<HTMLElement> | MouseEvent<HTMLElement>) => setOpen({ card, key, rect: event.currentTarget.getBoundingClientRect() });
+    return {
+      type: 'button' as const,
+      'aria-describedby': open?.key === key ? previewId : undefined,
+      onPointerEnter: (event: PointerEvent<HTMLElement>) => { if (event.pointerType !== 'touch') show(event); },
+      onPointerLeave: close, onFocus: show, onBlur: close, onClick: show,
+    };
+  };
+  const preview = open ? (
+    <AnchoredImagePreview key={open.key} id={previewId} previewId={previewId} source={cardRenderUrl(open.card.cardId)}
+      fallbackSource={`/api/card-image/${encodeURIComponent(open.card.cardId)}/full.webp`} name={open.card.name} accessibleName={open.card.name}
+      anchorRect={open.rect} bare />
+  ) : null;
+  return { list, trigger, preview };
+}

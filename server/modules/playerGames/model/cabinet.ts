@@ -94,6 +94,19 @@ export type GameDetail = HistoryGameBase & { cardLists: GameCardLists } & (
   | { mode: 'standard' | 'wild'; deckId: string; constructed: ConstructedDetail }
   | { mode: 'arena'; arena: ArenaDetail });
 
+/** `GET /account/games/<id>`: the game, its decks as lists and the way to the games around it. */
+export type GameAnswer = {
+  game: GameDetail;
+  /** Cheapest card first; empty in Battlegrounds, without a readable code and while the card data does not answer. */
+  decks: { own: DeckListCard[]; opponent: DeckListCard[] };
+  previousId: string | null;
+  nextId: string | null;
+  /** Every game of the Arena run, oldest first; empty in the other modes. */
+  run: Array<{ id: string; opponentClass: HearthstoneClass; result: GameResult }>;
+  cards: Record<string, string>;
+  cardMeta?: Record<string, BoardCardMeta>;
+};
+
 type OverviewBattlegrounds = {
   games: number;
   averagePlacement: number | null;

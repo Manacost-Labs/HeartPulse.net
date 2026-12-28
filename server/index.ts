@@ -7079,7 +7079,7 @@ const playerStats = registerPlayerGames({ app, userAuth, setPrivateNoStore,
   resolvePublicStatsOwner: publicProfileId => findPublicStatsOwner(db(), publicProfileId), loadArchetypeNames: async () => { const { map } = await getStandardArchetypeTranslations(); return names => distinctArchetypeLabels(names, name => archetypeLabel(name, map)); },
   loadEvents: (userId, query) => trackerEvents.listEvents(userId, query), loadEvent: (userId, eventId) => trackerEvents.getEvent(userId, eventId),
   countEventsByField: (userId, type, minSchemaVersion, field, until) => trackerEvents.countEventsByField(userId, type, minSchemaVersion, field, until),
-  hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, resolveCardIds: ruCardNames.cardIdsByDbf, resolveDeckCards: ruCardNames.deckCards,
+  hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, resolveCardIds: ruCardNames.cardIdsByDbf, resolveDeckCards: ruCardNames.deckCards, resolveCards: ruCardNames.cards,
   replaysOfGames: (userId, gameIds) => replayShares.replaysOfGames(userId, gameIds, Date.now()),
   global: createPlayerGamesGlobalSources({
     loadConstructedMeta: format => loadStandardMeta(format, 'all', 'past_week', 'any_player', 100) }) });

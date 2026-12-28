@@ -131,11 +131,11 @@ test('history filters: classes outside Battlegrounds, Solo/Duos inside it, hero 
 });
 
 test('a constructed game shows its header, rank change, deck code, links, replay and card lists', () => {
-  const { game, cards } = CONSTRUCTED_GAME_FIXTURE;
-  const html = renderToStaticMarkup(<CabinetGameBody game={game} names={cards} />);
+  const html = renderToStaticMarkup(<CabinetGameBody answer={CONSTRUCTED_GAME_FIXTURE} />);
   assert.match(html, /<h1>Победа: Рыцарь смерти против Мага<\/h1>/);
   assert.match(html, /Стандарт, рейтинговая игра/);
-  assert.match(html, /<dt>Ранг<\/dt><dd>Алмаз 5<\/dd>/, 'stars only: one rank, no arrow');
+  assert.match(html, /<dt>Ранг<\/dt><dd[^>]*>Алмаз 5<\/dd>/);
+  assert.doesNotMatch(html, /до игры Алмаз/, 'stars only: the rank before the game adds nothing');
   assert.match(html, /Скопировать код колоды/);
   assert.match(html, /href="\/me\/standard\/decks\/AbCdEfGh12345678\/"/);
   assert.match(html, /href="\/me\/games\/\?mode=standard&amp;deck=AbCdEfGh12345678"/);
@@ -143,29 +143,43 @@ test('a constructed game shows its header, rank change, deck code, links, replay
   assert.match(html, /href="\/replay\/Ab3dE5gH9k\/"/);
   assert.match(html, /Стартовая рука/);
   assert.match(html, /заменена/);
-  assert.match(html, /Нерубский яйцеклад<\/span><small aria-label="2 копии">×2/);
-  assert.match(html, /Карты соперника/);
+  assert.equal(html.match(/<li data-replaced="true">/g)?.length, 2, 'as many cards as were sent back');
+  assert.match(html, /Карты соперника[\s\S]*Ледяная стрела[\s\S]*Моя колода[\s\S]*Нерубский яйцеклад/);
+  assert.match(html, /href="\/me\/games\/0199b2d2-7cc7-7d75-bcea-7d28b628ef03\/"[^>]*>[\s\S]*?Предыдущая игра/);
+  assert.match(html, /href="\/me\/games\/0199b2d2-7cc7-7d75-bcea-7d28b628ef01\/"[^>]*>Следующая игра/);
+  const { decks: _decks, previousId: _previous, nextId: _next, ...older } = CONSTRUCTED_GAME_FIXTURE;
+  const old = renderToStaticMarkup(<CabinetGameBody answer={older} />);
+  assert.match(old, /Нерубский яйцеклад<\/span><small aria-label="2 копии">×2/, 'an older server sends names only');
+  assert.doesNotMatch(old, /Соседние игры/);
 });
 
 test('a Battlegrounds game shows the place, rating change, final board and combats without a replay', () => {
-  const { game, cards } = BATTLEGROUNDS_GAME_FIXTURE;
-  const html = renderToStaticMarkup(<CabinetGameBody game={game} names={cards} />);
+  const html = renderToStaticMarkup(<CabinetGameBody answer={BATTLEGROUNDS_GAME_FIXTURE} />);
   assert.match(html, /<h1>Гафф Рунический Тотем: 2-е место<\/h1>/);
-  assert.match(html, /6\s?412 → 6\s?451/);
+  assert.match(html, /<dt>Рейтинг<\/dt><dd[^>]*>6\s451<\/dd>/u);
+  assert.match(html, /до игры 6\s412/u);
   assert.match(html, /\+39/);
   assert.match(html, /Стол в конце игры/);
   assert.match(html, /Бои по ходам/);
+  assert.match(html, /Ход 3: победа, нанесено 4 урона, соперник Зирелла/);
+  assert.match(html, /<dd>Драконы, Звери, Мурлоки, Наги, Нежить<\/dd>/);
+  assert.match(html, /<dt>Аномалия<\/dt><dd>Прибыльный матч<\/dd>/);
+  assert.match(html, /Герои на выбор[\s\S]*Гафф Рунический Тотем<\/strong><small>Мой выбор/);
+  assert.match(html, /Ход 5 <small>Раскопка<\/small>/);
+  assert.match(html, /aria-label="Сварливый рокочун, выбрана"/);
+  assert.match(html, /Ход 6 <small>Аксессуар<\/small>[\s\S]*Ничего не выбрано/);
   assert.match(html, /href="\/me\/battlegrounds\/heroes\/BG20_HERO_242\/"/);
   assert.doesNotMatch(html, /iframe/);
   assert.doesNotMatch(html, /Карты партии/, 'no empty card section');
 });
 
 test('an Arena game names Underground and the run score before it; an unknown game says it is not found', () => {
-  const { game, cards } = ARENA_GAME_FIXTURE;
-  const html = renderToStaticMarkup(<CabinetGameBody game={game} names={cards} />);
+  const html = renderToStaticMarkup(<CabinetGameBody answer={ARENA_GAME_FIXTURE} />);
   assert.match(html, /Подпольная арена, игра 3/);
   assert.match(html, /Счёт забега до игры/);
   assert.match(html, /2–0/);
+  assert.match(html, /<h2[^>]*>Забег 3–1<\/h2>/);
+  assert.match(html, /aria-current="page" aria-label="Игра 3: победа, соперник Разбойник"/);
   assert.doesNotMatch(html, /Скопировать код колоды/, 'no deck code, no button');
   const missing = renderToStaticMarkup(<CabinetGameNotFound />);
   assert.match(missing, /<h1>Игра не найдена<\/h1>/);

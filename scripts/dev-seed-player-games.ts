@@ -21,6 +21,7 @@ import {
   validateTrackerProfileEvent,
   type TrackerProfileEvent,
 } from '../server/modules/trackerIngestion/public.js';
+import { createGameDetails, type GameDetails } from './devSeedGameDetails.js';
 
 const SERVER_ROOTS = /^(?:[A-Za-z]:)?\/(?:var\/lib|srv|opt|etc)(?:\/|$)/;
 const MAX_DEV_USERS = 50;
@@ -49,7 +50,7 @@ type Card = { id: string; tier: number; attack: number; health: number };
 const FALLBACK_HEROES = ['TB_BaconShop_HERO_01', 'TB_BaconShop_HERO_02', 'TB_BaconShop_HERO_28', 'TB_BaconShop_HERO_34', 'TB_BaconShop_HERO_49'];
 const FALLBACK_MINIONS: Card[] = [{ id: 'BGS_004', tier: 1, attack: 2, health: 3 }, { id: 'BGS_039', tier: 2, attack: 2, health: 4 }];
 
-async function battlegroundsCards(): Promise<{ heroes: string[]; minions: Card[] }> {
+async function battlegroundsCards(): Promise<{ heroes: string[]; minions: Card[]; catalog: Array<Record<string, unknown>> }> {
   try {
     const response = await fetch('https://api.hearthstonejson.com/v1/latest/ruRU/cards.json', { signal: AbortSignal.timeout(60_000) });
     const cards = await response.json() as Array<Record<string, unknown>>;
@@ -59,14 +60,14 @@ async function battlegroundsCards(): Promise<{ heroes: string[]; minions: Card[]
       .map(card => ({ id: String(card.id), tier: Number(card.techLevel), attack: Number(card.attack ?? 1), health: Number(card.health ?? 1) }));
     // Renders of the newest set often lag on HearthstoneJSON; older pool minions always have art.
     const settled = minions.filter(card => /^(BGS_|BG2[0-9]_)/.test(card.id));
-    if (heroes.length > 10 && minions.length > 20) return { heroes, minions: settled.length > 40 ? settled : minions };
+    if (heroes.length > 10 && minions.length > 20) return { heroes, minions: settled.length > 40 ? settled : minions, catalog: cards };
   } catch {
     // Offline: the fallback ids still validate and render as plain portraits.
   }
-  return { heroes: FALLBACK_HEROES, minions: FALLBACK_MINIONS };
+  return { heroes: FALLBACK_HEROES, minions: FALLBACK_MINIONS, catalog: [] };
 }
 
-function battlegroundsGames(heroes: string[], minions: Card[], { duos = false, count = 220, start = 6100 } = {}) {
+function battlegroundsGames(heroes: string[], minions: Card[], details: GameDetails, { duos = false, count = 220, start = 6100 } = {}) {
   const pool = heroes.slice(0, 40);
   const favourites = pool.slice(0, 8);
   const slots = duos ? 4 : 8;
@@ -90,18 +91,20 @@ function battlegroundsGames(heroes: string[], minions: Card[], { duos = false, c
       return { cardId: minion.id, attack: Math.round(minion.attack * scale * (golden ? 2 : 1)),
         health: Math.round(minion.health * scale * (golden ? 2 : 1)), golden };
     });
+    const { opponents, detail } = details.battlegrounds(index, turns);
     const combats = Array.from({ length: turns }, (_, turn) => {
       const roll = random();
       const win = roll < skill - turn * 0.01;
       return { turn: turn + 1, result: win ? 'win' : roll < skill + 0.1 ? 'tie' : 'loss',
-        damageDealt: win ? between(2, 12) : 0, damageTaken: win ? 0 : between(1, 14) };
+        damageDealt: win ? between(2, 12) : 0, damageTaken: win ? 0 : between(1, 14),
+        ...(opponents[turn] ? { opponentHeroCardId: opponents[turn] } : {}) };
     });
     return {
       id: `seed-${duos ? 'duos' : 'bg'}-${index.toString().padStart(4, '0')}`, mode: 'battlegrounds', startedAt: new Date(startedAt).toISOString(),
       durationSeconds: 600 + turns * 95 + between(0, 120), turns,
       // The client reads the new rating for two minutes after a game and sends none when it stays unknown.
       battlegrounds: { heroCardId: hero, placement: Math.min(slots, place), duos, ratingBefore, ...(index % 23 === 22 ? {} : { ratingAfter: rating }), tavernTier: tier,
-        finalBoard: board, combats, heroOptions: options.sort() },
+        finalBoard: board, combats, heroOptions: options.sort(), ...detail },
     };
   });
 }
@@ -121,7 +124,7 @@ const OPPONENT_ARCHETYPES: Record<string, readonly string[]> = {
   DRUID: ['Ramp Druid'], HUNTER: ['Aggro Hunter'], PALADIN: ['Handbuff Paladin'], DEATHKNIGHT: ['Blood Death Knight'], WARLOCK: ['Zoo Warlock'],
 };
 
-function constructedGames(mode: 'standard' | 'wild', count: number) {
+function constructedGames(mode: 'standard' | 'wild', count: number, details: GameDetails) {
   let starLevel = mode === 'standard' ? 46 : 41;
   let stars = 0;
   let legendRank = 4200;
@@ -136,19 +139,22 @@ function constructedGames(mode: 'standard' | 'wild', count: number) {
     else if (stars > 0) stars -= 1;
     else if (starLevel % 5 !== 1) { starLevel -= 1; stars = 2; }
     const turns = between(6, 14);
+    const durationSeconds = turns * between(45, 70);
+    const wentFirst = random() < 0.5;
     return {
       id: `seed-${mode}-${index.toString().padStart(4, '0')}`, mode,
       startedAt: new Date(now - (count - index) * (75 / count) * DAY).toISOString(),
-      durationSeconds: turns * between(45, 70), result: index % 37 === 36 ? 'tie' : win ? 'win' : 'loss', turns,
+      durationSeconds, result: index % 37 === 36 ? 'tie' : win ? 'win' : 'loss', turns,
       constructed: { ranked: index % 9 !== 0, playerClass: deck.playerClass, opponentClass, deckCode: deck.deckCode,
-        deckName: deck.deckName, archetype: deck.archetype, wentFirst: random() < 0.5, rankBefore,
+        deckName: deck.deckName, archetype: deck.archetype, wentFirst, rankBefore,
+        ...details.duel(index, { ...deck, opponentClass }, wentFirst, true),
         // Derived without `random()`, so the rest of the synthetic account stays as before.
         opponentArchetype: index % 5 === 4 ? null : OPPONENT_ARCHETYPES[opponentClass]?.[index % 2] ?? OPPONENT_ARCHETYPES[opponentClass]?.[0] ?? null },
     };
   });
 }
 
-function arenaGames() {
+function arenaGames(details: GameDetails) {
   const games: unknown[] = [];
   for (let run = 0; run < 18; run += 1) {
     const playerClass = pick(['HUNTER', 'PRIEST', 'DRUID', 'MAGE', 'HUNTER', 'PRIEST']);
@@ -161,12 +167,16 @@ function arenaGames() {
     const limits = underground ? { wins: 12, losses: 3 } : { wins: 5, losses: 2 };
     while (wins < limits.wins && losses < limits.losses && (run < 17 || wins + losses < 2)) {
       const win = random() < skill;
+      const durationSeconds = between(420, 900);
+      const turns = between(7, 13);
+      const opponentClass = pick(CLASSES);
       games.push({
         id: `${runId}-g${(wins + losses + 1).toString().padStart(2, '0')}`, mode: 'arena',
-        startedAt: new Date(startedAt + (wins + losses) * 1_200_000).toISOString(), durationSeconds: between(420, 900),
-        result: win ? 'win' : 'loss', turns: between(7, 13),
-        arena: { runId, playerClass, deckCode: arenaDeck(playerClass), opponentClass: pick(CLASSES), gameNumber: wins + losses + 1, winsBefore: wins,
-          lossesBefore: losses, underground, wentFirst: random() < 0.5 },
+        startedAt: new Date(startedAt + (wins + losses) * 1_200_000).toISOString(), durationSeconds,
+        result: win ? 'win' : 'loss', turns,
+        arena: { runId, playerClass, deckCode: arenaDeck(playerClass), opponentClass, gameNumber: wins + losses + 1, winsBefore: wins,
+          lossesBefore: losses, underground, wentFirst: random() < 0.5,
+          ...details.duel(run * 13 + wins + losses, { playerClass, opponentClass }, false, false) },
       });
       if (win) wins += 1; else losses += 1;
     }
@@ -251,9 +261,10 @@ if (!userId) {
 initializeTrackerEventRepository(() => database);
 if (args.includes('--reset')) database.prepare('DELETE FROM tracker_profile_events WHERE user_id = ?').run(userId);
 const repository = createSqliteTrackerEventRepository(() => database);
-const { heroes, minions } = await battlegroundsCards();
-const games = [...battlegroundsGames(heroes, minions), ...battlegroundsGames(heroes, minions, { duos: true, count: 30, start: 4800 }), ...constructedGames('standard', 160), ...constructedGames('wild', 40),
-  ...arenaGames()] as SeedGame[];
+const { heroes, minions, catalog } = await battlegroundsCards();
+const details = createGameDetails(catalog, heroes, minions);
+const games = [...battlegroundsGames(heroes, minions, details), ...battlegroundsGames(heroes, minions, details, { duos: true, count: 30, start: 4800 }),
+  ...constructedGames('standard', 160, details), ...constructedGames('wild', 40, details), ...arenaGames(details)] as SeedGame[];
 const events: TrackerProfileEvent[] = [];
 let rejected = 0;
 for (const input of [...games.map(toEvent), ...arenaRunEvents(games)]) {

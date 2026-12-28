@@ -1,61 +1,25 @@
-import { useEffect, useState } from 'react';
-import { ArrowRight, Check, Copy } from 'lucide-react';
-import type { BoardCardMeta } from '../../../../shared/ui/minionBoardModel';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useGameDetail } from '../../hooks/cabinetData';
-import type { GameCardLists, GameDetail } from '../../model/cabinet';
-import { CLASS_GENITIVE, cardCounts } from '../../model/cabinetGames';
-import { cabinetHref, cabinetPath } from '../../model/cabinetRoutes';
-import { CLASS_LABELS, MODE_LABELS, cardImageUrl, classIconUrl, formatDuration, formatGameDate, formatNumber, formatSigned, rankLabel } from '../../model/format';
-import type { HearthstoneClass } from '../../model/stats';
-import { MinionBoard } from '../MinionBoard';
+import type { GameDetail, GameDetailAnswer } from '../../model/cabinet';
+import { CLASS_GENITIVE } from '../../model/cabinetGames';
+import { cabinetHref, cabinetPath, gamePath } from '../../model/cabinetRoutes';
+import { CLASS_LABELS, MODE_LABELS, cardImageUrl, formatDuration, formatGameDate, formatNumber, formatSigned, rankLabel } from '../../model/format';
+import type { LadderRank } from '../../model/stats';
+import { CabinetGameBattlegrounds } from './CabinetGameBattlegrounds';
+import { CabinetDuelSides, CabinetGameDuel } from './CabinetGameDuel';
 import { CabinetEmpty, CabinetError, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 import './CabinetGames.css';
+import './CabinetGame.css';
 
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
 const TONE = { win: 'better', loss: 'worse', tie: undefined } as const;
-const COMBAT = { win: 'победа', loss: 'поражение', tie: 'ничья' } as const;
-const combatDamage = ({ damageDealt, damageTaken }: { damageDealt: number; damageTaken: number }) =>
-  damageDealt ? `, нанесено ${damageDealt} урона` : damageTaken ? `, получено ${damageTaken} урона` : '';
-
-type Names = Record<string, string>;
 const HISTORY = { href: cabinetPath({ section: 'games' }), label: 'История игр' };
 
-const signTone = (value: number | null) => (value === null || value === 0 ? undefined : value > 0 ? 'better' as const : 'worse' as const);
-const turnOrder = (wentFirst: boolean | null): CabinetKpi[] => (wentFirst === null ? [] : [{ label: 'Ход', value: wentFirst ? 'Первым' : 'Вторым, с монеткой' }]);
+const signTone = (value: number) => (value === 0 ? undefined : value > 0 ? 'better' as const : 'worse' as const);
+const turnOrder = (wentFirst: boolean | null): CabinetKpi[] =>
+  (wentFirst === null ? [] : [{ label: 'Ход', value: wentFirst ? 'Первым' : 'Вторым', caption: wentFirst ? undefined : 'с монеткой' }]);
 
-/** Копирует код колоды; итог объявляется экранному диктору и гаснет через две секунды (как у колод стримеров). */
-function CopyCode({ code }: { code: string }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  useEffect(() => {
-    if (state === 'idle') return undefined;
-    const timer = window.setTimeout(() => setState('idle'), 2_000);
-    return () => window.clearTimeout(timer);
-  }, [state]);
-  const copy = () => {
-    if (!navigator.clipboard) return setState('failed');
-    void navigator.clipboard.writeText(code).then(() => setState('copied'), () => setState('failed'));
-  };
-  return (
-    <span className="player-cabinet-copy">
-      <button type="button" className="player-cabinet-button player-cabinet-button--quiet" onClick={copy}>
-        {state === 'copied' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}Скопировать код колоды
-      </button>
-      <span role="status">{state === 'copied' ? 'Скопировано' : state === 'failed' ? 'Не вышло скопировать' : ''}</span>
-    </span>
-  );
-}
-
-function ClassFace({ playerClass, heroCardId, label }: { playerClass: HearthstoneClass; heroCardId?: string | null; label: string }) {
-  return (
-    <span className="player-cabinet-face">
-      <img className={heroCardId ? 'player-cabinet-face__hero' : undefined} src={heroCardId ? cardImageUrl(heroCardId) : classIconUrl(playerClass)} alt=""
-        width={48} height={48} loading="lazy" decoding="async" />
-      <span><small>{label}</small><strong>{CLASS_LABELS[playerClass]}</strong></span>
-    </span>
-  );
-}
-
-function header(game: GameDetail, names: Names): { kind: string; title: string } {
+function header(game: GameDetail, names: Record<string, string>): { kind: string; title: string } {
   if (game.mode === 'battlegrounds') {
     const detail = game.battlegrounds;
     return { kind: `${MODE_LABELS.battlegrounds}${detail.duos ? ', дуо' : ''}`, title: `${names[detail.heroCardId] ?? 'Герой'}: ${detail.placement}-е место` };
@@ -67,158 +31,80 @@ function header(game: GameDetail, names: Names): { kind: string; title: string }
   return { kind, title: `${RESULT[game.result]}: ${CLASS_LABELS[playerClass]} против ${CLASS_GENITIVE[opponentClass]}` };
 }
 
-/** «6 100 → 6 162»; one side alone says which one it is, and an unchanged value is not repeated. */
-function changeFact(label: string, before: string | null, after: string | null): CabinetKpi[] {
-  if (after === null) return before === null ? [] : [{ label: `${label} до игры`, value: before }];
-  return [{ label, value: before === null || before === after ? after : `${before} → ${after}` }];
+/** «Легенда» with «№820» under it: the place is too long for one line of a narrow tile. */
+function rankFact(before: LadderRank | null, after: LadderRank | null): CabinetKpi[] {
+  const shown = after ?? before;
+  if (!shown) return [];
+  const [value, place] = rankLabel(shown).split(' №');
+  const was = before && after && rankLabel(before) !== rankLabel(after) ? `до игры ${rankLabel(before)}` : null;
+  return [{ label: after ? 'Ранг' : 'Ранг до игры', value, caption: [place && `№${place}`, was].filter(Boolean).join(', ') || undefined }];
+}
+
+function ratingFacts(before: number | null, after: number | null): CabinetKpi[] {
+  if (after === null) return before === null ? [] : [{ label: 'Рейтинг до игры', value: formatNumber(before) }];
+  if (before === null) return [{ label: 'Рейтинг', value: formatNumber(after) }];
+  return [
+    { label: 'Рейтинг', value: formatNumber(after), caption: `до игры ${formatNumber(before)}` },
+    { label: 'Изменение', value: formatSigned(after - before), tone: signTone(after - before) },
+  ];
 }
 
 function facts(game: GameDetail): CabinetKpi[] {
-  const common: CabinetKpi[] = [
-    { label: 'Дата', value: <time dateTime={new Date(game.startedAt).toISOString()}>{formatGameDate(game.startedAt)}</time> },
-    { label: 'Длительность', value: formatDuration(game.durationSeconds) },
-    ...(game.turns === null ? [] : [{ label: 'Ходов', value: formatNumber(game.turns) }]),
-  ];
+  const length: CabinetKpi = { label: 'Длительность', value: formatDuration(game.durationSeconds),
+    caption: game.turns === null ? undefined : `ходов: ${formatNumber(game.turns)}` };
   if (game.mode === 'battlegrounds') {
-    const { ratingBefore, ratingAfter, tavernTier } = game.battlegrounds;
-    const delta = ratingBefore !== null && ratingAfter !== null ? ratingAfter - ratingBefore : null;
-    return [
-      { label: 'Место', value: `${game.battlegrounds.placement}-е`, tone: TONE[game.result] },
-      ...common,
-      ...changeFact('Рейтинг', ratingBefore === null ? null : formatNumber(ratingBefore), ratingAfter === null ? null : formatNumber(ratingAfter)),
-      ...(delta === null ? [] : [{ label: 'Изменение', value: formatSigned(delta), tone: signTone(delta) }]),
-      ...(tavernTier === null ? [] : [{ label: 'Таверна', value: `${tavernTier}-й уровень` }]),
-    ];
+    const { ratingBefore, ratingAfter, tavernTier, placement } = game.battlegrounds;
+    return [{ label: 'Место', value: `${placement}-е`, tone: TONE[game.result] }, ...ratingFacts(ratingBefore, ratingAfter), length,
+      ...(tavernTier === null ? [] : [{ label: 'Уровень таверны', value: tavernTier }])];
   }
+  const result: CabinetKpi = { label: 'Итог', value: RESULT[game.result], tone: TONE[game.result] };
   if (game.mode === 'arena') {
     const { winsBefore, lossesBefore, wentFirst } = game.arena;
-    return [
-      { label: 'Итог', value: RESULT[game.result], tone: TONE[game.result] },
-      ...common,
+    return [result, length,
       ...(winsBefore === null || lossesBefore === null ? [] : [{ label: 'Счёт забега до игры', value: `${winsBefore}–${lossesBefore}` }]),
-      ...turnOrder(wentFirst),
-    ];
+      ...turnOrder(wentFirst)];
   }
   const { ranked, rankBefore, rankAfter, wentFirst } = game.constructed;
-  return [
-    { label: 'Итог', value: RESULT[game.result], tone: TONE[game.result] },
-    ...common,
-    ...(ranked ? changeFact('Ранг', rankBefore && rankLabel(rankBefore), rankAfter && rankLabel(rankAfter)) : []),
-    ...turnOrder(wentFirst),
-  ];
+  return [result, length, ...(ranked ? rankFact(rankBefore, rankAfter) : []), ...turnOrder(wentFirst)];
 }
 
-function CardNames({ cardIds, names }: { cardIds: readonly string[]; names: Names }) {
+/** The games played right before and after this one. */
+function Neighbours({ previousId, nextId }: Pick<GameDetailAnswer, 'previousId' | 'nextId'>) {
+  if (!previousId && !nextId) return null;
   return (
-    <ul className="player-cabinet-cardlist">
-      {cardCounts(cardIds).map(({ cardId, count }) => (
-        <li key={cardId}><span>{names[cardId] ?? cardId}</span>{count > 1 ? <small aria-label={`${count} копии`}>×{count}</small> : null}</li>
-      ))}
-    </ul>
+    <nav className="player-cabinet-neighbours" aria-label="Соседние игры">
+      {previousId ? <a className="player-cabinet-link" href={gamePath(previousId)}><ArrowLeft size={15} aria-hidden="true" />Предыдущая игра</a> : null}
+      {nextId ? <a className="player-cabinet-link" href={gamePath(nextId)}>Следующая игра<ArrowRight size={15} aria-hidden="true" /></a> : null}
+    </nav>
   );
 }
 
-function CardRow({ title, cardIds, names, marked }: { title: string; cardIds: readonly string[]; names: Names; marked?: ReadonlySet<string> }) {
-  return (
-    <figure className="player-cabinet-hand">
-      <figcaption>{title}</figcaption>
-      <ul>
-        {cardIds.map((cardId, index) => (
-          <li key={`${cardId}-${index}`} data-replaced={marked?.has(cardId) || undefined}>
-            <img src={cardImageUrl(cardId)} alt={names[cardId] ?? cardId} width={96} height={133} loading="lazy" decoding="async" />
-            {marked?.has(cardId) ? <small>заменена</small> : null}
-          </li>
-        ))}
-      </ul>
-    </figure>
-  );
-}
-
-function CardLists({ lists, names }: { lists: GameCardLists; names: Names }) {
-  const { mulligan, opponentCards, finalDeck } = lists;
-  const hand = mulligan?.initial?.length ? mulligan.initial : null;
-  if (!hand && !mulligan?.after?.length && !opponentCards.length && !finalDeck.length) return null;
-  const replaced = new Set(mulligan?.replaced ?? []);
-  return (
-    <CabinetSection id="cabinet-game-cards" title="Карты партии">
-      {hand ? <CardRow title="Стартовая рука" cardIds={hand} names={names} marked={replaced} /> : null}
-      {mulligan?.after?.length ? <CardRow title="Рука после замены" cardIds={mulligan.after} names={names} /> : null}
-      <div className="player-cabinet-cardgroups">
-        {finalDeck.length ? <div><h3>Моя колода к концу игры</h3><CardNames cardIds={finalDeck} names={names} /></div> : null}
-        {opponentCards.length ? <div><h3>Карты соперника</h3><CardNames cardIds={opponentCards} names={names} /></div> : null}
-      </div>
-    </CabinetSection>
-  );
-}
-
-function Opponents({ game, names, cardMeta }: { game: GameDetail; names: Names; cardMeta?: Record<string, BoardCardMeta> }) {
-  if (game.mode === 'battlegrounds') {
-    const { heroCardId, duos, finalBoard, combats, heroOptions } = game.battlegrounds;
-    const others = heroOptions.flatMap(option => (option !== heroCardId && names[option] ? [names[option]] : []));
-    return (
-      <>
-        <div className="player-cabinet-game-links">
-          <a className="player-cabinet-link" href={cabinetHref({ section: 'battlegrounds', heroCardId }, { duos: duos || null })}>Статистика героя<ArrowRight size={15} aria-hidden="true" /></a>
-          <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId })}>Все игры этим героем<ArrowRight size={15} aria-hidden="true" /></a>
-        </div>
-        {finalBoard.length ? <div className="player-cabinet-block"><h3>Стол в конце игры</h3><MinionBoard board={finalBoard} names={names} cardMeta={cardMeta} /></div> : null}
-        {combats.length ? (
-          <div className="player-cabinet-block">
-            <h3>Бои по ходам</h3>
-            <ol className="player-cabinet-combats">
-              {combats.map(combat => (
-                <li key={combat.turn} data-result={combat.result}
-                  title={`Ход ${combat.turn}: ${COMBAT[combat.result]}${combatDamage(combat)}`}>
-                  <span className="player-cabinet-sr">Ход </span>{combat.turn}
-                  <span className="player-cabinet-sr">: {COMBAT[combat.result]}{combatDamage(combat)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ) : null}
-        {others.length ? <p className="player-cabinet-muted">Герои на выбор: {others.join(', ')}.</p> : null}
-      </>
-    );
-  }
-  const detail = game.mode === 'arena' ? game.arena : game.constructed;
-  const heroes = game.mode === 'arena' ? { own: null, opponent: null } : { own: game.constructed.heroCardId, opponent: game.constructed.opponentHeroCardId };
-  const deckName = game.mode === 'arena' ? null : game.constructed.deckName ?? game.constructed.archetype;
-  const opponentArchetype = game.mode === 'arena' ? null : game.constructed.opponentArchetype;
-  return (
-    <>
-      <div className="player-cabinet-faces">
-        <ClassFace playerClass={detail.playerClass} heroCardId={heroes.own} label={deckName ?? 'Мой класс'} />
-        <span className="player-cabinet-faces__vs" aria-hidden="true">против</span>
-        <ClassFace playerClass={detail.opponentClass} heroCardId={heroes.opponent} label={opponentArchetype ?? 'Соперник'} />
-      </div>
-      {detail.deckCode ? <CopyCode code={detail.deckCode} /> : null}
-      {game.mode === 'standard' || game.mode === 'wild' ? (
-        <div className="player-cabinet-game-links">
-          <a className="player-cabinet-link" href={cabinetPath({ section: game.mode, deckId: game.deckId })}>Статистика колоды<ArrowRight size={15} aria-hidden="true" /></a>
-          <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: game.mode, deckId: game.deckId })}>Все игры этой колодой<ArrowRight size={15} aria-hidden="true" /></a>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-/** One game: its header, facts, sides, card lists and the web replay when the account uploaded one. */
-export function CabinetGameBody({ game, names, cardMeta }: { game: GameDetail; names: Names; cardMeta?: Record<string, BoardCardMeta> }) {
+/** One game: its header, sides and numbers, the web replay when the account uploaded one, then what the mode knows. */
+export function CabinetGameBody({ answer }: { answer: GameDetailAnswer }) {
+  const { game, cards: names, cardMeta } = answer;
   const { kind, title } = header(game, names);
   return (
     <>
-      <CabinetPageHeader back={HISTORY} title={title} description={kind} />
-      <CabinetSection id="cabinet-game" title="Как прошла игра" lead>
-        <CabinetKpis items={facts(game)} />
-        <Opponents game={game} names={names} cardMeta={cardMeta} />
-      </CabinetSection>
-      {game.replayId ? (
-        <CabinetSection id="cabinet-game-replay" title="Повтор игры"
-          actions={<a className="player-cabinet-link" href={`/replay/${encodeURIComponent(game.replayId)}/`}>Открыть повтор<ArrowRight size={15} aria-hidden="true" /></a>}>
-          <iframe className="player-cabinet-replay" src={`/embed/replay/${encodeURIComponent(game.replayId)}/?theme=dark`} title="Повтор игры" loading="lazy" />
+      <CabinetPageHeader back={HISTORY} title={title}
+        description={<>{kind}, <time dateTime={new Date(game.startedAt).toISOString()}>{formatGameDate(game.startedAt)}</time></>}
+        actions={<Neighbours previousId={answer.previousId} nextId={answer.nextId} />} />
+      <div className="player-cabinet-stack">
+        <CabinetSection id="cabinet-game" title="Как прошла игра" lead>
+          {game.mode === 'battlegrounds' ? (
+            <div className="player-cabinet-gamehero">
+              <img className="player-cabinet-portrait" src={cardImageUrl(game.battlegrounds.heroCardId)} alt="" width={128} height={128} decoding="async" />
+              <CabinetKpis items={facts(game)} />
+            </div>
+          ) : <><CabinetDuelSides game={game} /><CabinetKpis items={facts(game)} /></>}
         </CabinetSection>
-      ) : null}
-      <CardLists lists={game.cardLists} names={names} />
+        {game.replayId ? (
+          <CabinetSection id="cabinet-game-replay" title="Повтор игры"
+            actions={<a className="player-cabinet-link" href={`/replay/${encodeURIComponent(game.replayId)}/`}>Открыть повтор<ArrowRight size={15} aria-hidden="true" /></a>}>
+            <iframe className="player-cabinet-replay" src={`/embed/replay/${encodeURIComponent(game.replayId)}/?theme=dark`} title="Повтор игры" loading="lazy" />
+          </CabinetSection>
+        ) : null}
+        {game.mode === 'battlegrounds' ? <CabinetGameBattlegrounds game={game} names={names} cardMeta={cardMeta} /> : <CabinetGameDuel answer={answer} game={game} />}
+      </div>
     </>
   );
 }
@@ -239,7 +125,7 @@ export function CabinetGameNotFound() {
 export function CabinetGamePage({ gameId }: { gameId: string }) {
   const answer = useGameDetail(gameId);
   if (answer.status === 'error' && answer.notFound) return <CabinetGameNotFound />;
-  if (answer.data) return <CabinetGameBody game={answer.data.game} names={answer.data.cards} cardMeta={answer.data.cardMeta} />;
+  if (answer.data) return <CabinetGameBody answer={answer.data} />;
   return (
     <>
       <CabinetPageHeader back={HISTORY} title="Игра" />
