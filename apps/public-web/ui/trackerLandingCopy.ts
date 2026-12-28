@@ -24,8 +24,8 @@ const STANDARD_SHOT = { src: '/main_assets/app/graphite-standard-v2.webp', width
 const BATTLEGROUNDS_SHOT = { src: '/main_assets/app/graphite-battlegrounds-v2.webp', width: 1260, height: 840 };
 
 const RU: TrackerCopy = {
-  title: 'Трекер колод и оверлей для Hearthstone',
-  lead: 'HearthPulse показывает прямо над столом, какие карты оставить, что осталось в колоде и какие у вас шансы в бою. Бесплатно и без рекламы.',
+  title: 'HearthPulse: трекер колод и оверлей для Hearthstone',
+  lead: 'Прямо над столом видно, какие карты оставить, что осталось в колоде и какие у вас шансы в бою. Бесплатно и без рекламы.',
   profile: 'Мой профиль',
   stats: 'Статистика на Манакосте',
   launch: 'Выйдет в январе 2027 года на Windows, macOS и Linux',
@@ -84,7 +84,7 @@ const RU: TrackerCopy = {
     ],
   },
   themes: {
-    title: 'Тринадцать тем',
+    title: 'Четырнадцать тем',
     lead: 'Цвет, шрифт, плотность и размер панелей меняются в настройках, а место на экране вы выбираете мышью.',
     names: [
       { id: 'graphite', name: 'Графит' }, { id: 'tavern', name: 'Таверна' }, { id: 'frost', name: 'Лёд' },
@@ -105,8 +105,8 @@ const RU: TrackerCopy = {
 };
 
 const EN: TrackerCopy = {
-  title: 'Hearthstone deck tracker and overlay',
-  lead: 'HearthPulse shows which cards to keep, what is left in your deck and your odds in the next fight, right over the board. Free, with no ads.',
+  title: 'HearthPulse: a Hearthstone deck tracker and overlay',
+  lead: 'See which cards to keep, what is left in your deck and your odds in the next fight, right over the board. Free, with no ads.',
   profile: 'My profile',
   stats: 'Stats on Manacost',
   launch: 'Out in January 2027 for Windows, macOS and Linux',
@@ -165,7 +165,7 @@ const EN: TrackerCopy = {
     ],
   },
   themes: {
-    title: 'Thirteen themes',
+    title: 'Fourteen themes',
     lead: 'Change the colour, font, density and size of the panels in the settings, and drag them anywhere with the mouse.',
     names: [
       { id: 'graphite', name: 'Graphite' }, { id: 'tavern', name: 'Tavern' }, { id: 'frost', name: 'Frost' },

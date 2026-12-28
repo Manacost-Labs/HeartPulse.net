@@ -2662,7 +2662,7 @@ for (const [source, destination] of [
       links: [...document.querySelectorAll('.arena-sidebar-nav a')].map(a => a.getAttribute('href')),
       switcher: Boolean(document.querySelector('.arena-sidebar-nav .hp-mode')),
       stats: Boolean(document.querySelector('.app-landing a[href="https://hs-manacost.ru/meta/"]')),
-      tracker: document.querySelector('.app-landing')?.innerText.includes('Январь 2027'),
+      tracker: document.querySelector('.app-landing')?.innerText.includes('январе 2027 года'),
     }));
     if (sidebar.current !== '/' || sidebar.profile !== '/?login' || sidebar.links.join() !== '/'
       || sidebar.switcher || !sidebar.stats || !sidebar.tracker) failures.push(`tracker sidebar: ${JSON.stringify(sidebar)}`);

@@ -18,7 +18,7 @@ test('on a 390 px phone a guest opens the menu, keeps focus inside it, closes it
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${runtime.origin}/`, { waitUntil: 'domcontentloaded' });
-    await findByRole(page, 'heading', 'Трекер HearthPulse');
+    await findByRole(page, 'heading', 'HearthPulse: трекер колод и оверлей для Hearthstone');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'the page fits the phone');
 
     await clickByRole(page, 'button', 'Открыть меню');

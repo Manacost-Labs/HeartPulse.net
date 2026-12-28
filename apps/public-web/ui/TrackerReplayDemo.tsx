@@ -16,9 +16,13 @@ export function TrackerReplayDemo({ lang, copy }: Props) {
   const [state, setState] = useState<'poster' | 'playing' | 'failed'>('poster');
   const [panel, setPanel] = useState<number | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
+    // The pressed button is gone or disabled now: keep the keyboard where the result is.
+    if (state === 'failed') statusRef.current?.focus();
     if (state !== 'playing') return;
+    frameRef.current?.focus();
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frameRef.current?.contentWindow) return;
       if (replayFrameFallback(event.data)) setState('failed');
@@ -49,7 +53,7 @@ export function TrackerReplayDemo({ lang, copy }: Props) {
           <span className="tl-replay__play"><Play size={20} fill="currentColor" aria-hidden="true" />{copy.play}</span>
         </button>
       )}
-      <p className="tl-replay__status" role="status">{state === 'failed' ? copy.failed : ''}</p>
+      <p ref={statusRef} className="tl-replay__status" role="status" tabIndex={-1}>{state === 'failed' ? copy.failed : ''}</p>
     </div>
   );
 }

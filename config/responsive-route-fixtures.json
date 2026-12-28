@@ -49,7 +49,7 @@
       "access": "subscriber",
       "state": "content",
       "ready": {
-        "selector": ".app-landing__head h1"
+        "selector": ".tl-hero h1"
       },
       "capture": {
         "mode": "viewport",

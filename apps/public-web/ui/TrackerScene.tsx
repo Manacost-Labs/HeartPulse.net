@@ -70,8 +70,9 @@ export function TrackerScene({ scene, lang, copy, stops = [], hero = false }: Pr
 
   const choose = useCallback((index: number) => {
     setTouring(false);
-    setActive(value => (value === index ? null : index));
-  }, []);
+    // Pressed during the tour, the current stop stays: the reader wants to keep looking at it.
+    setActive(value => (value === index && !touring ? null : index));
+  }, [touring]);
   const toggleTour = () => {
     if (!touring && active === stopCount - 1) setActive(null);
     setTouring(value => !value);

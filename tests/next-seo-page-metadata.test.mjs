@@ -134,7 +134,7 @@ test('registry pages render canonical, robots, share metadata and JSON-LD from t
       assert.match(articles, /<title>Подборка статей Hearthstone[^<]*<\/title>/, `${path} title`);
     }
     const landing = await (await fetch(runtime.nextOrigin + '/')).text();
-    assert.match(landing, /Январь 2027/);
+    assert.match(landing, /январе 2027 года/);
     assert.match(landing, /href="\/\?login"/);
     assert.match(landing, /href="https:\/\/hs-manacost\.ru\/meta\/"/);
     assert.doesNotMatch(landing, /href="\/(?:standard|cosmetics|streamers|leaderboards|gallery)\//);
@@ -197,7 +197,7 @@ test('every SEO registry page takes its title, description and share metadata fr
     for (const [path, heading] of registryHeadings) byHeading.set(heading, [...(byHeading.get(heading) ?? []), path]);
     assert.deepEqual([...byHeading].filter(([, paths]) => paths.length > 1), [], 'registry pages with the same H1');
     for (const [path, heading] of Object.entries({
-      '/': 'Трекер HearthPulse',
+      '/': 'HearthPulse: трекер колод и оверлей для Hearthstone',
     })) assert.equal(registryHeadings.get(path), heading, `${path} H1`);
 
     // What a visitor and a crawler get: every page's own title (up to 60 characters) and description (70-160), none repeated.

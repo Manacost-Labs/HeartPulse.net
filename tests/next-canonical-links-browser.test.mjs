@@ -7,7 +7,7 @@ import { startQaNextRuntime } from '../scripts/qa/nextRuntime.mjs';
 // Each route names a content marker. Data listings require an entry link;
 // compact hub pages use their breadcrumb or heading after removing related links.
 const GUEST_ROUTES = [
-  ['/', '.app-landing__head h1'],
+  ['/', '.tl-hero h1'],
   ['/articles/', '.arena-content a[href]'],
   ['/no-such-page/', '.arena-content a[href^="/articles"]'],
 ];

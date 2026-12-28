@@ -51,6 +51,9 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     await page.$eval(`${MATCH} .ts-stage`, element => element.scrollIntoView({ block: 'center' }));
     await page.waitForSelector(`${MATCH} .ts[data-touring]`);
     await page.waitForSelector(`${MATCH} .ts-stops li:first-child[data-active]`);
+    // Pressing the stop the tour is on keeps it, instead of closing it under the reader's finger.
+    await page.click(stop(MATCH, 1));
+    await page.waitForSelector(`${MATCH} .ts:not([data-touring]) .ts-stops li:first-child[data-active]`);
     await page.click(stop(MATCH, 2));
     await page.waitForSelector(`${MATCH} .ts:not([data-touring]) .ts-stops li:nth-child(2)[data-active]`);
     assert.equal(await page.$eval(stop(MATCH, 2), button => button.getAttribute('aria-pressed')), 'true');
@@ -73,8 +76,10 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     assert.equal(demo.status, 200);
     assert.doesNotMatch(await demo.text(), /battletag/i);
     await page.evaluate(() => { HTMLCanvasElement.prototype.getContext = () => ({ getExtension: () => null }); });
-    await page.click(`${RU} .tl-replay__poster`);
+    await page.focus(`${RU} .tl-replay__poster`);
+    await page.keyboard.press('Enter');
     await page.waitForSelector(`${RU} .tl-replay iframe`);
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME');
     assert.equal(await page.$eval(`${RU} .tl-replay iframe`, frame => new URL(frame.src).searchParams.get('src')), '/main_assets/app/scenes/demo-fight.hpr');
     await page.evaluate(() => {
       const frame = document.querySelector('.app-landing__copy--ru .tl-replay iframe');
@@ -82,6 +87,7 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     });
     await page.waitForFunction(selector => document.querySelector(selector)?.textContent.length > 0, {}, `${RU} .tl-replay__status`);
     assert.equal(await page.$(`${RU} .tl-replay iframe`), null, 'a player that cannot start gives the picture back');
+    assert.equal(await page.evaluate(() => document.activeElement?.className), 'tl-replay__status');
 
     // Reduced motion: no tour, no hidden overlay, no transitions.
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);

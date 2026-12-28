@@ -86,17 +86,19 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
 
       <section className="tl-band tl-band--themes">
         <Head title={copy.themes.title} lead={copy.themes.lead} />
-        <ul className="tl-themes">
-          {copy.themes.names.map(({ id, name }) => (
-            <li key={id}>
-              <img
-                src={sceneFile(id === 'graphite' ? `match-deck-${lang}.webp` : `theme-${id}-${lang}.webp`)}
-                width={390} height={1101} alt={copy.themes.alt(name)} loading="lazy" decoding="async"
-              />
-              <span>{name}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="tl-themes" role="region" aria-label={copy.themes.title} tabIndex={0}>
+          <ul>
+            {copy.themes.names.map(({ id, name }) => (
+              <li key={id}>
+                <img
+                  src={sceneFile(id === 'graphite' ? `match-deck-${lang}.webp` : `theme-${id}-${lang}.webp`)}
+                  width={390} height={1101} alt={copy.themes.alt(name)} loading="lazy" decoding="async"
+                />
+                <span>{name}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section className="tl-band tl-band--facts">
