@@ -20,19 +20,22 @@ const PANELS: Record<PanelId, Panel> = {
   warband: { size: same(988, 518), file: 'fight-popup' },
   lobby: { size: same(682, 104), file: 'fight-lobby' },
 };
-/** Columns of about one height. */
-export const HOME_PANELS: PanelId[][] = [['pool', 'counters'], ['archetype', 'strategy'], ['secrets', 'arena'], ['library', 'graveyard']];
+/** Short panels in the first row, long ones in the second. */
+export const HOME_PANELS: PanelId[][] = [['archetype', 'pool'], ['counters', 'strategy'], ['secrets', 'library'], ['graveyard', 'arena']];
 
-/** The panels of the overlay that open only at their moment, cut out of the program. */
+/** The panels of the overlay that open only at their moment, cut out of the program: the name first, the picture under it. */
 export function TrackerPanels({ lang, copy, columns }: { lang: LandingLang; copy: { title: string; items: Partial<Record<PanelId, { title: string; text: string }>> }; columns: PanelId[][] }) {
+  // Columns of the same length share their rows, so every name and every picture of a row starts on one line.
+  const [first = []] = columns;
+  const rows = columns.every(column => column.length === first.length) || undefined;
   return (
-    <div className="tl-panels" style={{ '--columns': columns.length } as CSSProperties} role="region" aria-label={copy.title} tabIndex={0}>
+    <div className="tl-panels" data-rows={rows} style={{ '--columns': columns.length, '--lines': first.length * 2 } as CSSProperties} role="region" aria-label={copy.title} tabIndex={0}>
       {columns.map(column => (
         <div key={column[0]}>
           {column.map(id => (
             <figure key={id} data-panel={id} data-long={PANELS[id].long}>
-              <img src={sceneFile(`${PANELS[id].file ?? `panel-${id}`}-${lang}.webp`)} width={PANELS[id].size[lang][0]} height={PANELS[id].size[lang][1]} alt="" loading="lazy" decoding="async" />
               <figcaption><b>{copy.items[id]?.title}</b>{copy.items[id]?.text}</figcaption>
+              <img src={sceneFile(`${PANELS[id].file ?? `panel-${id}`}-${lang}.webp`)} width={PANELS[id].size[lang][0]} height={PANELS[id].size[lang][1]} alt="" loading="lazy" decoding="async" />
             </figure>
           ))}
         </div>

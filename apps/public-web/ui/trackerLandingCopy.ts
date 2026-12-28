@@ -17,7 +17,7 @@ export type TrackerCopy = {
   battlegrounds: SceneSection & { more: string };
   replay: { title: string; lead: string; demo: { alt: string; play: string; title: string; failed: string } };
   themes: { title: string; lead: string; names: { id: string; name: string }[]; alt: (name: string) => string };
-  move: { title: string; proof: { value: string; text: string }; text: string[];
+  move: { title: string; proof: { value: string; text: string }; lead: string; note: string;
     example: { found: { name: string; text: string }[]; result: { name: string; text: string }; note: string } };
   questions: QuestionsCopy;
   final: { title: string; text: string };
@@ -92,10 +92,8 @@ const RU: TrackerCopy = {
   move: {
     title: 'Партии из старого трекера переедут с вами',
     proof: { value: '559 из 560', text: 'партий перешли из Hearthstone Deck Tracker за 21 секунду на проверке 1 ноября 2026 года' },
-    text: [
-      'При первом запуске HearthPulse найдёт на компьютере историю Hearthstone Deck Tracker и Firestone и предложит её забрать. Старые файлы он только читает, поэтому прежний трекер останется как был.',
-      'Firestone хранит историю на своём сервере. Из него переедет то, что лежит на компьютере.',
-    ],
+    lead: 'При первом запуске HearthPulse найдёт на компьютере историю Hearthstone Deck Tracker и Firestone и предложит её забрать.',
+    note: 'Старые файлы он только читает, поэтому прежний трекер останется как был. Firestone хранит историю на своём сервере. Из него переедет то, что лежит на компьютере.',
     example: {
       found: [{ name: 'Hearthstone Deck Tracker', text: '1284 игры и 46 колод' }, { name: 'Firestone', text: '317 игр' }],
       result: { name: 'HearthPulse', text: 'Партии из обоих в одной истории' },
@@ -188,10 +186,8 @@ const EN: TrackerCopy = {
   move: {
     title: 'Games from your old tracker move with you',
     proof: { value: '559 of 560', text: 'games came over from Hearthstone Deck Tracker in 21 seconds in our test on November 1, 2026' },
-    text: [
-      'On the first start HearthPulse looks for Hearthstone Deck Tracker and Firestone history on your computer and offers to bring it over. It only reads the old files, so your previous tracker stays as it was.',
-      'Firestone keeps its history on its own server. What it has on your computer can be moved.',
-    ],
+    lead: 'On the first start HearthPulse looks for Hearthstone Deck Tracker and Firestone history on your computer and offers to bring it over.',
+    note: 'It only reads the old files, so your previous tracker stays as it was. Firestone keeps its history on its own server. What it has on your computer can be moved.',
     example: {
       found: [{ name: 'Hearthstone Deck Tracker', text: '1,284 games and 46 decks' }, { name: 'Firestone', text: '317 games' }],
       result: { name: 'HearthPulse', text: 'Games from both in one history' },

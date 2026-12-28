@@ -19,7 +19,7 @@ const RU: FeaturesCopy = {
     lead: 'Соперник поставил секрет или открылась Раскопка, и нужная панель выходит сама. Остальные ждут нажатия или включаются в настройках.',
     items: {
       pool: { title: 'Раскопка и случайные эффекты', text: 'Все карты, которые могут прийти, с картинками и фильтрами.' },
-      counters: { title: 'Счётчики', text: 'Сколько осталось до усиления К’Туна, что усилено и сколько погибло. Свои счётчики есть у Стандарта, Арены и Полей сражений.' },
+      counters: { title: 'Счётчики', text: 'Сколько осталось до усиления К’Туна, что усилено и сколько погибло.' },
       archetype: { title: 'Архетип соперника', text: 'За какую колоду играет соперник, с каким шансом и какие карты у него ещё могут быть.' },
       strategy: { title: 'Стратегии таверны', text: 'Как играть сборку, каких существ искать и когда в неё переходить. Для игр соло.' },
       secrets: { title: 'Секреты', text: 'Какие секреты ещё возможны. Те, что уже должны были сработать, уходят из списка.' },
@@ -78,7 +78,7 @@ const EN: FeaturesCopy = {
     lead: 'Your opponent plays a secret or a Discover opens, and the right panel comes up by itself. The rest wait for a click or are turned on in the settings.',
     items: {
       pool: { title: 'Discover and random effects', text: 'Every card that may come, with pictures and filters.' },
-      counters: { title: 'Counters', text: 'How far C’Thun is from its upgrade, what has been buffed and how many minions died. Standard, Arena and Battlegrounds have counters of their own.' },
+      counters: { title: 'Counters', text: 'How far C’Thun is from its upgrade, what has been buffed and how many minions died.' },
       archetype: { title: 'Opponent’s archetype', text: 'Which deck your opponent plays, how likely that is and which cards may still be in it.' },
       strategy: { title: 'Tavern strategies', text: 'How to play a build, which minions to look for and when to move into it. For Solo games; some of the advice is in Russian.' },
       secrets: { title: 'Secrets', text: 'Which secrets are still possible. Those that would have triggered by now leave the list.' },

@@ -1,8 +1,8 @@
 /* Moving from another tracker: the result of the test beside an example of what is found. */
-.tl-move { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 40px clamp(32px, 5vw, 80px); align-items: center; }
-.tl .tl-proof { max-width: 30ch; margin-top: 24px; color: var(--tl-ink); font-size: clamp(17px, 1.5vw, 21px); }
-.tl-proof strong { display: block; color: var(--tl-gold); font: 600 clamp(56px, 8vw, 124px) / 1 var(--tl-heading); letter-spacing: -0.04em; white-space: nowrap; }
-.tl-move p { margin-top: 18px; color: var(--tl-soft); font-size: clamp(16px, 1.25vw, 18px); line-height: 1.55; text-wrap: pretty; }
+.tl-move { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 32px clamp(32px, 5vw, 80px); align-items: center; }
+.tl .tl-proof { max-width: 24em; margin-top: 0; color: var(--tl-ink); font-size: clamp(17px, 1.35vw, 20px); }
+.tl-proof strong { display: block; color: var(--tl-gold); margin-bottom: 10px; font: 600 clamp(52px, 5.6vw, 84px) / 1 var(--tl-heading); letter-spacing: -0.03em; white-space: nowrap; }
+.tl .tl-move p:not(.tl-proof) { max-width: 36em; margin-top: 16px; color: var(--tl-soft); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
 
 /* Both old histories run down one rail into HearthPulse: every box draws the rail from the box above to its own middle. */
 .tl-transfer { --out: 28px; margin: 0; padding-left: var(--out); }

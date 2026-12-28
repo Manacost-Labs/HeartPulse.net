@@ -8,6 +8,37 @@
   transition: transform var(--motion-base) var(--motion-ease), background-color var(--motion-base) var(--motion-ease);
 }
 .tl-header[data-hidden]:not(:has(:focus-visible)) { transform: translateY(-100%); }
+
+/* The sections of the page hang under the bar after the first screen and stay at the top when the bar leaves. */
+.tl-header .tl-sections {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 48px;
+  overflow-x: auto;
+  padding-inline: calc(max(var(--tl-gutter), (100% - 1296px) / 2) - 12px);
+  border-bottom: 1px solid var(--tl-line);
+  background: inherit;
+  scrollbar-width: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--motion-base) var(--motion-ease), visibility 0s var(--motion-base);
+}
+/* A menu without popovers opens inside the bar, under this row. */
+.tl-header[data-reading]:not([data-open]) .tl-sections { opacity: 1; visibility: visible; transition-delay: 0s; }
+.tl-sections a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 12px;
+  color: var(--tl-soft);
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tl-sections a:hover { color: var(--tl-ink); }
+.tl-sections [aria-current] { color: var(--tl-gold); box-shadow: inset 0 -3px var(--tl-gold); }
+.tl-header .tl-sections a:focus-visible { outline-offset: -3px; }
 .tl-header nav {
   display: flex;
   align-items: center;
@@ -42,6 +73,7 @@
 }
 .tl-header :is(.tl-header__features, .tl-header__link, .tl-header__lang):hover,
 .tl-header:has(.tl-menu:popover-open) .tl-header__features { color: var(--tl-gold); }
+.tl :is(.tl-header__page, .tl-menu a)[aria-current='page'] { color: var(--tl-gold); }
 .tl-header__features svg { transition: transform var(--motion-base) var(--motion-ease); }
 .tl-header:has(.tl-menu:popover-open) .tl-header__features svg { transform: rotate(180deg); }
 .tl-header .tl-header__lang { margin-left: auto; color: var(--tl-soft); }
@@ -95,11 +127,15 @@ img.tl-menu__layer { width: 100%; height: 100%; object-fit: cover; object-positi
   text-decoration: none;
 }
 .tl-menu__group a:is(:hover, :focus-visible) { color: var(--tl-gold); }
-.tl-menu__more { display: none; }
+:is(.tl-menu__more, .tl-menu__pages) { display: none; }
 
 @media (min-width: 1024px) and (max-width: 1199px) {
+  /* No room for the last page: the footer and the bands about systems lead to it. */
+  .tl-header .tl-header__page:not(:has(+ .tl-header__page)) { display: none; }
+}
+@media (min-width: 1024px) and (max-width: 1319px) {
   .tl-header__brand { margin-right: 8px; }
-  .tl-header :is(.tl-header__features, .tl-header__link, .tl-header__lang) { padding-inline: 8px; }
+  .tl-header :is(.tl-header__features, .tl-header__link, .tl-header__lang) { padding-inline: 6px; font-size: 15px; }
   .tl .tl-header__cta { padding-inline: 16px; }
 }
 
@@ -128,8 +164,10 @@ img.tl-menu__layer { width: 100%; height: 100%; object-fit: cover; object-positi
   }
   .tl-menu { height: calc(100dvh - var(--bar)); padding-block: 4px calc(28px + env(safe-area-inset-bottom, 0px)); box-shadow: none; }
   .tl-menu__groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
-  .tl-menu__more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--tl-line); }
-  .tl-menu__more a:not(.tl-button) { display: flex; align-items: center; min-height: 48px; color: var(--tl-ink); font: 600 18px/1.2 var(--tl-heading); text-decoration: none; }
+  :is(.tl-menu__more, .tl-menu__pages) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+  .tl-menu__pages { margin-bottom: 16px; }
+  .tl-menu__more { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--tl-line); }
+  :is(.tl-menu__more, .tl-menu__pages) a:not(.tl-button) { display: flex; align-items: center; min-height: 48px; color: var(--tl-ink); font: 600 18px/1.2 var(--tl-heading); text-decoration: none; }
   .tl-menu__more .tl-button { grid-column: 1 / -1; margin-top: 12px; }
 }
 
@@ -152,4 +190,7 @@ img.tl-menu__layer { width: 100%; height: 100%; object-fit: cover; object-positi
       )
       scale(var(--z));
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tl-sections { scroll-behavior: smooth; }
 }

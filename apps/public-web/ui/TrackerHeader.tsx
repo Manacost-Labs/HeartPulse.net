@@ -5,6 +5,7 @@ import { ChevronDown, Menu, X } from 'lucide-react';
 import { trackerPath, type TrackerPage } from '@/src/app/routing/trackerPages';
 import { SceneWorld } from './SceneWorld';
 import { TrackerProfileLink } from './TrackerProfileLink';
+import { TrackerSections } from './TrackerSections';
 import type { MenuCopy, MenuGroup, MenuItem } from './trackerMenuCopy';
 import { SIGN_IN_URL, SHOW_STOP_EVENT, sceneData, sceneFile, type LandingLang, type SceneId, type ShowStop } from './trackerScenes';
 
@@ -14,6 +15,8 @@ const COMPACT = '(max-width: 1023px)';
 const PREVIEW_SIZES = '(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 400px';
 /** Smaller movements are a finger resting on the screen, not a direction. */
 const SCROLL_STEP = 6;
+/** The bar with the row of sections under it: a band above this line is the one being read. */
+const READING_LINE = 120;
 
 /** The live picture of a group: the camera goes to the part of the table that the reader points at. */
 function Preview({ group, lang, pointed }: { group: MenuGroup; lang: LandingLang; pointed: number | null }) {
@@ -63,7 +66,8 @@ function Group({ group, lang, path, onChoose }: { group: MenuGroup; lang: Landin
  * The bar and the menu of the tracker pages. The menu is a native popover, so it opens before React
  * hydrates and closes on Escape or a press outside by itself; a browser without popovers gets the same
  * menu through `data-open`. The bar leaves while the reader scrolls
- * down, returns on the way up and takes the colour of the band it lies on.
+ * down, returns on the way up and takes the colour of the band it lies on. The row of sections appears
+ * after the first screen and stays when the bar leaves.
  */
 export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: TrackerPage; copy: MenuCopy }) {
   const headerRef = useRef<HTMLElement>(null);
@@ -73,6 +77,8 @@ export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: T
   const [native, setNative] = useState(true);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // Nothing on the first screen; an empty name on the last one, which has no link of its own.
+  const [section, setSection] = useState<string>();
   const menuId = `tracker-menu-${lang}`;
   const path = trackerPath(page, lang);
   const other = lang === 'ru' ? 'en' : 'ru';
@@ -109,8 +115,9 @@ export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: T
       if (!header) return;
       const height = header.offsetHeight;
       const bands = [...document.querySelectorAll<HTMLElement>(`#tracker-${lang} > .tl-band`)];
-      const band = bands.filter(item => item.getBoundingClientRect().top <= height).at(-1) ?? bands[0];
+      const band = bands.filter(item => item.getBoundingClientRect().top <= READING_LINE).at(-1) ?? bands[0];
       if (band) header.style.setProperty('--ground', getComputedStyle(band).getPropertyValue('--ground'));
+      setSection(band === bands[0] ? undefined : band?.id);
       setScrolled(scrollY > height * 4);
       if (Math.abs(scrollY - last) < SCROLL_STEP) return;
       const down = scrollY > last && scrollY > height * 2;
@@ -143,7 +150,7 @@ export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: T
   };
 
   return (
-    <header ref={headerRef} className="tl-header" data-hidden={(hidden && !open) || undefined} data-scrolled={scrolled || undefined} data-open={open || undefined}>
+    <header ref={headerRef} className="tl-header" data-hidden={(hidden && !open) || undefined} data-scrolled={scrolled || undefined} data-open={open || undefined} data-reading={section !== undefined || undefined}>
       <nav aria-label={copy.label} onBlur={keepFocus} onKeyDown={closeOnEscape}>
         <a className="tl-header__brand" href={trackerPath('home', lang)} aria-current={page === 'home' ? 'page' : undefined}>
           <img src="/hearthpulse-logo.webp" width={34} height={37} alt="" />
@@ -152,7 +159,7 @@ export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: T
         <button type="button" className="tl-header__features" popoverTarget={menuId} onClick={toggle}>
           {copy.features}<ChevronDown size={18} aria-hidden="true" />
         </button>
-        {copy.links.map(link => <a key={link.label} className="tl-header__link" href={link.href}>{link.label}</a>)}
+        {copy.links.map(link => <a key={link.label} className="tl-header__link tl-header__page" href={link.href} aria-current={link.href === path ? 'page' : undefined}>{link.label}</a>)}
         {/* A full load: the other language is another document. */}
         <a className="tl-header__lang" href={trackerPath(page, other)} hrefLang={other} lang={other} data-native-navigation>{copy.otherLanguage}</a>
         <a className="tl-header__link" data-viewer="guest" href={SIGN_IN_URL}>{copy.signIn}</a>
@@ -161,16 +168,19 @@ export function TrackerHeader({ lang, page, copy }: { lang: LandingLang; page: T
           {open ? <X size={26} aria-hidden="true" /> : <Menu size={26} aria-hidden="true" />}
         </button>
         <div ref={menuRef} id={menuId} className="tl-menu" popover="auto" data-open={(open && !native) || undefined}>
+          <div className="tl-menu__pages">
+            {copy.links.map(link => <a key={link.label} href={link.href} onClick={close} aria-current={link.href === path ? 'page' : undefined}>{link.label}</a>)}
+          </div>
           <div className="tl-menu__groups">
             {copy.groups.map(group => <Group key={group.title} group={group} lang={lang} path={path} onChoose={close} />)}
           </div>
           <div className="tl-menu__more">
-            {copy.links.map(link => <a key={link.label} href={link.href} onClick={close}>{link.label}</a>)}
             <a data-viewer="guest" href={SIGN_IN_URL}>{copy.signIn}</a>
             <TrackerProfileLink className="tl-button" create={copy.profile} mine={copy.mine} />
           </div>
         </div>
       </nav>
+      <TrackerSections copy={copy.sections} current={section} />
     </header>
   );
 }

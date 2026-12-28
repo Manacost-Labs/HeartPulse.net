@@ -44,6 +44,11 @@ export function TrackerActions({ lang }: { lang: LandingLang }) {
   );
 }
 
+/** What the first and the last screen end with: when the tracker comes out and what to do now. */
+export function TrackerStart({ lang }: { lang: LandingLang }) {
+  return <><p className="tl-launch">{TRACKER_COPY[lang].launch}</p><TrackerActions lang={lang} /></>;
+}
+
 export function TrackerHead({ title, lead }: { title: string; lead: string }) {
   return (
     <div className="tl-head">
@@ -87,8 +92,7 @@ export function TrackerFinal({ lang, copy }: { lang: LandingLang; copy: { title:
       <div className="tl-final">
         <h2>{copy.title}</h2>
         <p className="tl-lead">{copy.text}</p>
-        <TrackerActions lang={lang} />
-        <p className="tl-launch">{TRACKER_COPY[lang].launch}</p>
+        <TrackerStart lang={lang} />
       </div>
     </section>
   );

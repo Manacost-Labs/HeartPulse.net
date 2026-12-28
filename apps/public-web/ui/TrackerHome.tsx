@@ -2,7 +2,7 @@ import { trackerPath } from '@/src/app/routing/trackerPages';
 import { TrackerFilm } from './TrackerFilm';
 import { TrackerMove } from './TrackerMove';
 import { HOME_PANELS, TrackerPanels } from './TrackerPanels';
-import { TrackerActions, TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, preloadBoard } from './TrackerParts';
+import { TrackerActions, TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, TrackerStart, preloadBoard } from './TrackerParts';
 import { TrackerPlatforms } from './TrackerPlatforms';
 import { TrackerProfile } from './TrackerProfile';
 import { TrackerReplayDemo } from './TrackerReplayDemo';
@@ -59,8 +59,7 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
     <TrackerFrame lang={lang} page="home">
       <section className="tl-band tl-band--hero">
         <TrackerFilm film="home" lang={lang} copy={copy.film} title={<><h1>{copy.title}</h1><p className="tl-lead">{copy.lead}</p></>}>
-          <TrackerActions lang={lang} />
-          <p className="tl-launch">{copy.launch}</p>
+          <TrackerStart lang={lang} />
         </TrackerFilm>
       </section>
 
@@ -98,6 +97,7 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
       </section>
 
       <section id={`tracker-move-${lang}`} className="tl-band tl-band--move">
+        <TrackerHead title={copy.move.title} lead={copy.move.lead} />
         <TrackerMove copy={copy.move} />
       </section>
 

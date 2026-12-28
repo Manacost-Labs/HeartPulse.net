@@ -1,10 +1,9 @@
 import './tracker-arena.css';
 import { ModeStats, ModeStory } from './TrackerMode';
 import { TrackerPanels } from './TrackerPanels';
-import { TrackerActions, TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions } from './TrackerParts';
+import { TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, TrackerStart } from './TrackerParts';
 import { TrackerPlatforms } from './TrackerPlatforms';
 import { ARENA_COPY, type ArenaCopy, type OfferedCard } from './trackerArenaCopy';
-import { TRACKER_COPY } from './trackerLandingCopy';
 import { sceneFile, type LandingLang } from './trackerScenes';
 
 const cardFile = (id: string, lang: LandingLang, width: number) => `/main_assets/app/arena/${id}-${lang}-2026-12-${width}.webp`;
@@ -38,8 +37,7 @@ export function TrackerArena({ lang }: { lang: LandingLang }) {
           <div>
             <h1>{copy.title}</h1>
             <p className="tl-lead">{copy.lead}</p>
-            <TrackerActions lang={lang} />
-            <p className="tl-launch">{TRACKER_COPY[lang].launch}</p>
+            <TrackerStart lang={lang} />
           </div>
           <Offer lang={lang} copy={copy.offer} />
         </div>
@@ -56,7 +54,7 @@ export function TrackerArena({ lang }: { lang: LandingLang }) {
 
       <section id={`tracker-panels-${lang}`} className="tl-band tl-band--match">
         <TrackerHead title={copy.panels.title} lead={copy.panels.lead} />
-        <TrackerPanels lang={lang} copy={copy.panels} columns={[['pool'], ['graveyard'], ['secrets', 'counters']]} />
+        <TrackerPanels lang={lang} copy={copy.panels} columns={[['pool'], ['graveyard'], ['secrets'], ['counters']]} />
       </section>
 
       <ModeStats page="arena" lang={lang} copy={copy.stats} />

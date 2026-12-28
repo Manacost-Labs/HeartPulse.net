@@ -182,6 +182,7 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
       const header = document.querySelector(selector);
       return header.getBoundingClientRect().top >= 0 && header.getAnimations().length === 0;
     }, {}, bar);
+    const settledAt = (bar, top) => page.waitForFunction((selector, place) => Math.abs(document.querySelector(selector).getBoundingClientRect().top - place) < 1, {}, bar, top);
     // The mulligan has a page of its own.
     assert.equal(await page.$eval(`${MENU} .tl-menu__group:nth-child(1) li:nth-child(1) a`, link => link.getAttribute('href')), '/tracker/mulligan/');
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
@@ -197,6 +198,31 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
     await page.waitForSelector(`${HEADER}[data-hidden]`);
     await scrollStep(-200);
     await page.waitForSelector(`${HEADER}:not([data-hidden])`);
+
+    // The row of sections appears after the first screen, names the one being read and stays when the bar leaves.
+    const sections = `${RU} .tl-sections`;
+    const reading = name => page.waitForFunction((row, label) => document.querySelector(`${row} [aria-current]`)?.textContent === label, {}, sections, name);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForSelector(sections, { hidden: true });
+    await page.$eval(`${RU} .tl-band--replay`, band => band.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await reading('Повторы');
+    await page.waitForSelector(`${HEADER}[data-hidden]`);
+    await settledAt(`${HEADER}`, -68);
+    await page.click(`${sections} a[href="#tracker-platforms-ru"]`);
+    await reading('Системы');
+    const jump = await page.$eval(`${RU} .tl-band--platforms h2`, (title, row) => {
+      const bar = document.querySelector(row).getBoundingClientRect();
+      const box = title.getBoundingClientRect();
+      return { row: Math.round(bar.top), clear: box.top >= bar.bottom, near: box.top < innerHeight / 2 };
+    }, sections);
+    assert.deepEqual(jump, { row: 0, clear: true, near: true });
+    // The last screen has no link of its own, and the row stays there.
+    await page.$eval(`${RU} .tl-band--final`, band => band.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await page.waitForFunction(row => !document.querySelector(`${row} [aria-current]`), {}, sections);
+    assert.ok(await page.$eval(sections, row => row.checkVisibility({ visibilityProperty: true })));
+    // Its links are the bands of the page, in their order.
+    assert.deepEqual(await page.$$eval(`${sections} a`, links => links.map(link => link.hash.slice(1))),
+      await page.$$eval(`${RU} > .tl-band[id]`, bands => bands.map(band => band.id)));
 
     // Every link of the menus leads to a place on the page.
     assert.deepEqual(await page.$$eval('.tl-header a[href^="#"]', links => links.filter(link => !document.querySelector(link.hash)).map(link => link.hash)), []);
@@ -268,6 +294,15 @@ test('a browser without popovers opens the menu too, and a remembered reader see
     await page.waitForSelector(`${MENU}[data-open]`, { visible: true });
     await page.keyboard.press('Escape');
     await page.waitForSelector(MENU, { hidden: true });
+    // Below the first screen the row of sections gives its place to this menu.
+    await page.$eval(`${RU} .tl-band--replay`, band => band.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await page.waitForSelector(`${RU} .tl-sections`, { visible: true });
+    await page.evaluate(() => scrollBy({ top: -100, behavior: 'instant' }));
+    await page.locator(`${HEADER}__toggle`).click();
+    await page.waitForSelector(`${MENU}[data-open]`, { visible: true });
+    await page.waitForSelector(`${RU} .tl-sections`, { hidden: true });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 
     const label = () => page.$eval(`${RU} .tracker-profile`, link => link.innerText);
     assert.equal(await label(), 'Создать профиль');

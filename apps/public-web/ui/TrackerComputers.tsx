@@ -1,10 +1,9 @@
 import './tracker-computers.css';
 import { ModeStats } from './TrackerMode';
 import { SceneWorld } from './SceneWorld';
-import { TrackerActions, TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, preloadBoard } from './TrackerParts';
+import { TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, TrackerStart, preloadBoard } from './TrackerParts';
 import { TrackerPlatforms } from './TrackerPlatforms';
 import { COMPUTERS_COPY } from './trackerComputersCopy';
-import { TRACKER_COPY } from './trackerLandingCopy';
 import { filmScenes, type LandingLang } from './trackerScenes';
 
 /** The tracker on a Mac and on Linux (`/tracker/mac-linux/`): what each system needs and what it lacks. */
@@ -20,8 +19,7 @@ export function TrackerComputers({ lang }: { lang: LandingLang }) {
           <div>
             <h1>{copy.title}</h1>
             <p className="tl-lead">{copy.lead}</p>
-            <TrackerActions lang={lang} />
-            <p className="tl-launch">{TRACKER_COPY[lang].launch}</p>
+            <TrackerStart lang={lang} />
           </div>
           <div className="tc-screen">{table && <SceneWorld first data={table} lang={lang} stop="likely" alt={copy.alt} />}</div>
         </div>
