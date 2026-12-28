@@ -14,7 +14,7 @@ import { gameRank, type PlayerGame } from '../model/game.js';
 import type { ArenaStats, BattlegroundsStats, ConstructedStats, GlobalMmrFilter, StatsPeriod } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
 import { v1Lists } from '../schema/v1Lists.js';
-import { archetypesOf, type NameArchetype } from './archetypeNames.js';
+import { NO_ARCHETYPES, archetypesOf, type NameArchetype } from './archetypeNames.js';
 import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 import type { PlayerStatsService } from './playerStats.js';
 
@@ -115,7 +115,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     const key = `${userId}|${source}:${period}`;
     const hit = rows.get(key);
     if (hit && hit.expiresAt > stats.now()) return hit;
-    const archetypes = await stats.dictionary();
+    const archetypes = source === 'battlegrounds' || source === 'arena' ? NO_ARCHETYPES : await stats.dictionary();
     const { games, truncated } = stats.readGames(userId, HISTORY_SOURCES[source], period);
     // Each format is a list of its own, as on its statistics page: the labels agree with it.
     const inFormat = (format: 'standard' | 'wild') => archetypes.naming(archetypesOf(games.filter(game => game.mode === format)));
@@ -161,7 +161,8 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
       const event = loadEvent?.(userId, gameId);
       const read = event ? statisticsFromEvent(event, stats.now()) : null;
       if (!event || !read || !('mode' in read)) return null;
-      const name = (await stats.dictionary()).naming(archetypesOf([read]));
+      const constructed = read.mode === 'standard' || read.mode === 'wild';
+      const name = (constructed ? await stats.dictionary() : NO_ARCHETYPES).naming(archetypesOf([read]));
       const cardLists = cardListsOf(event.payload);
       const replayId = stats.replaysOf(userId, [read.id])[read.id] ?? null;
       const base = { id: read.id, startedAt: read.startedAt, durationSeconds: read.durationSeconds, result: read.result, turns: read.turns,
@@ -196,10 +197,11 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     async overview(userId: string, period: StatsPeriod): Promise<StatsOverview> {
       const load = (mode: 'battlegrounds' | 'standard' | 'wild' | 'arena', duos = false) =>
         stats.load(userId, { mode, period, duos, mmr: 'TOP_50_PERCENT' }, false);
-      const [solo, duos, standard, wild, arena] = await Promise.all([
+      const [solo, duos, standard, wild, arena, all] = await Promise.all([
         load('battlegrounds'), load('battlegrounds', true), load('standard'), load('wild'), load('arena'),
-      ]) as [BattlegroundsStats, BattlegroundsStats, ConstructedStats, ConstructedStats, ArenaStats];
-      const latest = await present(userId, (await rowsOf(userId, 'all', period)).rows.slice(0, OVERVIEW_LATEST_GAMES));
+        rowsOf(userId, 'all', period),
+      ]) as [BattlegroundsStats, BattlegroundsStats, ConstructedStats, ConstructedStats, ArenaStats, Awaited<ReturnType<typeof rowsOf>>];
+      const latest = await present(userId, all.rows.slice(0, OVERVIEW_LATEST_GAMES));
       const { runs, averageWins, gameWinrate, bestRun } = arena.summary;
       return {
         period,

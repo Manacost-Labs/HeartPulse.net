@@ -33,22 +33,39 @@ function placesLine<T extends Ranked>(placed: readonly T[]): RankLine<T> {
   };
 }
 
+/** The climb axis has its own units; two labels closer than `LABEL_GAP` would touch on the 216px plot. */
+const LABEL_GAP = 100;
+const PLACES_HEIGHT = 500;
+const LEVEL_HEIGHT = 80;
+
 /**
- * Ranks up to Legend, then places: the upper half of the axis belongs to the
- * places of this series, from the lowest one just above «Легенда» to the best.
+ * Ranks up to Legend, then places. The places of this series take the upper
+ * half of the axis, from the lowest one just above «Легенда» to the best; the
+ * ranks below take a level's height each, but never more than the other half.
  */
 function climbLine<T extends Ranked>(series: readonly T[], places: readonly number[]): RankLine<T> {
   const worst = Math.max(...places);
   const best = Math.min(...places);
-  const climb = LEGEND_VALUE - Math.min(...series.map(point => point.value));
-  const gap = climb * 0.15;
-  const height = (place: number) => LEGEND_VALUE + gap + ((worst - place) / (worst - best)) * climb;
-  const marks = new Map(roundTicks(-worst, -best).filter(tick => tick < 0).map(tick => [height(-tick), placeLabel(-tick)]));
+  const lowest = Math.min(...series.map(point => point.value));
+  const climb = LEGEND_VALUE - lowest;
+  const legend = Math.min(PLACES_HEIGHT - LABEL_GAP, Math.max(LABEL_GAP, (climb / STEPS) * LEVEL_HEIGHT));
+  const rankHeight = (value: number) => ((value - lowest) / climb) * legend;
+  const placeHeight = (place: number) => legend + LABEL_GAP + ((worst - place) / (worst - best)) * PLACES_HEIGHT;
+  const marks = new Map(roundTicks(-worst, -best).filter(tick => tick < 0).map(tick => [placeHeight(-tick), placeLabel(-tick)]));
+  // From «Легенда» down, a rank is named only where its label has room.
+  let above = Infinity;
+  for (const value of levelTicks(lowest, LEGEND_VALUE).reverse()) {
+    const height = rankHeight(value);
+    if (above - height < LABEL_GAP) continue;
+    marks.set(height, levelLabel(value));
+    above = height;
+  }
+  const ticks = [...marks.keys()].sort((left, right) => left - right);
   return {
     points: series.filter(point => point.rank.starLevel < LEGEND || point.rank.legendRank !== null)
-      .map(point => (point.rank.legendRank === null ? { ...point } : { ...point, value: height(point.rank.legendRank) })),
-    ticks: (low, high) => [...levelTicks(low, Math.min(high, LEGEND_VALUE)), ...marks.keys()],
-    formatValue: value => marks.get(value) ?? levelLabel(value),
+      .map(point => ({ ...point, value: point.rank.legendRank === null ? rankHeight(point.value) : placeHeight(point.rank.legendRank) })),
+    ticks: () => ticks,
+    formatValue: value => marks.get(value) ?? '',
   };
 }
 

@@ -90,14 +90,42 @@ test('a slow dictionary is not remembered: the next answer has the names, and de
   assert.equal((await stats.load('user', query, false) as ConstructedStats).recentGames[0].opponentArchetype, "Граб'Зи Шаман");
 });
 
-test('a known dictionary answers at once and is refreshed behind; other modes never wait for one', async () => {
+test('a known dictionary answers at once and is refreshed behind', async () => {
   let load: LoadArchetypeNames = names;
   const { stats } = services(() => load());
-  await stats.load('user', query, false);
+  const opponent = async () => {
+    stats.invalidate('user');
+    return (await stats.load('user', query, false) as ConstructedStats).recentGames[0].opponentArchetype;
+  };
+  await opponent();
   load = () => new Promise<never>(() => {});
-  stats.invalidate('user');
   const started = performance.now();
-  assert.equal((await stats.load('user', query, false) as ConstructedStats).recentGames[0].opponentArchetype, "Граб'Зи Шаман");
-  await services(() => new Promise<never>(() => {})).stats.load('user', { ...query, mode: 'arena' }, false);
-  assert.ok(performance.now() - started < 1_000, 'neither answer waited for the dictionary');
+  assert.equal(await opponent(), "Граб'Зи Шаман");
+  assert.ok(performance.now() - started < 1_000, 'the answer did not wait for the refresh');
+  load = async () => list => new Map(list.map(name => [name, `${name}, new`]));
+  await opponent();
+  assert.equal(await opponent(), 'Zee Shaman, new', 'the refreshed dictionary names the next answer');
+});
+
+test('Battlegrounds and Arena wait for no dictionary, in the statistics and in the history', async () => {
+  const { stats, cabinet } = services(() => new Promise<never>(() => {}));
+  const started = performance.now();
+  for (const mode of ['battlegrounds', 'arena'] as const) {
+    await stats.load('user', { ...query, mode }, false);
+    await cabinet.history('user', { ...everyGame, mode });
+  }
+  assert.ok(performance.now() - started < 1_000);
+});
+
+test('the full history names each format on its own, like its statistics page', async () => {
+  const wild = (index: number, archetype: string) => {
+    const { payload, ...rest } = event(index, archetype, null);
+    return { ...rest, payload: { ...payload, format: 'wild' } };
+  };
+  // The same Russian label for two archetypes is told apart only where both are played.
+  const alike: LoadArchetypeNames = async () => list => distinctArchetypeLabels(list,
+    name => archetypeLabel(name, { 'summoner mage': 'Маг призыва', 'manastorm mage': 'Маг призыва' }));
+  const { cabinet } = services(alike, undefined, [event(1, 'Summoner Mage', null), wild(2, 'Manastorm Mage')]);
+  const { games } = await cabinet.history('user', { ...everyGame, mode: null });
+  assert.deepEqual(games.map(game => 'archetype' in game && game.archetype), ['Маг призыва', 'Маг призыва']);
 });

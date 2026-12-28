@@ -30,7 +30,7 @@ function DeckRow({ row, format, period, compare }: { row: CabinetDeckRow; format
       <img className="player-cabinet-deck__icon" src={classIconUrl(row.playerClass)} alt="" width={36} height={36} loading="lazy" decoding="async" />
       <span className="player-cabinet-deck__name">
         <strong>{row.title}</strong>
-        <small>{row.subtitle}</small>
+        {row.subtitle ? <small>{row.subtitle}</small> : null}
       </span>
       <span className="player-cabinet-deck__games">
         {pluralGames(row.games)}

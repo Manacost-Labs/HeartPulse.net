@@ -140,10 +140,26 @@ test('the rank axis always has labels, and a Legend series shows the place', () 
   const beyond = rankLine([ranked(46), ranked(51, 4_000), ranked(51), ranked(51, 1_000), ranked(51, 2_500)]);
   const [diamond, worst, best, middle] = beyond.points.map(point => point.value);
   assert.equal(beyond.points.length, 4, 'a Legend game without a place is left out once others have one');
-  assert.ok(diamond < 204 && 204 < worst && worst < middle && middle < best, 'a climb goes on through the places of Legend');
+  assert.ok(diamond < worst && worst < middle && middle < best, 'a climb goes on through the places of Legend');
   const labels = beyond.ticks(diamond - 2, best + 2).map(beyond.formatValue);
   assert.deepEqual(labels.slice(0, 2), ['Алмаз 5', 'Легенда']);
   assert.match(labels.at(-1) ?? '', /^№1\s000$/u);
+});
+
+test('labels of a climb into Legend never touch, whether it starts in Bronze or a star below', () => {
+  const places = [ranked(51, 4_000), ranked(51, 1_000)];
+  const starBelow = { rank: { starLevel: 50, stars: 3, legendRank: null }, value: 203 };
+  for (const series of [[ranked(1), ...places], [...places, ranked(1)], [ranked(50), ...places], [starBelow, ...places]]) {
+    const line = rankLine(series);
+    const values = line.points.map(point => point.value);
+    const [low, high] = [Math.min(...values), Math.max(...values)];
+    const ticks = line.ticks(low, high);
+    const pixels = 216 / ((high - low) * 1.16); // GameTimeline's plot and its padding
+    ticks.slice(1).forEach((tick, index) => assert.ok((tick - ticks[index]) * pixels >= 16, ticks.map(line.formatValue).join(' ')));
+    assert.ok(ticks.map(line.formatValue).includes('Легенда'));
+    const worst = line.points.find(point => point.rank.legendRank === 4_000);
+    assert.ok(worst && (high - worst.value) / (high - low) >= 0.5, 'the places take the upper half');
+  }
 });
 
 const gamePage = (game: GameDetail) => renderToStaticMarkup(<CabinetGameBody game={game} names={{}} />);

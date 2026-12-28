@@ -32,7 +32,7 @@ export function createArchetypeDictionary(load: LoadArchetypeNames | undefined):
   return async () => {
     if (!load) return NO_ARCHETYPES;
     // A late answer still becomes the known one, for the next read; a failed one leaves the known one.
-    const refresh = load().then(labels => { known = labels; }, () => {});
+    const refresh = Promise.resolve().then(load).then(labels => { known = labels; }, () => {});
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<void>(resolve => { timer = setTimeout(resolve, DICTIONARY_WAIT_MS); });
     if (!known) await Promise.race([refresh, late]);

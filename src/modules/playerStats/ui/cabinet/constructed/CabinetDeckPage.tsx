@@ -94,7 +94,7 @@ export function CabinetDeckPage({ format, deckId }: { format: Format; deckId: st
   return (
     <>
       <CabinetPageHeader back={{ href: back, label: `${MODE_LABELS[format]}: все колоды` }} title={deck ? deckTitle(deck) : 'Колода'}
-        description={deck ? `${deckSubtitle(deck)}. Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}` : undefined}
+        description={deck ? [deckSubtitle(deck), `Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}`].filter(Boolean).join('. ') : undefined}
         actions={deck?.deckCode ? <CabinetCopyDeckCode code={deck.deckCode} deckTitle={deckTitle(deck)} labelled /> : null} />
       {filters ? <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} /> : null}
       <div className="player-cabinet-stack" aria-busy={answer.status === 'loading' || undefined}>

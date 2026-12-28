@@ -42,7 +42,7 @@ function Deck({ deck, text }: { deck: DeckCard; text: ProfileStatsText }) {
         <img className="profile-deck__icon" src={classIconUrl(deck.playerClass)} alt="" width="36" height="36" loading="lazy" decoding="async" />
         <div className="profile-deck__name">
           <h3>{deck.title}</h3>
-          <p>{deck.subtitle}</p>
+          {deck.subtitle ? <p>{deck.subtitle}</p> : null}
         </div>
         {deck.deckCode ? <CopyDeckCode code={deck.deckCode} text={text} /> : null}
       </div>
