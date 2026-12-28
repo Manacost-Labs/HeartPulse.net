@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import { pluralRu } from '../../../../shared/text/pluralRu';
 import { ArrowRight } from 'lucide-react';
-import { gameStatsFromPayload, gameStatsUrl } from '../../api/gameStatsApi';
-import { useGameHistory } from '../../hooks/cabinetData';
+import { latestFilters } from '../../api/cabinetRequests';
+import { useArenaStats, useGameHistory } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
-import { useCabinetQuery } from '../../hooks/useCabinetQuery';
 import type { GameHistoryPage } from '../../model/cabinet';
 import { arenaAverageWinsTrend, arenaRunIsGood } from '../../model/cabinetGames';
-import { DEFAULT_CABINET_FILTERS, cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
+import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
 import { CLASS_LABELS, classIconUrl, formatDuration, formatNumber, formatPercent, formatPlayedDay, formatRecord, pluralGames, winrate } from '../../model/format';
-import type { ArenaRun, ArenaStats, StatsPeriod } from '../../model/stats';
+import type { ArenaRun, ArenaStats } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
 import { useCabinet } from './CabinetContext';
@@ -19,11 +18,6 @@ import './CabinetGames.css';
 const RUNS_SHOWN = 10;
 const LATEST_SHOWN = 10;
 
-const arenaFromPayload = (payload: unknown): ArenaStats | null => {
-  const stats = gameStatsFromPayload(payload, 'arena');
-  return stats?.mode === 'arena' ? stats : null;
-};
-const arenaUrl = (period: StatsPeriod) => gameStatsUrl({ mode: 'arena', period, duos: false, mmr: 'TOP_50_PERCENT' });
 const score = (run: Pick<ArenaRun, 'wins' | 'losses'>) => `${run.wins}–${run.losses}`;
 const toneAgainst = (value: number | null, middle: number) => (value === null || value === middle ? undefined : value > middle ? 'better' as const : 'worse' as const);
 
@@ -180,10 +174,9 @@ export function CabinetArenaPage() {
   const { modes } = useCabinet();
   const { filters, setFilters } = useCabinetFilters();
   const played = modes.arena > 0;
-  const stats = useCabinetQuery(filters && played ? arenaUrl(filters.period) : null, arenaFromPayload);
-  const latestFilters = useMemo(() => (filters && played ? { ...DEFAULT_CABINET_FILTERS, mode: 'arena' as const, period: filters.period } : null),
-    [filters, played]);
-  const latest = useGameHistory(latestFilters);
+  const asked = played ? filters : null;
+  const stats = useArenaStats(asked);
+  const latest = useGameHistory(asked && latestFilters({ mode: 'arena', period: asked.period }));
   return (
     <>
       <CabinetPageHeader title="Арена" />

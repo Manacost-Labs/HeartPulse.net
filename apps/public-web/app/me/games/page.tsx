@@ -1,8 +1,8 @@
 import { playerCabinetMetadata } from '@/apps/public-web/lib/playerCabinetMetadata';
-import { PlayerCabinetHistoryPage } from '@/apps/public-web/ui/PlayerCabinetArenaGamesPages';
 
-export const metadata = playerCabinetMetadata('История игр');
+export const metadata = playerCabinetMetadata({ section: 'games' });
 
+// The section's layout renders the page of the address (ui/PlayerCabinetBody.tsx); the route gives it a title and a 404.
 export default function Page() {
-  return <PlayerCabinetHistoryPage />;
+  return null;
 }

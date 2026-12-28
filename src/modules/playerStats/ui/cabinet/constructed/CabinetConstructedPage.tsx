@@ -1,10 +1,10 @@
 import { useMemo, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { useGameHistory } from '../../../hooks/cabinetData';
+import { latestFilters } from '../../../api/cabinetRequests';
+import { useConstructedStats, useGameHistory } from '../../../hooks/cabinetData';
 import { useCabinetFilters } from '../../../hooks/useCabinetFilters';
-import { useConstructedStats } from '../../../hooks/useConstructedStats';
 import type { GameHistoryPage } from '../../../model/cabinet';
-import { DEFAULT_CABINET_FILTERS, cabinetHref, type CabinetFilters as Filters } from '../../../model/cabinetRoutes';
+import { cabinetHref, type CabinetFilters as Filters } from '../../../model/cabinetRoutes';
 import { cabinetDeckRows, firstCoinSplit, opponentArchetypeRows } from '../../../model/constructedCabinet';
 import { winrateTone } from '../../../model/profileView';
 import { MODE_LABELS, formatDuration, formatNumber, formatPercent, formatRecord, rankLabel } from '../../../model/format';
@@ -125,7 +125,7 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
 export function CabinetConstructedPage({ format, matchupGrid }: { format: Format; matchupGrid?: (stats: ConstructedStats) => ReactNode }) {
   const { filters, setFilters } = useCabinetFilters();
   const stats = useConstructedStats(format, filters);
-  const history = useGameHistory(filters ? { ...DEFAULT_CABINET_FILTERS, period: filters.period, mode: format } : null);
+  const history = useGameHistory(filters && latestFilters({ period: filters.period, mode: format }));
   return (
     <>
       <CabinetPageHeader title={MODE_LABELS[format]} />

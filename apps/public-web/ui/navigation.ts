@@ -13,6 +13,22 @@ export function installClientNavigation(handler: ClientNavigate): () => void {
   return () => { if (clientNavigate === handler) clientNavigate = null; };
 }
 
+/**
+ * A mounted section that shows its own addresses without a request to the
+ * server (the player's statistics, `/me/`): `accepts` an address, `open`s it
+ * in the history and `prepare`s its data when the reader aims at a link.
+ */
+export type InPlaceSection = { accepts: (path: string) => boolean; open: (path: string) => void; prepare: (path: string) => void };
+let inPlace: InPlaceSection | null = null;
+
+export function installInPlaceSection(section: InPlaceSection): () => void {
+  inPlace = section;
+  return () => { if (inPlace === section) inPlace = null; };
+}
+
+/** The mounted section that opens `path` itself, if any. */
+export const inPlaceSection = (path: string): InPlaceSection | null => (inPlace?.accepts(path) ? inPlace : null);
+
 /** Only public HTML owned by Next may bypass native document navigation. */
 export function clientPagePath(href: string, baseUrl: string): string | null {
   if (href.startsWith('#')) return null;

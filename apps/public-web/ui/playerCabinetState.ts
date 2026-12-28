@@ -1,0 +1,115 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  bindCabinetCache,
+  cabinetNeighbours,
+  cabinetOpensOnDuos,
+  cabinetPageRequests,
+  keptCabinetModes,
+  loadCabinetModes,
+  parseCabinetFilters,
+  parseCabinetPath,
+  prepareAnswers,
+  type CabinetModes,
+  type CabinetState,
+} from '@/src/modules/playerStats/public';
+import { allowsRoutePrefetch } from '@/src/shared/navigation/routePrefetch';
+import { installInPlaceSection } from './navigation';
+import type { usePublicAccess } from './usePublicAccess';
+import { sessionTag } from './viewerHint';
+
+const opensOnDuos = (modes: CabinetModes | null) => modes?.status === 'ready' && cabinetOpensOnDuos(modes.queues ?? null);
+
+/** The requests of a `/me/` address; nothing for an address the section does not have. */
+function requestsOf(address: string, modes: CabinetModes | null) {
+  const { pathname, search } = new URL(address, window.location.href);
+  const page = parseCabinetPath(pathname);
+  return page ? cabinetPageRequests(page, parseCabinetFilters(search), opensOnDuos(modes)) : [];
+}
+
+function mayPrepare(): boolean {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+  return document.visibilityState === 'visible' && allowsRoutePrefetch({ online: navigator.onLine,
+    saveData: connection?.saveData, effectiveType: connection?.effectiveType });
+}
+
+/** The mode counts and the opened page's answers start with the session check, not after it. */
+function startWithSession(): void {
+  const tag = sessionTag();
+  if (!tag) return;
+  bindCabinetCache(tag);
+  const modes = loadCabinetModes();
+  // Without `duos` in the address the counts decide the Battlegrounds queue.
+  const waits = window.location.pathname.startsWith('/me/battlegrounds/');
+  if (waits) void modes.then(state => prepareAnswers(state.status === 'ready' ? requestsOf(window.location.href, state) : []));
+  else for (const request of requestsOf(window.location.href, null)) void prepareAnswers([request]);
+}
+
+/**
+ * The state of the whole section from the session and the mode counts. The
+ * answers belong to the session they were asked in: after a sign-out or an
+ * account switch nothing of the previous one is shown (bfcache rule).
+ */
+export function useCabinetState(access: ReturnType<typeof usePublicAccess>): { state: CabinetState; retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<{ userId: string; state: CabinetState } | null>(null);
+  const userId = access.user ? access.user.id ?? access.user.name : null;
+  const checking = access.checking || access.provisional;
+  useEffect(startWithSession, []);
+  useEffect(() => {
+    if (checking) return undefined;
+    bindCabinetCache(userId ? sessionTag() ?? userId : null);
+    if (!userId) return undefined;
+    let active = true;
+    const kept = keptCabinetModes();
+    if (kept) setLoaded({ userId, state: kept });
+    void loadCabinetModes().then(state => { if (active && (state.status === 'ready' || !kept)) setLoaded({ userId, state }); });
+    return () => { active = false; };
+  }, [checking, userId, attempt]);
+
+  const state: CabinetState = checking ? { status: 'checking' } : !userId ? { status: 'signed-out' }
+    : loaded?.userId === userId ? loaded.state : { status: 'checking' };
+  const retry = () => {
+    setLoaded(null);
+    setAttempt(value => value + 1);
+  };
+  return { state, retry };
+}
+
+/** Moves between `/me/` addresses in place: the section already has every page, only the data may be missing. */
+export function useInPlaceCabinet(pathname: string): void {
+  const toTop = useRef<string | null>(null);
+  useEffect(() => installInPlaceSection({
+    accepts: path => parseCabinetPath(new URL(path, window.location.href).pathname) !== null,
+    open: path => {
+      const target = new URL(path, window.location.href);
+      if (target.href === window.location.href) return;
+      if (target.pathname !== window.location.pathname) toTop.current = target.pathname;
+      window.history.pushState(null, '', `${target.pathname}${target.search}${target.hash}`);
+    },
+    prepare: path => { for (const request of requestsOf(path, keptCabinetModes())) void prepareAnswers([request]); },
+  }), []);
+  useLayoutEffect(() => {
+    if (toTop.current !== pathname) return;
+    toTop.current = null;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
+}
+
+/** Once a page is open, quietly loads the answers behind the other sections and periods, one at a time. */
+export function useCabinetNeighbours(state: CabinetState, pathname: string, search: string | null): void {
+  const ready = state.status === 'ready' ? state : null;
+  useEffect(() => {
+    const page = parseCabinetPath(pathname);
+    if (!ready || !page || search === null || !mayPrepare()) return undefined;
+    let stopped = false;
+    const timer = window.setTimeout(() => {
+      void prepareAnswers(cabinetNeighbours(page, parseCabinetFilters(search), ready.modes, opensOnDuos(ready)), () => stopped || !mayPrepare());
+    }, 400);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [ready, pathname, search]);
+}

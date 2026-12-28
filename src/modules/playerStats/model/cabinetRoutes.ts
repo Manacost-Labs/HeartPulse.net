@@ -3,7 +3,7 @@
  * query (docs/specs/player-stats-pages.md «Routes»). Pages build every link
  * here, so the section's URLs exist in one place.
  */
-import { DECK_ID_PATTERN as DECK_ID, HERO_CARD_ID_PATTERN as HERO_CARD_ID } from './cabinetIds';
+import { DECK_ID_PATTERN as DECK_ID, GAME_ID_PATTERN as GAME_ID, HERO_CARD_ID_PATTERN as HERO_CARD_ID } from './cabinetIds';
 import { CLASS_LABELS } from './format';
 import type { GlobalMmrFilter, HearthstoneClass, PlayerStatsMode, StatsPeriod } from './stats';
 
@@ -109,6 +109,19 @@ export function cabinetPath(page: CabinetPage | { section: CabinetSection }): st
     case 'arena': return '/me/arena/';
     default: return 'gameId' in page ? `/me/games/${encodeURIComponent(page.gameId)}/` : '/me/games/';
   }
+}
+
+/** The page of a `/me/` address, the reverse of `cabinetPath`; null for an address the section does not have. */
+export function parseCabinetPath(pathname: string): CabinetPage | null {
+  const [root, section, list, id, ...rest] = pathname.split('/').filter(Boolean);
+  if (root !== 'me' || rest.length) return null;
+  if (!section) return { section: 'overview' };
+  if (section === 'games') return !list ? { section } : !id && GAME_ID.test(list) ? { section, gameId: list } : null;
+  if (section === 'battlegrounds') return !list ? { section } : list === 'heroes' && id && HERO_CARD_ID.test(id) ? { section, heroCardId: id } : null;
+  if (section === 'standard' || section === 'wild') {
+    return !list ? { section } : list === 'decks' && id && DECK_ID.test(id) ? { section, deckId: id } : null;
+  }
+  return section === 'arena' && !list ? { section } : null;
 }
 
 /** A page with its filters, e.g. `cabinetHref({ section: 'games' }, { mode: 'battlegrounds', duos: true })`. */

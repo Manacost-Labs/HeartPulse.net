@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { clientPagePath, createRoutePrefetcher, installClientNavigation, navigate } from './navigation';
+import { clientPagePath, createRoutePrefetcher, inPlaceSection, installClientNavigation, navigate } from './navigation';
 import { observeRouteResponses } from './routeResponses';
 import { allowsRoutePrefetch, createRouteIntent } from '@/src/shared/navigation/routePrefetch';
 import { createViewportPrefetch } from '@/src/shared/navigation/viewportPrefetch';
@@ -68,6 +68,16 @@ export function PublicNavigationBridge({ onNavigationStart, onJoining, routeKey 
     const push = (path: string) => {
       intent.cancel();
       const { pathname, search } = new URL(path, location.href);
+      const section = inPlaceSection(path);
+      if (section) {
+        supersede();
+        if (pathname !== location.pathname) {
+          expectRouteEntrance(pathname);
+          focusOnCommit.current = { pathname, from: document.activeElement };
+        }
+        section.open(path);
+        return;
+      }
       const current = ++navigation;
       const from = document.activeElement;
       const go = () => { join(null); startTransition(() => commit(path, pathname, search, from)); };
@@ -86,7 +96,8 @@ export function PublicNavigationBridge({ onNavigationStart, onJoining, routeKey 
     const disposeNavigator = installPageNavigator(navigate);
     // AUTO leaves dynamic pages without their content; full intent preparation
     // avoids another server round trip on click. Keep the Next enum out of shared code.
-    const prepare = createRoutePrefetcher((path, options) => router.prefetch(path, { ...options, kind: 'full' as FetchKind }));
+    const prepareRoute = createRoutePrefetcher((path, options) => router.prefetch(path, { ...options, kind: 'full' as FetchKind }));
+    const prepare = (path: string) => (inPlaceSection(path) ?? { prepare: prepareRoute }).prepare(path);
     // Explicit page hints use AUTO. Preparing every navigation entry here costs
     // dozens of route requests before a reader chooses a destination.
     const learnRoute = createRoutePrefetcher((path, options) => router.prefetch(path, { ...options, kind: 'auto' as FetchKind }));

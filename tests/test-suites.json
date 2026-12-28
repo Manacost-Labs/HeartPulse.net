@@ -59,6 +59,8 @@
         "tests/player-cabinet-arena-games.test.tsx",
         "tests/player-stats-app-data.test.tsx",
         "tests/player-cabinet-ids.test.ts",
+        "tests/player-cabinet-cache.test.ts",
+        "tests/player-games-global-cache.test.ts",
         "tests/account-tracker-data-client.test.ts",
         "tests/font-faces.test.mjs",
         "tests/public-media-assets.test.mjs",

@@ -1,15 +1,19 @@
 import { useLayoutEffect, useRef } from 'react';
-import { CABINET_NAV, cabinetPath, type CabinetSection } from '../../model/cabinetRoutes';
+import { useCabinetFilters } from '../../hooks/useCabinetFilters';
+import { CABINET_NAV, cabinetHref, type CabinetSection } from '../../model/cabinetRoutes';
 
 /**
  * The sections of the statistics, shown in the bar of the player's pages (src/app/shell/AccountBar.tsx, which
- * also owns the styles). Plain links; the public navigation bridge turns them into client navigations.
+ * also owns the styles). Plain links; the public navigation bridge turns them into client navigations. The period
+ * chosen on one page goes along to the next.
  *
  * No game counts here: `/modes` counts tracker events, Arena run records among them, so a number would differ
  * from the games the pages show.
  */
 export function CabinetNav({ current }: { current: CabinetSection | null }) {
   const list = useRef<HTMLUListElement>(null);
+  const { filters } = useCabinetFilters();
+  const kept = current && filters ? { period: filters.period } : {};
   // On a phone the row scrolls sideways: bring the current section into view by
   // scrolling the row itself, never the page.
   useLayoutEffect(() => {
@@ -23,7 +27,7 @@ export function CabinetNav({ current }: { current: CabinetSection | null }) {
       <ul ref={list}>
         {CABINET_NAV.map(item => (
           <li key={item.section}>
-            <a href={cabinetPath({ section: item.section })} aria-current={item.section === current ? 'page' : undefined}>{item.label}</a>
+            <a href={cabinetHref({ section: item.section }, kept)} aria-current={item.section === current ? 'page' : undefined}>{item.label}</a>
           </li>
         ))}
       </ul>

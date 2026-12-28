@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { latestFilters } from '../../api/cabinetRequests';
 import { useGameHistory, useHeroStats } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import type { GameHistoryPage, HeroStatsAnswer } from '../../model/cabinet';
@@ -84,10 +85,9 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
 export function CabinetHeroPage({ heroCardId }: { heroCardId: string }) {
   const { filters, setFilters } = useCabinetFilters();
   const { duos, setDuos } = useBattlegroundsQueue(filters, setFilters);
-  const answer = useHeroStats(heroCardId, filters && { ...filters, duos });
+  const answer = useHeroStats(heroCardId, filters && { period: filters.period, mmr: filters.mmr, duos });
   // The history's absent `duos` means both, so Solo is asked for explicitly.
-  const history = useGameHistory(filters && { ...filters, mode: 'battlegrounds', heroCardId, duos, page: 1,
-    playerClass: null, opponentClass: null, deckId: null });
+  const history = useGameHistory(filters && latestFilters({ period: filters.period, mode: 'battlegrounds', heroCardId, duos }));
   const withGlobal = answer.data?.global.availability === 'available';
   // The hero answer names its hero even when the filters leave none of its games.
   const name = answer.data?.cards[heroCardId] ?? history.data?.cards[heroCardId];

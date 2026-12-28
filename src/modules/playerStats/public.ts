@@ -73,11 +73,15 @@ export {
   cabinetSectionOfPath,
   gamePath,
   parseCabinetFilters,
+  parseCabinetPath,
   type CabinetFilters as CabinetFilterValues,
   type CabinetPage,
   type CabinetSection as CabinetSectionId,
 } from './model/cabinetRoutes';
-export { CabinetNotFoundError, fetchCabinetModes, type CabinetModes } from './api/cabinetApi';
+export { CabinetNotFoundError, fetchCabinetModes, keptCabinetModes, loadCabinetModes, type CabinetModes } from './api/cabinetApi';
+export { bindCabinetCache } from './api/cabinetCache';
+export { cabinetNeighbours, cabinetPageRequests, prepareAnswers } from './api/cabinetRequests';
+export { openOnDuos as cabinetOpensOnDuos } from './model/profileView';
 export { useCabinetQuery, type CabinetQueryState } from './hooks/useCabinetQuery';
 export { useCabinetFilters } from './hooks/useCabinetFilters';
 export { useDeckStats, useGameDetail, useGameHistory, useHeroStats, useStatsOverview } from './hooks/cabinetData';

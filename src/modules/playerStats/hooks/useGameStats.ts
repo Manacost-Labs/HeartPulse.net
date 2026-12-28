@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from 'react';
+import { answerIsFresh, keptAnswer, loadAnswer } from '../api/cabinetCache';
 import { fetchGameStats, gameStatsUrl } from '../api/gameStatsApi';
 import type { PlayerStats, PlayerStatsQuery } from '../model/stats';
 import { GameStatsSourceContext } from './gameStatsSource';
@@ -14,7 +15,8 @@ type Loaded = { key: string; stats: PlayerStats } | null;
  * Loads one mode's statistics and reloads when a filter changes. While the
  * next answer loads the previous one stays on screen, so a filter switch does
  * not collapse the layout; after a failure only an answer for the current
- * filters is shown, never one for other filters. A superseded request is aborted.
+ * filters is shown, never one for other filters. A public profile's answers are kept in the tab
+ * (`cabinetCache`), so a mode or period opened before shows at once.
  */
 export function useGameStats(query: PlayerStatsQuery, attempt = 0): GameStatsState {
   const { mode, period, duos, mmr } = query;
@@ -23,18 +25,23 @@ export function useGameStats(query: PlayerStatsQuery, attempt = 0): GameStatsSta
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     setFailure(null);
-    fetchGameStats({ mode, period, duos, mmr }, controller.signal, source)
-      .then(stats => setLoaded({ key, stats }))
+    const kept = source ? keptAnswer<PlayerStats>(key) : null;
+    if (kept) setLoaded({ key, stats: kept });
+    if (kept && answerIsFresh(key)) return undefined;
+    const load = () => fetchGameStats({ mode, period, duos, mmr }, undefined, source);
+    (source ? loadAnswer(key, load) : load())
+      .then(stats => { if (active) setLoaded({ key, stats }); })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
+        if (!active || kept) return;
         setFailure({ key, message: error instanceof Error ? error.message : 'Не удалось загрузить статистику' });
       });
-    return () => controller.abort();
+    return () => { active = false; };
   }, [key, mode, period, duos, mmr, attempt, source]);
 
-  if (failure?.key === key) return { status: 'error', stats: loaded?.key === key ? loaded.stats : null, message: failure.message };
-  if (loaded?.key === key) return { status: 'ready', stats: loaded.stats };
+  const shown = loaded?.key === key ? loaded.stats : source ? keptAnswer<PlayerStats>(key) : null;
+  if (failure?.key === key) return { status: 'error', stats: shown, message: failure.message };
+  if (shown) return { status: 'ready', stats: shown };
   return { status: 'loading', stats: loaded?.stats.mode === mode ? loaded.stats : null };
 }

@@ -1,46 +1,37 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { GraphitePageShell } from '@/src/app/shell/GraphitePageShell';
 import { loginUrlReturningTo } from '@/src/modules/identity/public';
-import { CabinetLayout, fetchCabinetModes, type CabinetState } from '@/src/modules/playerStats/public';
+import { CabinetLayout, parseCabinetPath } from '@/src/modules/playerStats/public';
 import { useLocationSearch } from '@/src/shared/navigation/locationSearch';
+import { playerCabinetTitle } from '@/apps/public-web/lib/playerCabinetTitle';
+import { PlayerCabinetBody } from './PlayerCabinetBody';
 import { navigate } from './navigation';
+import { useCabinetNeighbours, useCabinetState, useInPlaceCabinet } from './playerCabinetState';
 import { usePublicAccess } from './usePublicAccess';
 
 /**
  * The shell of every `/me/` page, kept mounted by `app/me/layout.tsx` while the
  * player moves between them. It decides the section's state from the session
- * and the mode counts; the page below renders only once they are known.
+ * and the mode counts and renders the page of the address itself, so moving
+ * inside the section asks the server for data only. `children` (the route's
+ * own render) is what an address outside the section shows: «не найдена».
  */
 export function PlayerCabinetLayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const search = useLocationSearch();
   const access = usePublicAccess();
-  const [attempt, setAttempt] = useState(0);
-  // The answer belongs to the account it was fetched for: after a sign-out or an
-  // account switch the shell shows nothing of the previous one (bfcache rule).
-  const [loaded, setLoaded] = useState<{ userId: string; state: CabinetState } | null>(null);
-  const userId = access.user ? access.user.id ?? access.user.name : null;
-  const checking = access.checking || access.provisional;
-  useEffect(() => {
-    if (checking || !userId) return undefined;
-    const controller = new AbortController();
-    fetchCabinetModes(controller.signal).then(state => setLoaded({ userId, state })).catch(() => {});
-    return () => controller.abort();
-  }, [checking, userId, attempt]);
-
-  const state: CabinetState = checking ? { status: 'checking' } : !userId ? { status: 'signed-out' }
-    : loaded?.userId === userId ? loaded.state : { status: 'checking' };
-  const retry = () => {
-    setLoaded(null);
-    setAttempt(value => value + 1);
-  };
+  const { state, retry } = useCabinetState(access);
+  const page = useMemo(() => parseCabinetPath(pathname), [pathname]);
+  useInPlaceCabinet(pathname);
+  useCabinetNeighbours(state, pathname, search);
+  useEffect(() => { if (page) document.title = playerCabinetTitle(page); }, [page]);
   return <GraphitePageShell pathname={pathname} access={access} navigate={navigate}>
     <CabinetLayout state={state}
       loginHref={loginUrlReturningTo(`${pathname}${search ?? ''}`)} onRetry={retry}>
-      {children}
+      {page ? <PlayerCabinetBody key={pathname} page={page} /> : children}
     </CabinetLayout>
   </GraphitePageShell>;
 }

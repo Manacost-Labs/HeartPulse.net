@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
+import { latestFilters } from '../../../api/cabinetRequests';
 import { useDeckStats, useGameHistory } from '../../../hooks/cabinetData';
 import { useCabinetFilters } from '../../../hooks/useCabinetFilters';
 import type { DeckStatsAnswer, GameHistoryPage } from '../../../model/cabinet';
-import { DEFAULT_CABINET_FILTERS, cabinetHref, type CabinetFilters as Filters } from '../../../model/cabinetRoutes';
+import { cabinetHref, type CabinetFilters as Filters } from '../../../model/cabinetRoutes';
 import {
   deckGlobalRate,
   deckWinrateLine,
@@ -88,7 +89,7 @@ export function CabinetDeckBody({ answer, deck, format, deckId, filters, history
 export function CabinetDeckPage({ format, deckId }: { format: Format; deckId: string }) {
   const { filters, setFilters } = useCabinetFilters();
   const answer = useDeckStats(format, deckId, filters);
-  const history = useGameHistory(filters ? { ...DEFAULT_CABINET_FILTERS, period: filters.period, mode: format, deckId } : null);
+  const history = useGameHistory(filters && latestFilters({ period: filters.period, mode: format, deckId }));
   const deck = answer.data?.deck ?? null;
   const back = cabinetHref({ section: format }, { period: filters?.period });
   return (

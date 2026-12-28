@@ -35,12 +35,16 @@ goes into `src/modules/<domain>` behind `public.ts`). `/me/` follows them:
 - `app/me/layout.tsx` holds the shell. A nested layout stays mounted while
   the visitor moves between `/me/` pages: the side navigation, the mode counts
   and the session state are loaded once, and only the page body changes.
+- The layout itself renders the page of the address
+  (`apps/public-web/ui/PlayerCabinetBody.tsx`, `parseCabinetPath`), so a move
+  inside the section makes no request to Next: see «Instant switching». A
+  route file gives its address a title and a 404 and renders nothing.
 - The section's UI lives in `src/modules/playerStats/ui/cabinet/` and imports
   no `src/vendor` kit (modules may not, `docs/architecture/module-boundaries.md`).
   A mode page that wants the existing Valyro-based views of
-  `src/features/playerStats` (heat grid, deck cards, placement charts) imports
-  them in its `apps/public-web` page component, the composition root, as the
-  account page did through `AccountGameStatsSlot`.
+  `src/features/playerStats` (heat grid, deck cards, placement charts) gets
+  them from `PlayerCabinetBody.tsx`, the composition root, as the account page
+  did through `AccountGameStatsSlot`.
 - Viewer data is fetched in the browser from `/api/` and never rendered into
   server HTML (README «Rules»); the server render of every `/me/` page is the
   same anonymous shell with a loading state.
@@ -89,13 +93,42 @@ never write `/me/...` strings by hand.
 
 ### Building a page
 
-Each page owns its route file and one page component; nothing else in
-the shell changes. A route file renders its `'use client'` component
-(`apps/public-web/ui/PlayerCabinet<Name>Page.tsx`, composing
-`src/modules/playerStats/public` and, if needed, the Valyro views of
-`src/features/playerStats`). Read filters with `useCabinetFilters()`, data
+A page is a route file (metadata, id check), an address in
+`model/cabinetRoutes.ts` (`cabinetPath`, `parseCabinetPath`), its requests in
+`api/cabinetRequests.ts` (`cabinetPageRequests`) and a component in
+`ui/cabinet/`, which `apps/public-web/ui/PlayerCabinetBody.tsx` renders with
+the Valyro views of `src/features/playerStats` it needs. Read filters with
+`useCabinetFilters()`, data
 with the typed hooks below, render `CabinetPageHeader` (the page's only
 `h1`), `CabinetFilters`, `CabinetSection`s and the shared states.
+
+### Instant switching
+
+Owner's request of 2026-12-28: sections, periods and modes switch at once.
+
+- **In place.** While the section is mounted it registers itself with the
+  public navigation bridge (`installInPlaceSection`,
+  `apps/public-web/ui/navigation.ts`). The bridge hands it every link to a
+  `/me/` page, and the section writes the address with `history.pushState`;
+  Back, Forward, the title, the scroll to the top and the focus on the new page
+  work as in a route change.
+- **Kept answers.** `api/cabinetCache.ts` keeps the answers of this session in
+  the tab's memory (never in storage). `useCabinetQuery` shows a kept answer at
+  once; older than a minute, it is replaced quietly by a newer one, also when
+  the player comes back to the tab. The cache is emptied when the session tag
+  changes, and an answer on its way to the previous session is dropped.
+- **Early start.** With a session tag present the mode counts and the opened
+  page's requests start together with the session check, not after it. Nothing
+  is shown before the session is confirmed.
+- **Prepared neighbours.** Pointing at a link loads that page's answers. Once a
+  page is open, the other sections with games and then the other periods load
+  one after another, only on a visible tab and never with Save-Data or a slow
+  connection; the first refusal (for example the rate limit) stops them.
+- **Period.** The section links carry the period chosen on the current page.
+
+On the server the global comparison is kept for an hour and an older value
+still answers while the next one loads (`service/statsCaches.ts`), so no player
+waits for the source.
 
 ### Filters in the address
 
@@ -238,7 +271,7 @@ Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
 Code: `ui/cabinet/CabinetBattlegroundsPage.tsx`,
 `ui/cabinet/CabinetBattlegroundsParts.tsx` (numbers row, global note, heroes
 table, combat columns), `model/cabinetBattlegrounds.ts` (sort, top-half share);
-route boundary `apps/public-web/ui/PlayerCabinetBattlegroundsPages.tsx`.
+composed by `apps/public-web/ui/PlayerCabinetBody.tsx`.
 
 ### Hero `/me/battlegrounds/heroes/<heroCardId>/` (P2)
 
@@ -268,7 +301,7 @@ page). A hero without games in the filters shows the empty state, not a 404.
 Data: `GET /api/account/game-stats?mode=<format>&period` and, for the latest
 games, `GET /api/account/games?mode=<format>&period` (page 1). One
 implementation serves both formats (`CabinetConstructedPage`, composed by
-`apps/public-web/ui/PlayerCabinetConstructedPages.tsx`). Filters: period.
+`apps/public-web/ui/PlayerCabinetBody.tsx`). Filters: period.
 
 - «Итоги»: win rate (wins–losses[–ties]), games (ranked ones when fewer),
   «Последний ранг» with the best one, going first and with the coin (only when
@@ -414,7 +447,7 @@ Exported from `src/modules/playerStats/public.ts`:
 | `CabinetEmpty` | `{ title, text?, resetHref? }`: the no-data body |
 | `CabinetError` | `{ message, onRetry }` |
 | `useCabinetFilters()` | address filters, see above |
-| `useCabinetQuery(url, parse)` | one GET with abort, retry counter and the keep-previous-answer rule of `useGameStats` |
+| `useCabinetQuery(url, parse)` | one GET through the tab's cache: a kept answer at once, a quiet refresh, the previous answer while a new one loads |
 | `useGameHistory`, `useGameDetail`, `useHeroStats`, `useDeckStats`, `useStatsOverview` | typed hooks over the cabinet API |
 | `cabinetPath`, `cabinetHref`, `parseCabinetFilters`, `cabinetQuery` | the address model |
 <!-- markdownlint-enable MD013 -->
