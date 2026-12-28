@@ -2,7 +2,8 @@
  * What the profile statistics draw, computed from one answer of
  * `/api/{account,profiles/<id>}/game-stats`. The components only render.
  */
-import { CLASS_LABELS, formatDuration, formatNumber, formatPercent, formatRecord, formatSigned, rankLabel, winrate } from './format';
+import { deckSubtitle, deckTitle } from './deckNames';
+import { formatDuration, formatNumber, formatPercent, formatRecord, formatSigned, rankLabel, winrate } from './format';
 import type { ProfileStatsText } from './profileText';
 import type { ArenaStats, BattlegroundsQueues, BattlegroundsStats, ConstructedStats, PlayerStats, WinLoss } from './stats';
 
@@ -64,19 +65,12 @@ export type DeckCard = {
   lastPlayedAt: number;
 };
 
-/** The class and the archetype under the deck's own name; «Рыцарь смерти Крови» names its class itself. */
-function deckSubtitle(deck: Pick<ConstructedStats['decks'][number], 'playerClass' | 'deckName' | 'archetype'>): string {
-  const label = CLASS_LABELS[deck.playerClass];
-  if (!deck.deckName || !deck.archetype) return label;
-  return deck.archetype.toLocaleLowerCase('ru').includes(label.toLocaleLowerCase('ru')) ? deck.archetype : `${label}, ${deck.archetype}`;
-}
-
 /** Decks by games, with the archetype's global win rate when the answer carries one. */
 export function deckCards(stats: ConstructedStats): DeckCard[] {
   const global = new Map(stats.archetypes.map(item => [`${item.playerClass}:${item.archetype}`, item.globalWinrate]));
   return stats.decks.map(deck => {
     const rate = winrate(deck);
-    const title = deck.deckName ?? deck.archetype ?? CLASS_LABELS[deck.playerClass];
+    const title = deckTitle(deck);
     return {
       key: deck.key,
       title,

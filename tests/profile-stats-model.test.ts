@@ -95,4 +95,8 @@ test('a deck names its class once when the archetype already carries it', () => 
   assert.equal(subtitle('Рыцарь смерти Крови'), 'Рыцарь смерти Крови');
   assert.equal(subtitle('Blood DK'), 'Рыцарь смерти, Blood DK');
   assert.equal(subtitle(null), 'Рыцарь смерти');
+  const unnamed = (archetype: string | null) => deckCards({ ...standardFixture,
+    decks: [{ ...deck, playerClass: 'DEATHKNIGHT', deckName: null, archetype }] })[0];
+  assert.deepEqual([unnamed('Рыцарь смерти Крови').subtitle, unnamed('Blood DK').subtitle, unnamed(null).subtitle], ['', 'Рыцарь смерти', ''],
+    'a title that names the class leaves no second line');
 });

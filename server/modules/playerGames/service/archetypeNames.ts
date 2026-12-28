@@ -20,21 +20,23 @@ export type ArchetypeDictionary = {
   naming: (names: Iterable<string | null>) => NameArchetype;
 };
 
-/** Reads the site's dictionary; one that is late or fails gives way to the last one that answered. */
+/** For answers that show no archetypes: they wait for no dictionary. */
+export const NO_ARCHETYPES: ArchetypeDictionary = { ready: true, naming: () => asSent };
+
+/**
+ * Reads the site's dictionary. Only the first read waits for it: a known one
+ * answers at once and is refreshed behind the answer.
+ */
 export function createArchetypeDictionary(load: LoadArchetypeNames | undefined): () => Promise<ArchetypeDictionary> {
   let known: LabelArchetypes | null = null;
   return async () => {
-    if (!load) return { ready: true, naming: () => asSent };
+    if (!load) return NO_ARCHETYPES;
+    // A late answer still becomes the known one, for the next read; a failed one leaves the known one.
+    const refresh = Promise.resolve().then(load).then(labels => { known = labels; }, () => {});
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<void>(resolve => { timer = setTimeout(resolve, DICTIONARY_WAIT_MS); });
-    try {
-      // A late answer still becomes the known one, for the next read.
-      await Promise.race([load().then(labels => { known = labels; }), late]);
-    } catch {
-      // The last known dictionary, or the names as sent.
-    } finally {
-      clearTimeout(timer);
-    }
+    if (!known) await Promise.race([refresh, late]);
+    clearTimeout(timer);
     const label = known;
     return { ready: label !== null, naming: names => {
       if (!label) return asSent;

@@ -12,7 +12,7 @@ import {
   type StatsPeriod,
 } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
-import { archetypesOf, createArchetypeDictionary, type ArchetypeDictionary, type LoadArchetypeNames } from './archetypeNames.js';
+import { NO_ARCHETYPES, archetypesOf, createArchetypeDictionary, type ArchetypeDictionary, type LoadArchetypeNames } from './archetypeNames.js';
 import { buildArenaStats } from './arenaStats.js';
 import { countModes } from './availableModes.js';
 import { buildBattlegroundsStats, ratingMoves, type BattlegroundsGlobal } from './battlegroundsStats.js';
@@ -172,7 +172,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       const key = `${userId}|${query.mode}:${query.period}:${query.duos}:${query.mmr}:${globalAllowed}:${until}${scopeKey}`;
       let value = results.stats(key);
       if (!value) {
-        const archetypes = await dictionary();
+        const archetypes = query.mode === 'standard' || query.mode === 'wild' ? await dictionary() : NO_ARCHETYPES;
         value = await compute(archetypes, userId, query, globalAllowed, until, scope);
         if (archetypes.ready) results.set(key, value);
       }

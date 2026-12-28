@@ -10,7 +10,8 @@ import {
   opponentClassRows,
   type DeckLinePoint,
 } from '../../../model/constructedCabinet';
-import { CLASS_LABELS, MODE_LABELS, formatGameDate, formatPercent, formatPlayedDay, pluralGames } from '../../../model/format';
+import { deckSubtitle, deckTitle } from '../../../model/deckNames';
+import { MODE_LABELS, formatGameDate, formatPercent, formatPlayedDay, pluralGames } from '../../../model/format';
 import { GameTimeline } from '../../GameTimeline';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton } from '../CabinetParts';
 import { CabinetCompareNote, CabinetLatestGames, constructedMetrics } from './CabinetConstructedPage';
@@ -22,8 +23,6 @@ type Format = 'standard' | 'wild';
 type Deck = NonNullable<DeckStatsAnswer['deck']>;
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
 
-const deckTitle = (deck: Deck) => deck.deckName ?? deck.archetype ?? CLASS_LABELS[deck.playerClass];
-const deckSubtitle = (deck: Deck) => [CLASS_LABELS[deck.playerClass], deck.deckName ? deck.archetype : null].filter(Boolean).join(', ');
 
 function WinrateLine({ points }: { points: DeckLinePoint[] }) {
   return (
@@ -95,7 +94,7 @@ export function CabinetDeckPage({ format, deckId }: { format: Format; deckId: st
   return (
     <>
       <CabinetPageHeader back={{ href: back, label: `${MODE_LABELS[format]}: все колоды` }} title={deck ? deckTitle(deck) : 'Колода'}
-        description={deck ? `${deckSubtitle(deck)}. Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}` : undefined}
+        description={deck ? [deckSubtitle(deck), `Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}`].filter(Boolean).join('. ') : undefined}
         actions={deck?.deckCode ? <CabinetCopyDeckCode code={deck.deckCode} deckTitle={deckTitle(deck)} labelled /> : null} />
       {filters ? <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} /> : null}
       <div className="player-cabinet-stack" aria-busy={answer.status === 'loading' || undefined}>

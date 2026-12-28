@@ -275,3 +275,7 @@ a.profile-game__replay:hover .profile-game__watch { color: var(--g-gold); }
   .profile-hero__metric--average { grid-area: average; }
   .profile-hero__metric--rating { grid-area: rating; }
 }
+/* The modes and the five periods fit a 360px phone without a sideways scroll. */
+@media (max-width: 379px) {
+  .profile-stats-summary__controls .ui-segmented-control[data-size] .ui-segmented-control__item { padding-inline: 6px; }
+}
