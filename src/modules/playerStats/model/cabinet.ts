@@ -102,7 +102,15 @@ export type GameDetail = HistoryGameBase & { cardLists: GameCardLists } & (
   | { mode: 'standard' | 'wild'; deckId: string; constructed: ConstructedGameDetail }
   | { mode: 'arena'; arena: ArenaGameDetail });
 
-export type GameDetailAnswer = { game: GameDetail; cards: Record<string, string>; cardMeta?: Record<string, BoardCardMeta> };
+export type ArenaRunGame = { id: string; opponentClass: HearthstoneClass; result: 'win' | 'loss' | 'tie' };
+/** One game's page; what follows `game` is absent from servers before it existed. */
+export type GameDetailAnswer = { game: GameDetail;
+  /** Cheapest card first; empty when the code does not read or the app sent no cards. */
+  decks?: { own: DeckListCard[]; opponent: DeckListCard[] };
+  previousId?: string | null; nextId?: string | null;
+  /** Every game of the Arena run, oldest first. */
+  run?: ArenaRunGame[];
+  cards: Record<string, string>; cardMeta?: Record<string, BoardCardMeta> };
 
 export type OverviewBattlegrounds = {
   games: number;

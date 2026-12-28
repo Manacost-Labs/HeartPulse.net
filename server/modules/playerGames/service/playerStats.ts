@@ -1,5 +1,5 @@
 import type { ArenaRunRecord, PlayerGame, PlayerGameMode } from '../model/game.js';
-import type { ReadDeckCards, ResolveDeckCards } from '../model/deckCards.js';
+import type { ReadDeckCards, ResolveCards, ResolveDeckCards } from '../model/deckCards.js';
 import type { CountStatisticsEventsByField, GameEventType, LoadStatisticsEvents } from '../model/events.js';
 import type { GlobalBattlegroundsHero, GlobalStatisticsSources } from '../model/globalSources.js';
 import {
@@ -42,6 +42,8 @@ export type PlayerStatsDependencies = CardReaders & {
   /** Both together give the decks and the Arena runs their key cards. */
   readDeckCards?: ReadDeckCards;
   resolveDeckCards?: ResolveDeckCards;
+  /** The cards an opponent showed, with cost and rarity. */
+  resolveCards?: ResolveCards;
   /** The account's web replays of these games (game event id → replay id); read on every answer, never cached. */
   replaysOfGames?: (userId: string, gameIds: string[]) => Record<string, string>;
   /** The site's archetype names; without them the names stay as the app sent them. */
@@ -102,7 +104,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   const now = dependencies.now ?? Date.now;
   const cached = createTtlCache(now);
   const { battlegroundsHeroes, battlegroundsHeroCombat, constructedArchetypes } = dependencies.global;
-  const deckCards = createDeckCards(dependencies.readDeckCards, dependencies.resolveDeckCards);
+  const deckCards = createDeckCards(dependencies.readDeckCards, dependencies.resolveDeckCards, dependencies.resolveCards);
 
   async function battlegroundsGlobal(query: PlayerStatsQuery, heroCardIds: string[]): Promise<BattlegroundsGlobal | null> {
     const heroes = await attempt(battlegroundsHeroes && (() => cached(`bg:${query.duos}:${query.mmr}`,

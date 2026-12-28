@@ -283,20 +283,21 @@ mode choice only for such a mode, and opens Battlegrounds on Duos when Solo
 has no games (`openOnDuos`); while off (404) or without events it shows
 «Пока игр нет», what will appear and «Установить Hearthpulse» (`/download/`).
 
-The views (`src/features/playerStats`, profile redesign of 2026-11-07) put
-one dark header strip on top: the mode and period switches and four numbers
-of the shown mode (Standard and Wild: win rate, games, best rank, time;
-Battlegrounds: best rating, average place, games, time; Arena: average wins,
-best run, game win rate, time). Below it, Standard and Wild show deck cards
-(class art, win rate against 50%, record, the line of `decks[].results`),
-the rank line, a matchup heat grid (own classes × opponent classes plus
-«Всего»; turned on phones; under five games uncoloured) and «Последние
-игры» with the replay's link preview and «Смотреть». Battlegrounds shows
-the placement columns, the rating line, heroes with portraits and the latest
-games; Arena its runs and classes. There are no separate class, archetype or
-opponent tables: the decks and the heat grid carry the same numbers. The
-derived values live in `src/modules/playerStats/model/profileView.ts`, the
-Russian and English copy in `model/profileText.ts`.
+The views (`src/features/playerStats`, profile redesign of 2026-11-07) put one
+dark header strip on top: the mode and period switches and four numbers of the
+shown mode (Standard and Wild: win rate, games, best rank, time; Battlegrounds:
+best rating, average place, games, time; Arena: average wins, best run, game
+win rate, time). Below it, Standard and Wild show deck cards (class art, the
+key cards of a readable code, win rate against 50%, record, the line of
+`decks[].results`), the rank line, a matchup heat grid (own classes × opponent
+classes plus «Всего»; turned on phones; under five games uncoloured) and
+«Последние игры» with the replay's link preview and «Смотреть». Battlegrounds
+shows the placement columns, the rating line, the strongest final board of the
+games on that line, heroes with portraits and the latest games; Arena its runs
+and classes. There are no separate class, archetype or opponent tables: the
+decks and the heat grid carry the same numbers. The derived values live in
+`src/modules/playerStats/model/profileView.ts`, the Russian and English copy in
+`model/profileText.ts`.
 Version 2 events are accepted in both states.
 
 An owner may show the same statistics on their public profile; the public
@@ -342,7 +343,8 @@ account drops its cache.
   turns, time played, best and current rank, coin/first split, `streak` of
   equal results up to the newest game; ranks as read under
   `constructed_match` above), `rankSeries` (each ranked game's rank),
-  `decks` (each with `results`: its latest results, oldest first, at most
+  `decks` (the 40 with the most games and the 3 played last; each with
+  `results`: its latest results, oldest first, at most
   30, for the deck's win rate line; the public copy keeps them, since
   results carry no time), `archetypes`, `opponentClasses`,
   `opponentArchetypes` (every game of the answer whose opponent archetype the
@@ -440,7 +442,13 @@ read 503.
 - `GET /api/account/games/<gameId>`: one game of the account: the row fields,
   the mode's full detail (`battlegrounds`, `constructed` with `deckId`, or
   `arena`), `cardLists` (`mulligan`, `opponentCards`, `finalDeck`: card ids
-  of the v1 lists) and `cards` (names of every card id shown). Another
+  of the v1 lists), `decks` (`own` from the deck code, else from `finalDeck`,
+  and `opponent` from the seen cards: `cardId`, `name`, `cost`, `count`,
+  `legendary`, cheapest first; empty for Battlegrounds and for a code the site
+  cannot read), `previousId` and `nextId` (the account's games of any mode
+  around it, null at the ends and past the 5 000 bound), `run` (every game of
+  its Arena run, oldest first: `id`, `opponentClass`, `result`) and `cards`
+  (names of every card id shown). Another
   account's game, a missing or malformed id, an Arena run record and an event
   without statistics all answer the same 404 `{ "error": "Игра не найдена" }`.
 
@@ -511,5 +519,6 @@ the same validation and storage as uploads, and with `--create-user` prints a
 local session cookie. It writes only to `ECOSYSTEM_DB_FILE` and refuses
 without `--dev-database`, with `NODE_ENV=production`, for a database whose
 real path is under `/var/lib`, `/srv`, `/opt` or `/etc`, and for one with more
-than 50 accounts. It takes real Battlegrounds hero and minion ids from
-HearthstoneJSON when it is reachable.
+than 50 accounts. It takes real card ids from HearthstoneJSON; when that is
+reachable, games also have tribes, opponents, offered cards, starting hands and
+the opponent's cards (`scripts/devSeedGameDetails.ts`).

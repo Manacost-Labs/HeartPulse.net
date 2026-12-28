@@ -97,6 +97,13 @@ export const CONSTRUCTED_GAME_FIXTURE: GameDetailAnswer = {
       finalDeck: ['RLK_224', 'RLK_224', 'RLK_025', 'CORE_EX1_008', 'CORE_EX1_012'],
     },
   },
+  decks: {
+    own: [{ cardId: 'CORE_EX1_008', name: 'Серебряный оруженосец', cost: 1, count: 1, legendary: false },
+      { cardId: 'CORE_EX1_012', name: 'Кровавый маг Талнос', cost: 2, count: 1, legendary: true },
+      { cardId: 'RLK_224', name: 'Нерубский яйцеклад', cost: 3, count: 2, legendary: false }],
+    opponent: [{ cardId: 'CORE_CS2_024', name: 'Ледяная стрела', cost: 2, count: 2, legendary: false }],
+  },
+  previousId: '0199b2d2-7cc7-7d75-bcea-7d28b628ef03', nextId: '0199b2d2-7cc7-7d75-bcea-7d28b628ef01',
   cards: CARD_NAMES,
 };
 
@@ -105,21 +112,24 @@ export const BATTLEGROUNDS_GAME_FIXTURE: GameDetailAnswer = {
     id: '0199b2d2-7cc7-7d75-bcea-7d28b628ef01', mode: 'battlegrounds', startedAt: NOW - 3_600_000, durationSeconds: 1260, result: 'win', turns: 13,
     replayId: null,
     battlegrounds: {
-      heroCardId: 'BG20_HERO_242', placement: 2, duos: false, ratingBefore: 6412, ratingAfter: 6451, anomalyCardId: null, races: [],
+      heroCardId: 'BG20_HERO_242', placement: 2, duos: false, ratingBefore: 6412, ratingAfter: 6451, anomalyCardId: 'BG27_Anomaly_000',
+      races: ['BEAST', 'DRAGON', 'MURLOC', 'NAGA', 'UNDEAD'],
       tavernTier: 6,
       finalBoard: [
         { cardId: 'BG25_008', attack: 24, health: 31, golden: true }, { cardId: 'BG26_172', attack: 18, health: 18, golden: false },
         { cardId: 'BG21_013', attack: 12, health: 9, golden: false },
       ],
       combats: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((turn, index) => ({ turn, result: index % 3 === 2 ? 'loss' as const : 'win' as const,
-        damageDealt: index % 3 === 2 ? 0 : 4 + index, damageTaken: index % 3 === 2 ? 6 + index : 0, opponentHeroCardId: null })),
+        damageDealt: index % 3 === 2 ? 0 : 4 + index, damageTaken: index % 3 === 2 ? 6 + index : 0, opponentHeroCardId: 'BG20_HERO_101' })),
       heroOptions: ['BG20_HERO_242', 'BG20_HERO_101'],
-      offers: [],
+      offers: [{ turn: 5, kind: 'discover', offered: ['BG25_008', 'BG26_172', 'BG21_013'], picked: 'BG26_172' },
+        { turn: 6, kind: 'trinket', offered: ['BG30_MagicItem_301', 'BG30_MagicItem_303'], picked: null }],
     },
     cardLists: { mulligan: null, opponentCards: [], finalDeck: [] },
   },
   cards: { BG20_HERO_242: 'Гафф Рунический Тотем', BG20_HERO_101: 'Зирелла', BG25_008: 'Элементаль-драконоид', BG26_172: 'Сварливый рокочун',
-    BG21_013: 'Бронированный змей' },
+    BG21_013: 'Бронированный змей', BG27_Anomaly_000: 'Прибыльный матч', BG30_MagicItem_301: 'Портрет вечности',
+    BG30_MagicItem_303: 'Портрет механизма' },
 };
 
 export const ARENA_GAME_FIXTURE: GameDetailAnswer = {
@@ -130,5 +140,9 @@ export const ARENA_GAME_FIXTURE: GameDetailAnswer = {
       wentFirst: true, deckCode: null },
     cardLists: { mulligan: null, opponentCards: ['CORE_CS2_024'], finalDeck: [] },
   },
+  run: [{ id: '0199b2d2-7cc7-7d75-bcea-7d28b628f101', opponentClass: 'MAGE', result: 'win' },
+    { id: '0199b2d2-7cc7-7d75-bcea-7d28b628f102', opponentClass: 'HUNTER', result: 'win' },
+    { id: '0199b2d2-7cc7-7d75-bcea-7d28b628f103', opponentClass: 'ROGUE', result: 'win' },
+    { id: '0199b2d2-7cc7-7d75-bcea-7d28b628f104', opponentClass: 'PRIEST', result: 'loss' }],
   cards: CARD_NAMES,
 };

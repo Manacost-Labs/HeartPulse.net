@@ -5,7 +5,7 @@ import {
   OVERVIEW_LATEST_GAMES,
   OVERVIEW_SERIES_POINTS,
   type DeckAnswer,
-  type GameDetail,
+  type GameAnswer,
   type GameHistoryFilters,
   type GameHistoryPage,
   type HistoryGame,
@@ -15,9 +15,8 @@ import type { StatisticsEvent } from '../model/events.js';
 import type { PlayerGame } from '../model/game.js';
 import type { ArenaStats, BattlegroundsStats, ConstructedStats, GlobalMmrFilter, StatsPeriod } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
-import { v1Lists } from '../schema/v1Lists.js';
 import { NO_ARCHETYPES, archetypesOf, type NameArchetype } from './archetypeNames.js';
-import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
+import { gameAnswer, gamesAround } from './gameAnswer.js';
 import { HISTORY_SOURCES, historyDays, historyRow, matches, searchMatcher, sourceOf, type HistorySource } from './historyRows.js';
 import type { PlayerStatsService } from './playerStats.js';
 
@@ -27,30 +26,6 @@ const MAX_ROW_ENTRIES = 32;
 
 type HistoryRows = { expiresAt: number; rows: HistoryGame[]; truncated: boolean };
 export type LoadStatisticsEvent = (userId: string, eventId: string) => StatisticsEvent | null;
-
-/** Every card id a game page may show, for one name lookup. */
-function cardIdsOf(game: PlayerGame, lists: GameDetail['cardLists']): string[] {
-  const ids = new Set<string>([...lists.opponentCards, ...lists.finalDeck, ...Object.values(lists.mulligan ?? {}).flat()]);
-  if (game.mode === 'battlegrounds') {
-    const detail = game.battlegrounds;
-    ids.add(detail.heroCardId);
-    if (detail.anomalyCardId) ids.add(detail.anomalyCardId);
-    for (const minion of detail.finalBoard) ids.add(minion.cardId);
-    for (const id of detail.heroOptions) ids.add(id);
-    for (const combat of detail.combats) if (combat.opponentHeroCardId) ids.add(combat.opponentHeroCardId);
-    for (const offer of detail.offers) for (const id of [...offer.offered, offer.picked]) if (id) ids.add(id);
-  } else if (game.mode !== 'arena') {
-    for (const id of [game.constructed.heroCardId, game.constructed.opponentHeroCardId]) if (id) ids.add(id);
-  }
-  return [...ids];
-}
-
-function cardListsOf(payload: Record<string, unknown>): GameDetail['cardLists'] {
-  const lists = v1Lists(payload) as { playerMulligan?: GameDetail['cardLists']['mulligan']; opponentDeck?: { observedCards?: string[] };
-    finalDeckCardIds?: string[] };
-  const mulligan = lists.playerMulligan && Object.keys(lists.playerMulligan).length ? lists.playerMulligan : null;
-  return { mulligan, opponentCards: lists.opponentDeck?.observedCards ?? [], finalDeck: lists.finalDeckCardIds ?? [] };
-}
 
 function battlegroundsOverview(stats: BattlegroundsStats): StatsOverview['battlegrounds'] {
   const { averagePlacement, top4Rate, currentRating, highestRating, ratingChange } = stats.summary;
@@ -150,28 +125,11 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
       };
     },
 
-    /** One game of this account; null when `readGame` has none. */
-    async game(userId: string, gameId: string): Promise<{ game: GameDetail; cards: Record<string, string>; cardMeta?: Record<string, BoardCardMeta> } | null> {
+    /** One game of this account with the games around it; null when `readGame` has none. */
+    async game(userId: string, gameId: string): Promise<GameAnswer | null> {
       const found = readGame(userId, gameId);
       if (!found) return null;
-      const { event, read } = found;
-      const constructed = read.mode === 'standard' || read.mode === 'wild';
-      const name = (constructed ? await stats.dictionary() : NO_ARCHETYPES).naming(archetypesOf([read]));
-      const cardLists = cardListsOf(event.payload);
-      const replayId = stats.replaysOf(userId, [read.id])[read.id] ?? null;
-      const base = { id: read.id, startedAt: read.startedAt, durationSeconds: read.durationSeconds, result: read.result, turns: read.turns,
-        replayId, cardLists };
-      const game: GameDetail = read.mode === 'battlegrounds' ? { ...base, mode: 'battlegrounds', battlegrounds: read.battlegrounds }
-        : read.mode === 'arena' ? { ...base, mode: 'arena', arena: read.arena }
-          : { ...base, mode: read.mode, deckId: deckIdOf(constructedDeckKey(read.constructed)), constructed: { ...read.constructed,
-            archetype: read.constructed.archetype && name(read.constructed.archetype),
-            opponentArchetype: read.constructed.opponentArchetype && name(read.constructed.opponentArchetype) } };
-      const boardIds = read.mode === 'battlegrounds' ? [...new Set(read.battlegrounds.finalBoard.map(minion => minion.cardId))] : [];
-      const [cards, cardMeta] = await Promise.all([
-        stats.cardNames(cardIdsOf(read, cardLists)),
-        boardIds.length ? stats.cardMeta(boardIds) : Promise.resolve(undefined),
-      ]);
-      return { game, cards, ...(cardMeta ? { cardMeta } : {}) };
+      return { ...await gameAnswer(stats, userId, found), ...gamesAround((await rowsOf(userId, 'all', 'all')).rows, found.read) };
     },
 
     async hero(userId: string, query: { period: StatsPeriod; duos: boolean; mmr: GlobalMmrFilter }, heroCardId: string, globalAllowed: boolean) {

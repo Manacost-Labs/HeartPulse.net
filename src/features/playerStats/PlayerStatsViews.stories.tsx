@@ -85,10 +85,10 @@ export const Standard: Story = {
 };
 
 export const Arena: Story = {
-  render: () => <Frame><ArenaStatsView stats={arenaFixture} /></Frame>,
+  render: () => <Frame><ArenaStatsView stats={arenaFixture} text={text} /></Frame>,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('radio', { name: 'Лучшие' }));
-    await expect(canvas.getByRole('table', { name: 'Забеги' })).toBeVisible();
+    await expect(canvas.getByRole('table', { name: 'Классы' })).toBeVisible();
   },
 };
 

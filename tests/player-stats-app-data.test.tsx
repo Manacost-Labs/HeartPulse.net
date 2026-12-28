@@ -162,13 +162,13 @@ test('labels of a climb into Legend never touch, whether it starts in Bronze or 
   }
 });
 
-const gamePage = (game: GameDetail) => renderToStaticMarkup(<CabinetGameBody game={game} names={{}} />);
+const gamePage = (game: GameDetail) => renderToStaticMarkup(<CabinetGameBody answer={{ game, cards: {} }} />);
 
 test('a game shows the rank and the rating known only before it', () => {
   const standard = CONSTRUCTED_GAME_FIXTURE.game;
   assert.ok(standard.mode === 'standard');
   const constructed = { ...standard.constructed, rankBefore: { starLevel: 51, stars: 0, legendRank: 820 }, rankAfter: null };
-  assert.match(gamePage({ ...standard, constructed }), /<dt>Ранг до игры<\/dt><dd>Легенда №820<\/dd>/);
+  assert.match(gamePage({ ...standard, constructed }), /<dt>Ранг до игры<\/dt><dd[^>]*>Легенда<\/dd>[\s\S]*?№820/);
   assert.doesNotMatch(gamePage({ ...standard, constructed: { ...constructed, ranked: false } }), /Ранг/);
   const row: HistoryGame = { id: standard.id, startedAt: START, durationSeconds: 500, result: 'win', turns: 8, replayId: null, mode: 'wild',
     playerClass: 'MAGE', opponentClass: 'ROGUE', deckId: 'AbCdEfGh12345678', deckName: null, archetype: null, opponentArchetype: null,
@@ -179,8 +179,8 @@ test('a game shows the rank and the rating known only before it', () => {
   assert.ok(bg.mode === 'battlegrounds');
   assert.match(gamePage({ ...bg, battlegrounds: { ...bg.battlegrounds, duos: true } }), /heroes\/[A-Za-z0-9_]+\/\?duos=1"[^>]*>Статистика героя/, 'a Duos game opens the Duos statistics');
   const rating = (ratingBefore: number | null, ratingAfter: number | null) => gamePage({ ...bg, battlegrounds: { ...bg.battlegrounds, ratingBefore, ratingAfter } });
-  assert.match(rating(6_100, null), /<dt>Рейтинг до игры<\/dt><dd>6\s100<\/dd>/u);
-  assert.match(rating(null, 6_100), /<dt>Рейтинг<\/dt><dd>6\s100<\/dd>/u);
+  assert.match(rating(6_100, null), /<dt>Рейтинг до игры<\/dt><dd[^>]*>6\s100<\/dd>/u);
+  assert.match(rating(null, 6_100), /<dt>Рейтинг<\/dt><dd[^>]*>6\s100<\/dd>/u);
 });
 
 test('Battlegrounds open on Duos for a player with Duos games only, and Solo can still be chosen', () => {

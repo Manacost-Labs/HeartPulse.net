@@ -8,6 +8,7 @@ import type { GameHistoryPage } from '../../model/cabinet';
 import { arenaAverageWinsTrend, arenaRunIsGood } from '../../model/cabinetGames';
 import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
 import { CLASS_LABELS, classIconUrl, formatDuration, formatNumber, formatPercent, formatPlayedDay, formatRecord, pluralGames, winrate } from '../../model/format';
+import { arenaRunsInOrder, type ArenaRunOrder } from '../../model/profileView';
 import type { ArenaRun, ArenaStats } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
@@ -70,19 +71,16 @@ function RunTags({ run }: { run: ArenaRun }) {
   );
 }
 
-type RunOrder = 'recent' | 'best';
-const RUN_ORDER: ReadonlyArray<{ value: RunOrder; label: string }> = [{ value: 'recent', label: 'Последние' }, { value: 'best', label: 'Лучшие' }];
+const RUN_ORDER: ReadonlyArray<{ value: ArenaRunOrder; label: string }> = [{ value: 'recent', label: 'Последние' }, { value: 'best', label: 'Лучшие' }];
 
 function ArenaRuns({ runs, names }: { runs: readonly ArenaRun[]; names: Record<string, string> }) {
-  const [order, setOrder] = useState<RunOrder>('recent');
+  const [order, setOrder] = useState<ArenaRunOrder>('recent');
   const [all, setAll] = useState(false);
-  const sorted = useMemo(() => [...runs].sort(order === 'best'
-    ? (left, right) => right.wins - left.wins || left.losses - right.losses || right.lastPlayedAt - left.lastPlayedAt
-    : (left, right) => right.lastPlayedAt - left.lastPlayedAt), [runs, order]);
+  const sorted = useMemo(() => arenaRunsInOrder(runs, order), [runs, order]);
   const shown = all ? sorted : sorted.slice(0, RUNS_SHOWN);
   return (
     <CabinetSection id="cabinet-arena-runs" title="Забеги"
-      actions={<CabinetSegmented<RunOrder> label="Порядок забегов" value={order} options={RUN_ORDER} onChange={setOrder} />}>
+      actions={<CabinetSegmented<ArenaRunOrder> label="Порядок забегов" value={order} options={RUN_ORDER} onChange={setOrder} />}>
       <ol className="player-cabinet-runs">
         {shown.map(run => (
           <li key={run.runId} className="player-cabinet-run">

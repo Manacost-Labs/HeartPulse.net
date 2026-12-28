@@ -34,6 +34,7 @@ const registered = registerPlayerGames({
   // Every card is known: the odd dbf ids are legendary and the cost grows with the id.
   resolveDeckCards: async dbfIds => Object.fromEntries(dbfIds.map(dbfId => [dbfId,
     { cardId: `CARD_${dbfId}`, name: `карта ${dbfId}`, cost: dbfId % 11, legendary: dbfId % 2 === 1 }])),
+  resolveCards: async ids => Object.fromEntries(ids.filter(id => id !== 'constructor').map((id, index) => [id, { cardId: id, name: `name:${id}`, cost: index, legendary: false }])),
   replaysOfGames: (userId, ids) => (userId === 'user-1' ? Object.fromEntries(ids.flatMap(id => (replayLinks[id] ? [[id, replayLinks[id]]] : []))) : {}),
   setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
 });
@@ -66,7 +67,7 @@ const ranked = (day: number, format: 'standard' | 'wild', deckCode: string, resu
   type: 'constructed_match', occurredAt: at(day, 15), payload: {
     format, ranked: true, result, durationSeconds: 500, turns: 8, playerClass: 'DEATHKNIGHT', opponentClass, deckCode,
     rankBefore: { starLevel: 40, stars: 1 }, rankAfter: { starLevel: 40, stars: 2 },
-    playerMulligan: { initial: ['CARD_A', 'CARD_B'], kept: ['CARD_A'] }, opponentDeck: { observedCards: ['CARD_X'] },
+    playerMulligan: { initial: ['CARD_A', 'CARD_B'], kept: ['CARD_A'] }, opponentDeck: { observedCards: ['CARD_X', 'constructor'] }, finalDeckCardIds: ['CARD_B', 'CARD_A', 'CARD_B'],
   } });
 const arena = (game: number, result: string) => ({ type: 'arena_match', occurredAt: at(5, 10 + game), payload: {
   durationSeconds: 600, result, runId: 'arena-run-0001', playerClass: 'PALADIN', opponentClass: 'ROGUE', gameNumber: game, deckCode: READABLE_DECK,
@@ -210,8 +211,18 @@ try {
   assert.equal(game.game.mode, 'standard');
   assert.equal(game.game.replayId, 'Ab3dE5gH9k');
   assert.equal(game.game.deckId, deck.id);
-  assert.deepEqual(game.game.cardLists, { mulligan: { initial: ['CARD_A', 'CARD_B'], kept: ['CARD_A'] }, opponentCards: ['CARD_X'], finalDeck: [] });
+  assert.deepEqual(game.game.cardLists, { mulligan: { initial: ['CARD_A', 'CARD_B'], kept: ['CARD_A'] }, opponentCards: ['CARD_X', 'constructor'], finalDeck: ['CARD_B', 'CARD_A', 'CARD_B'] });
   assert.equal(game.cards.CARD_X, 'name:CARD_X');
+  assert.deepEqual(game.decks, { own: [{ cardId: 'CARD_B', name: 'name:CARD_B', cost: 0, legendary: false, count: 2 },
+    { cardId: 'CARD_A', name: 'name:CARD_A', cost: 1, legendary: false, count: 1 }],
+  opponent: [{ cardId: 'CARD_X', name: 'name:CARD_X', cost: 0, legendary: false, count: 1 }] }, 'an unreadable code leaves the cards the app listed');
+  assert.deepEqual([game.previousId, game.nextId, game.run], [all.games[all.games.indexOf(row(standardGame)) + 1].id, arenaFirst, []], 'the games of any mode played before and after');
+  assert.equal((await json(`/account/games/${soloWin}`)).previousId, null, 'the first game');
+  assert.equal((await json(`/account/games/${(await json('/account/games')).games[0].id}`)).nextId, null, 'the newest game');
+  const arenaGame = await json(`/account/games/${arenaFirst}`);
+  assert.deepEqual(arenaGame.run.slice(0, 1), [{ id: arenaFirst, opponentClass: 'ROGUE', result: 'win' }], 'the run from its first game');
+  assert.equal(arenaGame.run.length, 24);
+  assert.equal(arenaGame.decks.own.reduce((sum: number, card: { count: number }) => sum + card.count, 0), 30);
   const bgGame = await json(`/account/games/${soloWin}`);
   assert.equal(bgGame.game.battlegrounds.finalBoard[0].cardId, 'BG25_008');
   for (const id of [otherGame, randomUUID(), runRecord, 'not-an-id']) {

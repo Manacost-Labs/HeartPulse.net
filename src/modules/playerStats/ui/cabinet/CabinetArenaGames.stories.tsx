@@ -53,7 +53,7 @@ function Body({ page, onPage, setFilters }: { page: Page } & Handlers) {
     case 'game-missing': return <CabinetGameNotFound />;
     default: {
       const answer = page === 'game-constructed' ? CONSTRUCTED_GAME_FIXTURE : page === 'game-battlegrounds' ? BATTLEGROUNDS_GAME_FIXTURE : ARENA_GAME_FIXTURE;
-      return <CabinetGameBody game={answer.game} names={answer.cards} />;
+      return <CabinetGameBody answer={answer} />;
     }
   }
 }

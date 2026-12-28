@@ -1,0 +1,104 @@
+/* One game of `/me/games/<id>/` (docs/specs/player-stats-pages.md «Game»), on the materials of PlayerCabinet.css. */
+
+/* The face from the picture of a Battlegrounds hero, without its frame; a browser without object-view-box shows the middle of the picture. */
+.player-cabinet-portrait { border-radius: 50%; object-fit: cover; object-position: 50% 22%; object-view-box: inset(22% 32% 44.6% 22%); }
+.player-cabinet-neighbours { display: flex; flex-wrap: wrap; gap: 0 clamp(12px, 3vw, 24px); }
+.player-cabinet-game-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.player-cabinet-copy { display: inline-flex; flex-wrap: wrap; align-items: center; }
+.player-cabinet-copy [role='status']:not(:empty) { margin-left: 12px; color: var(--g-soft); font-size: 15px; }
+.player-cabinet-replay { display: block; width: 100%; aspect-ratio: 5 / 3; min-height: 300px; border: 0; border-radius: 8px; background: var(--g-surface); }
+
+/* ---- The two sides on the art of their classes ---- */
+.player-cabinet-duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; border-radius: 8px; overflow: hidden; background: var(--g-surface); list-style: none; }
+.player-cabinet-duel li { position: relative; display: flex; align-items: center; gap: 18px; min-width: 0; min-height: clamp(150px, 15vw, 196px); padding: clamp(16px, 2.2vw, 30px); overflow: hidden; }
+.player-cabinet-duel li + li { flex-direction: row-reverse; text-align: right; }
+.player-cabinet-duel__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; opacity: 0.5; mask-image: linear-gradient(90deg, #000 30%, transparent 96%); }
+.player-cabinet-duel li + li .player-cabinet-duel__art { mask-image: linear-gradient(270deg, #000 30%, transparent 96%); }
+.player-cabinet-duel li[data-lost] .player-cabinet-duel__art { opacity: 0.22; }
+.player-cabinet-duel li > img:not(.player-cabinet-duel__art) { position: relative; flex: none; width: clamp(48px, 6vw, 80px); height: auto; aspect-ratio: 1; }
+.player-cabinet-duel li > span { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; text-shadow: 0 1px 6px rgb(13 15 18 / 0.9); }
+.player-cabinet-duel strong { font: 600 clamp(18px, 2vw, 26px)/1.2 var(--g-heading); overflow-wrap: anywhere; }
+.player-cabinet-duel small { color: #c4cad2; font-size: 15px; }
+@media (max-width: 599px) {
+  .player-cabinet-duel li, .player-cabinet-duel li + li { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 10px; }
+  .player-cabinet-duel li + li { align-items: flex-end; }
+}
+
+/* ---- Battlegrounds: the hero with the numbers, the board, the combats ---- */
+.player-cabinet-gamehero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px; min-width: 0; }
+.player-cabinet-gamehero > img { width: 128px; height: 128px; }
+.player-cabinet-gamebody { display: flex; flex-direction: column; gap: 14px; margin-top: calc(-1 * clamp(18px, 2.4vw, 38px)); }
+.player-cabinet-stack > .player-cabinet-game-links { margin-top: calc(-1 * clamp(18px, 2.4vw, 38px)); }
+.player-cabinet-tavern { display: flex; flex-wrap: wrap; gap: 6px 36px; margin: 0; font-size: 15px; }
+.player-cabinet-tavern > div { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.player-cabinet-tavern dt { color: var(--g-soft); }
+.player-cabinet-tavern dd { margin: 0; }
+.player-cabinet-boardplate { padding: clamp(14px, 2vw, 26px); border-radius: 8px; background: var(--g-surface); }
+.player-cabinet-boardplate .mino-board__lineup { justify-content: center; }
+@media (max-width: 599px) {
+  .player-cabinet-gamehero { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .player-cabinet-gamehero > img { width: 96px; height: 96px; }
+}
+
+.player-cabinet-fights { display: grid; gap: clamp(2px, 0.6vw, 8px); min-width: 0; margin: 0; padding: clamp(14px, 2vw, 24px); border-radius: 8px; background: var(--g-surface); list-style: none; font-variant-numeric: tabular-nums; }
+.player-cabinet-fights li { display: grid; grid-template-rows: 104px auto 104px auto; justify-items: center; min-width: 0; }
+.player-cabinet-fights :is(.player-cabinet-fights__up, .player-cabinet-fights__down) { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: 0; }
+.player-cabinet-fights__up { justify-content: flex-end; }
+.player-cabinet-fights b { flex: none; font-size: 14px; font-weight: 500; line-height: 18px; }
+.player-cabinet-fights i { display: block; flex: none; width: min(100%, 44px); min-height: 3px; }
+.player-cabinet-fights__up i { border-radius: 3px 3px 0 0; background: var(--g-win); }
+.player-cabinet-fights__up b { color: var(--g-win); }
+.player-cabinet-fights__down i { border-radius: 0 0 3px 3px; background: var(--g-loss); }
+.player-cabinet-fights__down b { color: var(--g-loss); }
+.player-cabinet-fights__turn { width: 100%; padding: 3px 0; background: var(--g-hover); font-size: 14px; line-height: 20px; text-align: center; }
+.player-cabinet-fights li:first-child .player-cabinet-fights__turn { border-radius: 4px 0 0 4px; }
+.player-cabinet-fights li:last-child .player-cabinet-fights__turn { border-radius: 0 4px 4px 0; }
+.player-cabinet-fights__hero { display: block; width: min(100%, 40px); aspect-ratio: 1; margin-top: 8px; }
+.player-cabinet-fights__hero img { display: block; width: 100%; height: 100%; }
+@media (max-width: 599px) { .player-cabinet-fights { padding-inline: 8px; } .player-cabinet-fights li { grid-template-rows: 84px auto 84px auto; } .player-cabinet-fights b { font-size: 12px; } }
+
+/* ---- The offered heroes ---- */
+.player-cabinet-heropick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-heropick a { display: flex; align-items: center; gap: 14px; height: 100%; padding: 12px 16px; border-radius: 8px; background: var(--g-surface); color: var(--g-text); text-decoration: none; transition: background-color var(--motion-fast) var(--motion-ease); }
+.player-cabinet-heropick a:hover { background: var(--g-raised); }
+.player-cabinet-heropick img { flex: none; width: 60px; height: 60px; }
+.player-cabinet-heropick span { display: flex; flex-direction: column; min-width: 0; }
+.player-cabinet-heropick strong { font-weight: 500; overflow-wrap: anywhere; }
+.player-cabinet-heropick small { color: var(--g-gold); font-size: 14px; }
+.player-cabinet-heropick li:not([data-picked]) img { filter: grayscale(0.7); opacity: 0.75; }
+
+/* ---- Cards that open whole: the picks of the tavern and the starting hand ---- */
+:is(.player-cabinet-picks ul, .player-cabinet-hand ul) { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:is(.player-cabinet-picks ul, .player-cabinet-hand ul) button { display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+:is(.player-cabinet-picks ul, .player-cabinet-hand ul) img { display: block; width: 100%; height: auto; aspect-ratio: 180 / 248; object-fit: contain; }
+.player-cabinet-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 28px 32px; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-picks > li { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.player-cabinet-picks h3 { margin: 0; font: 600 17px/1.35 var(--g-heading); }
+.player-cabinet-picks h3 small { margin-left: 6px; color: var(--g-soft); font: 400 15px/1.35 var(--font-body); }
+.player-cabinet-picks p { margin: 0; color: var(--g-soft); font-size: 15px; }
+.player-cabinet-picks ul li { flex: 0 1 96px; min-width: 0; }
+.player-cabinet-picks ul li:not([data-picked]) img { opacity: 0.45; transition: opacity var(--motion-fast) var(--motion-ease); }
+.player-cabinet-picks ul button:is(:hover, :focus-visible) img { opacity: 1; }
+
+.player-cabinet-hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px 40px; }
+.player-cabinet-hand { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; }
+.player-cabinet-hand figcaption { color: var(--g-soft); font-size: 15px; }
+.player-cabinet-hand li { display: flex; flex: 0 1 124px; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.player-cabinet-hand li[data-replaced] img { opacity: 0.45; }
+.player-cabinet-hand small { color: var(--g-soft); font-size: 14px; }
+
+.player-cabinet-cardlist { margin: 0; padding: 0; border-top: 1px solid var(--g-line); list-style: none; }
+.player-cabinet-cardlist li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--g-line); font-size: 15px; }
+.player-cabinet-cardlist small { color: var(--g-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+
+/* ---- The games of an Arena run ---- */
+.player-cabinet-rungames { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-rungames a { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; padding: 10px 0 6px; border-bottom: 3px solid var(--g-outline); border-radius: 6px 6px 0 0; background: var(--g-surface); color: var(--g-soft); font-size: 14px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.player-cabinet-rungames a:hover { background: var(--g-raised); color: var(--g-text); }
+.player-cabinet-rungames a[aria-current] { background: var(--g-hover); color: var(--g-text); font-weight: 700; }
+.player-cabinet-rungames li[data-result='win'] a { border-color: var(--g-win); }
+.player-cabinet-rungames li[data-result='loss'] a { border-color: var(--g-loss); }
+.player-cabinet-rungames img { width: 40px; height: 40px; }
+.player-cabinet-rungames span { display: inline-flex; align-items: center; gap: 4px; }
+.player-cabinet-rungames li[data-result='win'] svg { color: var(--g-win); }
+.player-cabinet-rungames li[data-result='loss'] svg { color: var(--g-loss); }

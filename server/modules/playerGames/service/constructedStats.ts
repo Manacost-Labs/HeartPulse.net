@@ -1,3 +1,4 @@
+import { OVERVIEW_LATEST_DECKS } from '../model/cabinet.js';
 import { gameRank, ladderValue, type HearthstoneClass, type LadderRank, type PlayerGame } from '../model/game.js';
 import { archetypeKey, classKey, type GlobalArchetype } from '../model/globalSources.js';
 import { GAME_LENGTHS, MAX_DECK_RESULTS, MAX_SERIES_POINTS, average, rate, type ConstructedStats, type WinLoss } from '../model/stats.js';
@@ -40,6 +41,15 @@ function byLength(games: readonly ConstructedGame[]): ConstructedStats['lengths'
     const ties = own.filter(game => game.result === 'tie').length;
     return { from, to, games: own.length, wins: own.filter(game => game.result === 'win').length, ...(ties ? { ties } : {}) };
   });
+}
+
+const byGames = <T extends WinLoss>(map: Map<unknown, T>): T[] => [...map.values()]
+  .sort((left, right) => right.games - left.games || right.wins - left.wins).slice(0, MAX_ROWS);
+
+/** The decks with the most games, and after them the newest ones that did not get in: «Последние колоды» must have them. */
+function shownDecks(decks: Map<string, ConstructedStats['decks'][number]>): ConstructedStats['decks'] {
+  const latest = [...decks.values()].sort((left, right) => right.lastPlayedAt - left.lastPlayedAt).slice(0, OVERVIEW_LATEST_DECKS);
+  return [...new Set([...byGames(decks), ...latest])];
 }
 
 function globalWinrates(global: readonly GlobalArchetype[] | null) {
@@ -131,8 +141,6 @@ export function buildConstructedStats(
     return rank ? [{ game, rank }] : [];
   }).sort((left, right) => left.game.startedAt - right.game.startedAt);
   const bestRank = ranked.reduce<LadderRank | null>((best, entry) => betterRank(best, entry.rank), null);
-  const byGames = <T extends WinLoss>(map: Map<unknown, T>) => [...map.values()]
-    .sort((left, right) => right.games - left.games || right.wins - left.wins).slice(0, MAX_ROWS);
   return {
     mode: options.mode,
     period: options.period,
@@ -160,7 +168,7 @@ export function buildConstructedStats(
       rank,
       value: ladderValue(rank),
     })),
-    decks: byGames(decks).map(deck => ({ ...deck, results: deck.results.reverse() })),
+    decks: shownDecks(decks).map(deck => ({ ...deck, results: deck.results.reverse() })),
     archetypes: byGames(archetypes),
     classes: byGames(classes),
     opponentClasses: byGames(opponents),

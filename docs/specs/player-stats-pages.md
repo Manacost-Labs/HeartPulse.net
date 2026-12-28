@@ -458,23 +458,33 @@ the site's «Страница не найдена»; both with HTTP 200 (see «R
 - Header: a link back to История игр, the result as the `h1` («Победа: Рыцарь
   смерти против Мага», «Гафф: 2-е место») and the mode (Duos, Underground,
   ranked or casual) under it.
-- «Как прошла игра»: date, length, turns and per mode the place, rating
-  before → after and its change, tavern tier (Battlegrounds); the rank
-  before → after and who went first (Standard, Wild); with one half unknown
-  the tile says «Рейтинг до игры» or «Ранг до игры»; the run score before
-  the game (Arena). Then the two sides (class or hero portrait, deck name,
-  opponent archetype), «Скопировать код колоды» when `deckCode` exists and
-  links to the hero or deck page and to its games; Battlegrounds adds the
-  final board (`MinionBoard`), the combats per turn and the other offered
-  heroes. An offered hero without a known name
-  is left out. Shop offers and minion races are not shown.
+  «Предыдущая игра» and «Следующая игра» lead to the games of any mode played
+  right before and after it (`previousId`, `nextId`).
+- «Как прошла игра» (its title is read, not shown): the hero's portrait, or
+  the two sides on the art of their classes with the losing one dimmer; then
+  the length with the turns and per mode the place, rating after with the one
+  before under it and its change, tavern tier (Battlegrounds); the rank and who
+  went first (Standard, Wild); with one half unknown the tile says «Рейтинг до
+  игры» or «Ранг до игры»; the run score before the game (Arena). Links to the
+  hero or deck page and to its games follow.
+- Battlegrounds: the tribes and the anomaly of the game, the final board
+  (`MinionBoard`), «Бои по ходам» (a column per turn: damage dealt up, taken
+  down, the opponent's hero below when the app sent it), «Герои на выбор» with
+  the chosen one first, and «Выбор по ходам»: every discover, trinket, quest
+  or reward with the taken card bright and the others dimmed, six first and
+  the rest behind a button. A tribe or an offered hero without a known name
+  is left out.
+- Arena: «Забег»: every game of the run by the opponent's class and result,
+  each a link to its page (`run`).
 - «Повтор игры» with `replayId`: the existing embed
   `/embed/replay/<id>/?theme=dark` in an iframe and «Открыть повтор» to
   `/replay/<id>/` (no new player).
-- «Карты партии»: the starting hand (replaced cards dimmed and marked) and
-  the hand after the mulligan as card images; the final deck and the
-  opponent's cards as names with counts. Only the lists the API returned;
-  the section is absent when they are all empty.
+- «Стартовая рука»: the offered cards (replaced ones dimmed and marked) and
+  the hand after the mulligan as card images; «Карты соперника» and «Моя
+  колода» as deck lists (`decks`) with «Скопировать код колоды» when
+  `deckCode` exists. A card opens whole beside the pointer, on focus or on a
+  tap (`useCardPreview`). Without `decks` (an older server) the lists are
+  names with counts. An empty list has no section.
 
 ## Shared components and contracts
 
