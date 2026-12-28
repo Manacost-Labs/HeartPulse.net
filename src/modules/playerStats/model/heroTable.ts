@@ -7,6 +7,12 @@ export function heroPickRate(hero: HeroStats): number | null {
   return hero.offered > 0 ? Math.round((hero.picked / hero.offered) * 1000) / 10 : null;
 }
 
+/** Share of won combats over every turn the client reported; null without one. */
+export function heroCombatRate(hero: Pick<HeroStats, 'combat'>): number | null {
+  const rounds = hero.combat.reduce((sum, turn) => sum + turn.rounds, 0);
+  return rounds ? Math.round(hero.combat.reduce((sum, turn) => sum + turn.winrate * turn.rounds, 0) / rounds * 10) / 10 : null;
+}
+
 /** Share of a hero's games in the top half: top 4 of 8, Duos top 2 of 4. */
 export function heroTopHalfRate(hero: Pick<HeroStats, 'games' | 'placements'>): number | null {
   if (!hero.games) return null;

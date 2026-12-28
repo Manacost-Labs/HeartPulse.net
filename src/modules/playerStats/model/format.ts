@@ -97,6 +97,20 @@ export function formatPlayedDay(timestamp: number, now = Date.now()): string {
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', ...year });
 }
 
+/** «Сегодня», «Вчера» or «воскресенье, 27 декабря» for a day of the history (`2026-12-27`, already in the viewer's time zone). */
+export function formatHistoryDay(day: string, now = Date.now()): string {
+  const [year, month, date] = day.split('-').map(Number);
+  const start = new Date(year, month - 1, date);
+  const today = new Date(now);
+  const ago = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - start.getTime()) / 86_400_000);
+  if (ago === 0 || ago === 1) return ago ? 'Вчера' : 'Сегодня';
+  return start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long',
+    ...(year === today.getFullYear() ? { weekday: 'long' as const } : { year: 'numeric' as const }) });
+}
+
+/** «18:40» in the viewer's time zone, under a heading that names the day. */
+export const formatGameTime = (timestamp: number) => new Date(timestamp).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
 export function pluralGames(count: number): string {
   return `${count.toLocaleString('ru-RU')} ${pluralRu(count, 'игра', 'игры', 'игр')}`;
 }

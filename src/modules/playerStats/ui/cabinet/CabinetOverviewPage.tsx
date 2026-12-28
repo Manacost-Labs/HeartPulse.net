@@ -2,15 +2,18 @@ import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useStatsOverview } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
+import { gamesAreStale } from '../../model/cabinetGames';
 import type { OverviewBattlegrounds, OverviewConstructed, StatsOverview } from '../../model/cabinet';
 import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
-import { MODE_LABELS, formatGameDate, formatNumber, formatPercent, formatSigned, pluralGames, rankLabel } from '../../model/format';
+import { deckTitle } from '../../model/deckNames';
+import { MODE_LABELS, classIconUrl, formatGameDate, formatNumber, formatPercent, formatPlayedDay, formatRecord, formatSigned, pluralGames, rankLabel, winrate } from '../../model/format';
 import { rankLine } from '../../model/rankLine';
 import type { PlayerStatsMode } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { RANK_AXIS } from '../RankTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
 import { useCabinet } from './CabinetContext';
+import { CabinetCardRow, CabinetLastGame } from './CabinetStage';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
 
 /** The first number of a mode is the one the player looks for: it leads its plate. */
@@ -105,6 +108,31 @@ function RankTrend({ title, series }: { title: string; series: OverviewConstruct
     ? <Trend title={title} points={line.points} format={line.formatValue} ticks={line.ticks} leftAxis={RANK_AXIS} /> : null;
 }
 
+/** The decks played last: each opens its page. */
+function LatestDecks({ decks, names, period }: { decks: NonNullable<StatsOverview['latestDecks']>; names: Record<string, string>; period: Filters['period'] }) {
+  return (
+    <CabinetSection id="cabinet-latest-decks" title="Последние колоды">
+      <ul className="player-cabinet-lastdecks">
+        {decks.map(deck => {
+          const rate = winrate(deck);
+          return (
+            <li key={`${deck.format}:${deck.key}`}>
+              <a href={cabinetHref(deck.id ? { section: deck.format, deckId: deck.id } : { section: deck.format }, { period })}>
+                <img src={classIconUrl(deck.playerClass)} alt="" width={44} height={44} loading="lazy" decoding="async" />
+                <span className="player-cabinet-lastdecks__name"><strong>{deckTitle(deck)}</strong>
+                  <small>{MODE_LABELS[deck.format]}, {formatPlayedDay(deck.lastPlayedAt)}</small></span>
+                <span className="player-cabinet-lastdecks__rate"><strong data-tone={rate === null || deck.games < 5 ? undefined : toneOf(rate - 50)}>{formatPercent(rate)}</strong>
+                  <small>{formatRecord(deck)}</small></span>
+                <CabinetCardRow cards={deck.keyCards} names={names} />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </CabinetSection>
+  );
+}
+
 export function CabinetOverviewBody({ overview, filters }: { overview: StatsOverview; filters: Filters }) {
   const { modes } = useCabinet();
   const { battlegrounds: solo, standard, wild } = overview;
@@ -116,6 +144,11 @@ export function CabinetOverviewBody({ overview, filters }: { overview: StatsOver
     ? `Дуо: ${pluralGames(overview.duos.games)}, среднее место ${formatNumber(overview.duos.averagePlacement, 2)}` : null;
   return (
     <>
+      {gamesAreStale(overview.lastGameAt) && overview.lastGameAt ? (
+        <p className="player-cabinet-fresh">Последняя игра пришла {formatPlayedDay(overview.lastGameAt).replace(/\.$/, '')}. Если вы играли
+          позже, проверьте в приложении Hearthpulse, что вы вошли в этот аккаунт.</p>
+      ) : null}
+      {overview.latestGames[0] ? <CabinetLastGame game={overview.latestGames[0]} names={overview.cards} cardMeta={overview.cardMeta} /> : null}
       <CabinetSection id="cabinet-modes" title="Режимы" lead>
         <ul className="player-cabinet-modes">
           <ModeCard mode="battlegrounds" games={solo.games + overview.duos.games} played={modes.battlegrounds}
@@ -137,11 +170,12 @@ export function CabinetOverviewBody({ overview, filters }: { overview: StatsOver
           </div>
         </CabinetSection>
       ) : null}
+      {overview.latestDecks?.length ? <LatestDecks decks={overview.latestDecks} names={overview.cards} period={filters.period} /> : null}
       <CabinetSection id="cabinet-latest" title="Последние игры"
         actions={<a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { period: filters.period })}>Вся история<ArrowRight size={15} aria-hidden="true" /></a>}>
         {overview.latestGames.length ? (
           <ul className="player-cabinet-games">
-            {overview.latestGames.map(game => <CabinetGameRow key={game.id} game={game} names={overview.cards} />)}
+            {overview.latestGames.map(game => <CabinetGameRow key={game.id} game={game} names={overview.cards} cardMeta={overview.cardMeta} art />)}
           </ul>
         ) : <CabinetEmpty title="За выбранный период игр нет" resetHref={cabinetHref({ section: 'overview' })} />}
       </CabinetSection>

@@ -25,7 +25,7 @@
   display: grid;
   /* Phones: the name takes the whole first line; games and date under it, the rate beside them. */
   grid-template-columns: 44px minmax(0, 1fr) max-content;
-  grid-template-areas: 'icon name name' 'icon games rate' 'icon date rate';
+  grid-template-areas: 'icon name name' 'icon games rate' 'icon date rate' '. cards cards';
   align-items: center;
   gap: 2px 14px;
   min-width: 0;
@@ -67,13 +67,17 @@ a.player-cabinet-deck__main:hover { background: var(--g-surface); }
 .player-cabinet-deck-copy[data-state='failed'] { color: var(--g-loss); }
 
 @container (min-width: 600px) {
-  .player-cabinet-deck__main { grid-template-columns: 44px minmax(0, 1fr) 5.5rem 8.5rem 7rem; grid-template-areas: 'icon name games rate date'; }
+  .player-cabinet-deck__main { grid-template-columns: 44px minmax(0, 1fr) 5.5rem 8.5rem 7rem; grid-template-areas: 'icon name games rate date' '. cards cards cards cards'; }
   .player-cabinet-deck__games { justify-content: flex-end; }
   .player-cabinet-deck__date { text-align: right; }
   /* The sort buttons line up over their columns: name on the left, numbers on the right. */
   .player-cabinet-decks__sort { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 8.5rem 7rem; gap: 0 14px; padding: 0 56px 0 66px; }
   .player-cabinet-decks__sort button { justify-content: flex-end; }
   .player-cabinet-decks__sort button[data-column='name'] { justify-content: flex-start; }
+}
+
+@container (min-width: 900px) {
+  .player-cabinet-deck__main { grid-template-columns: 44px minmax(0, 1fr) 262px 5.5rem 8.5rem 7rem; grid-template-areas: 'icon name cards games rate date'; }
 }
 
 /* The heat grid of the account's statistics turns by the viewport; here it turns by the section's own width. */
@@ -122,3 +126,15 @@ a.player-cabinet-wr__row:hover { background: var(--g-surface); }
 @container (min-width: 560px) {
   .player-cabinet-wr__row { grid-template-columns: 36px minmax(0, 15rem) minmax(6rem, 1fr) 5rem 10rem; grid-template-areas: 'icon name bar rate games'; }
 }
+.player-cabinet-wr__rate small { display: block; color: var(--g-soft); font: 400 14px/1.3 var(--font-body); white-space: nowrap; }
+
+/* ---- The cards of a deck: cost, name over the art, copies ---- */
+.player-cabinet-decklist { columns: 3 250px; column-gap: 28px; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-decklist li { padding-bottom: 3px; break-inside: avoid; }
+.player-cabinet-decklist button { position: relative; display: flex; align-items: center; width: 100%; height: 38px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--g-surface); color: var(--g-text); font: 500 15px/1.2 var(--font-body); text-align: left; cursor: pointer; --g-ring-offset: -2px; }
+.player-cabinet-decklist button:hover { background: var(--g-hover); }
+.player-cabinet-decklist img { position: absolute; inset: 0 30px 0 auto; width: auto; height: 100%; opacity: 0.75; mask-image: linear-gradient(90deg, transparent 36%, #000 62%); }
+.player-cabinet-decklist__cost { display: grid; flex: none; place-items: center; align-self: stretch; width: 34px; background: var(--g-hover); font-variant-numeric: tabular-nums; }
+.player-cabinet-decklist__name { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; padding: 0 40px 0 12px; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 6px var(--g-surface), 0 0 3px var(--g-surface); white-space: nowrap; }
+.player-cabinet-decklist__count { position: relative; display: grid; flex: none; place-items: center; align-self: stretch; width: 30px; background: var(--g-hover); font-variant-numeric: tabular-nums; }
+.player-cabinet-decklist__count[data-legendary] { color: var(--g-gold); }

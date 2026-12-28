@@ -81,6 +81,7 @@
 .player-cabinet-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; min-width: 0; }
 .player-cabinet-segmented {
   display: inline-flex;
+  align-self: flex-start;
   max-width: 100%;
   border-radius: 6px;
   overflow-x: auto;
@@ -215,7 +216,7 @@
   transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .player-cabinet-game__main:hover { background: var(--g-surface); }
-.player-cabinet-game__main img { grid-area: art; width: 44px; height: 44px; }
+.player-cabinet-game__main > img { grid-area: art; width: 44px; height: 44px; }
 .player-cabinet-game__portrait { border-radius: 50%; object-fit: cover; object-position: 50% 20%; object-view-box: inset(15% 25% 49% 25%); }
 .player-cabinet-game__what { display: flex; grid-area: what; flex-direction: column; min-width: 0; }
 .player-cabinet-game__what :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

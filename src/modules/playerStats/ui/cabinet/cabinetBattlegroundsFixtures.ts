@@ -86,6 +86,9 @@ export const BATTLEGROUNDS_STATS_FIXTURE: BattlegroundsStats = {
     timePlayedSeconds: series.length * 1_380,
   },
   ratingSeries: series,
+  strongest: series[2],
+  placeGames: [1, 2, 3, 4, 5, 6, 7, 8].map(place => series.filter(point => point.placement === place).reverse()
+    .map(({ id, heroCardId }) => ({ id, heroCardId }))),
   heroes: HERO_STATS,
   recentGames: [...series].reverse().slice(0, 12).map((point, index) => ({
     id: point.id, startedAt: point.startedAt, durationSeconds: 1_380, result: point.placement <= 4 ? 'win' as const : 'loss' as const,

@@ -18,7 +18,7 @@ const underground = { underground: true };
 
 /** The regular Arena ends at 5 wins or 2 losses, Underground at 12 or 3; the newest run is still played. */
 const RUNS: ArenaRun[] = [
-  run(1, 'MAGE', 3, 2), run(2, 'PALADIN', 9, 3, underground), run(3, 'ROGUE', 5, 1), run(4, 'PALADIN', 12, 1, underground),
+  run(1, 'MAGE', 3, 2), run(2, 'PALADIN', 9, 3, underground), run(3, 'ROGUE', 5, 1), run(4, 'PALADIN', 12, 1, { underground: true, keyCards: ['CORE_EX1_008', 'CORE_EX1_012'] }),
   run(5, 'WARLOCK', 1, 2), run(6, 'MAGE', 6, 3, underground), run(7, 'HUNTER', 4, 2), run(8, 'PALADIN', 5, 0),
   run(9, 'DRUID', 2, 2), run(10, 'MAGE', 8, 3, underground), run(11, 'ROGUE', 4, 2), run(12, 'PALADIN', 3, 1, { complete: false }),
 ].reverse();
@@ -47,6 +47,7 @@ export const ARENA_STATS_FIXTURE: ArenaStats = {
   }),
   recentGames: [],
   global: { availability: 'none' },
+  cards: { CORE_EX1_008: 'Серебряный оруженосец', CORE_EX1_012: 'Кровавый маг Талнос' },
 };
 
 const arenaGame = (index: number, result: HistoryGame['result']): HistoryGame => ({

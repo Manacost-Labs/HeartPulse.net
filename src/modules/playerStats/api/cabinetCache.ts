@@ -99,6 +99,16 @@ export function loadAnswer<T>(key: string, load: () => Promise<T>): Promise<T> {
   return pending;
 }
 
+/** Forgets everything kept: the server no longer knows this session. */
+export function forgetAnswers(): void {
+  entries.clear();
+}
+
+/** Forgets the answers whose address starts so, for example of a profile that was closed. */
+export function dropAnswersOf(prefix: string): void {
+  for (const key of entries.keys()) if (key.startsWith(prefix)) entries.delete(key);
+}
+
 /** Forgets one answer, for example of a game that no longer exists. */
 export function dropAnswer(key: string): void {
   entries.delete(key);

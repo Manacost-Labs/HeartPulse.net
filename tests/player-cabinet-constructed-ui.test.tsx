@@ -25,14 +25,14 @@ const formatPage = (stats = CONSTRUCTED_FIXTURE, grid = true) => renderToStaticM
 
 test('the format page shows the numbers, rank line, decks, matchups, opponents and latest games', () => {
   const html = formatPage();
-  for (const title of ['Результаты за период', 'Прогресс по рангу', 'Мои колоды', 'Ваш класс против классов соперников', 'Архетипы соперников', 'Последние игры']) {
+  for (const title of ['Результаты за период', 'Прогресс по рангу', 'Мои колоды', 'Ваш класс против классов соперников', 'Подробнее', 'Последние игры']) {
     assert.match(html, new RegExp(`<h2[^>]*>${title}</h2>`));
   }
   assert.match(html, /<dt>Первый ход<\/dt><dd data-tone="better">60%<\/dd>/);
   assert.match(html, /<dt>С монетой<\/dt>/);
   assert.match(html, /<dt>Последний ранг<\/dt><dd>Алмаз 5<\/dd><dd class="player-cabinet-kpis__caption">лучший: Легенда №4\s210<\/dd>/);
   assert.match(html, /data-testid="heat-grid"/);
-  assert.match(html, /Все игры за период, где трекер узнал архетип соперника/);
+  for (const split of ['Мои классы', 'Классы соперников', 'Мои архетипы', 'Архетипы соперников', 'Длина игры']) assert.match(html, new RegExp(`>${split}</button>`));
   assert.doesNotMatch(html, /По последним/, 'the archetypes are the whole period, not a sample');
   // At most ten latest games, each opening its own page, and the full history keeps the format and period.
   assert.equal(html.match(/class="player-cabinet-game"/g)?.length, 10);

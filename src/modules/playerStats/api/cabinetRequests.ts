@@ -30,7 +30,8 @@ const wild = (payload: unknown) => gameStatsFromPayload(payload, 'wild') as Cons
 const arena = (payload: unknown) => gameStatsFromPayload(payload, 'arena') as ArenaStats | null;
 const standardDeck = (payload: unknown) => deckStatsFromPayload(payload, 'standard');
 const wildDeck = (payload: unknown) => deckStatsFromPayload(payload, 'wild');
-const modeUrl = (mode: PlayerStatsMode, period: StatsPeriod) => gameStatsUrl({ mode, period, duos: false, mmr: 'TOP_50_PERCENT' });
+const modeUrl = (mode: PlayerStatsMode, period: StatsPeriod, underground: boolean | null = null) =>
+  gameStatsUrl({ mode, period, duos: false, mmr: 'TOP_50_PERCENT', underground });
 
 type Format = 'standard' | 'wild';
 type Bracket = Pick<CabinetFilters, 'period' | 'mmr'> & { duos: boolean };
@@ -40,7 +41,7 @@ export const battlegroundsRequest = ({ period, mmr, duos }: Bracket) =>
   ({ url: gameStatsUrl({ mode: 'battlegrounds', period, duos, mmr }), parse: battlegrounds });
 export const constructedRequest = (format: Format, period: StatsPeriod) =>
   ({ url: modeUrl(format, period), parse: format === 'standard' ? standard : wild });
-export const arenaRequest = (period: StatsPeriod) => ({ url: modeUrl('arena', period), parse: arena });
+export const arenaRequest = (period: StatsPeriod, underground: boolean | null = null) => ({ url: modeUrl('arena', period, underground), parse: arena });
 export const gameRequest = (gameId: string) => ({ url: gameUrl(gameId), parse: gameFromPayload });
 export const historyRequest = (filters: CabinetFilters) => ({ url: historyUrl(filters), parse: historyFromPayload });
 export const heroRequest = (heroCardId: string, filters: Bracket) =>
@@ -56,7 +57,10 @@ export function cabinetPageRequests(page: CabinetPage | { section: CabinetSectio
   const { period, mmr } = filters;
   const bracket = { period, mmr, duos: filters.duos ?? duos };
   if (page.section === 'overview') return [overviewRequest(period)];
-  if (page.section === 'arena') return [arenaRequest(period), historyRequest(latestFilters({ period, mode: 'arena' }))];
+  if (page.section === 'arena') {
+    const { underground } = filters;
+    return [arenaRequest(period, underground), historyRequest(latestFilters({ period, mode: 'arena', underground }))];
+  }
   if (page.section === 'games') return ['gameId' in page ? gameRequest(page.gameId) : historyRequest(historyFilters(filters))];
   if (page.section === 'battlegrounds') {
     if (!('heroCardId' in page)) return [battlegroundsRequest(bracket)];

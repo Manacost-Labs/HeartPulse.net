@@ -25,7 +25,8 @@ import {
 // The components import their stylesheets; Node has no loader for them (same stub as player-cabinet-ui).
 register('data:text/javascript,export async function load(url, context, next) { return url.endsWith(".css") ? { format: "module", source: "", shortCircuit: true } : next(url, context); }');
 const { CabinetArenaBody } = await import('../src/modules/playerStats/ui/cabinet/CabinetArenaPage');
-const { CabinetHistoryBody, CabinetHistoryFilters } = await import('../src/modules/playerStats/ui/cabinet/CabinetHistoryPage');
+const { CabinetHistoryFilters } = await import('../src/modules/playerStats/ui/cabinet/CabinetHistoryFilters');
+const { CabinetHistoryBody } = await import('../src/modules/playerStats/ui/cabinet/CabinetHistoryPage');
 const { CabinetGameBody, CabinetGameNotFound } = await import('../src/modules/playerStats/ui/cabinet/CabinetGamePage');
 
 const filters = (search: string) => historyFilters(parseCabinetFilters(search));
@@ -53,9 +54,9 @@ test('history filters drop what the mode cannot filter by instead of asking the 
 test('switching the mode keeps the period and the filters the new mode still has', () => {
   const current = filters('?mode=standard&period=30&class=MAGE&deck=AbCdEfGh12345678');
   assert.deepEqual(historyModePatch(current, 'arena'),
-    { mode: 'arena', duos: null, heroCardId: null, playerClass: 'MAGE', opponentClass: null, deckId: null });
+    { mode: 'arena', duos: null, heroCardId: null, playerClass: 'MAGE', opponentClass: null, deckId: null, underground: null });
   assert.deepEqual(historyModePatch(current, 'battlegrounds'),
-    { mode: 'battlegrounds', duos: null, heroCardId: null, playerClass: null, opponentClass: null, deckId: null });
+    { mode: 'battlegrounds', duos: null, heroCardId: null, playerClass: null, opponentClass: null, deckId: null, underground: null });
   assert.equal(historyMode(parseCabinetFilters('?duos=0')), 'battlegrounds', 'Solo implies Battlegrounds');
   assert.equal(cabinetQuery(filters('?mode=standard&duos=0')), '?mode=standard', 'no Solo outside Battlegrounds');
   assert.equal(historyNarrowed(parseCabinetFilters('?duos=0')), true);

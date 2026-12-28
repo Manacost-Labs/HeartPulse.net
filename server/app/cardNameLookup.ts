@@ -30,6 +30,39 @@ function printedMechanics(raw: unknown): MinionKeyword[] {
   return out;
 }
 
+/** Printed stats, rarity, tavern tier and icons of the cards that have any, by card id. */
+function buildMeta(list: RawCard[]): Map<string, BoardCardMeta> {
+  const statsByDbf = new Map<number, { attack?: number; health?: number }>();
+  for (const card of list) {
+    if (Number.isSafeInteger(card?.dbfId) && (card.dbfId as number) > 0) {
+      statsByDbf.set(card.dbfId as number, { attack: nonNegInt(card.attack), health: nonNegInt(card.health) });
+    }
+  }
+  const next = new Map<string, BoardCardMeta>();
+  for (const card of list) {
+    if (typeof card?.id !== 'string' || !CARD_ID.test(card.id)) continue;
+    const baseAttack = nonNegInt(card.attack);
+    const baseHealth = nonNegInt(card.health);
+    const mechanics = printedMechanics(card.mechanics);
+    const legendary = card.rarity === 'LEGENDARY';
+    const tier = typeof card.techLevel === 'number' && Number.isInteger(card.techLevel) && card.techLevel >= 1 && card.techLevel <= 7
+      ? card.techLevel : undefined;
+    if (baseAttack === undefined && baseHealth === undefined && !legendary && tier === undefined && mechanics.length === 0) continue;
+    const premiumDbf = Number.isSafeInteger(card.battlegroundsPremiumDbfId) ? (card.battlegroundsPremiumDbfId as number) : 0;
+    const premium = premiumDbf > 0 ? statsByDbf.get(premiumDbf) : undefined;
+    next.set(card.id, {
+      ...(baseAttack !== undefined ? { baseAttack } : {}),
+      ...(baseHealth !== undefined ? { baseHealth } : {}),
+      ...(premium?.attack !== undefined ? { goldenBaseAttack: premium.attack } : {}),
+      ...(premium?.health !== undefined ? { goldenBaseHealth: premium.health } : {}),
+      ...(legendary ? { legendary: true } : {}),
+      ...(tier !== undefined ? { tier } : {}),
+      ...(mechanics.length ? { mechanics } : {}),
+    });
+  }
+  return next;
+}
+
 /**
  * Russian card names and lightweight board metadata by card id from
  * HearthstoneJSON, loaded once a day on first use. A failed download is retried
@@ -53,38 +86,6 @@ export function createCardNameLookup(options: { url: string; fetchJson?: (url: s
   let deckCardByDbf = new Map<number, DeckCardInfo>();
   let expiresAt = 0;
   let pending: Promise<Map<string, string>> | null = null;
-
-  function buildMeta(list: RawCard[]): Map<string, BoardCardMeta> {
-    const statsByDbf = new Map<number, { attack?: number; health?: number }>();
-    for (const card of list) {
-      if (Number.isSafeInteger(card?.dbfId) && (card.dbfId as number) > 0) {
-        statsByDbf.set(card.dbfId as number, { attack: nonNegInt(card.attack), health: nonNegInt(card.health) });
-      }
-    }
-    const next = new Map<string, BoardCardMeta>();
-    for (const card of list) {
-      if (typeof card?.id !== 'string' || !CARD_ID.test(card.id)) continue;
-      const baseAttack = nonNegInt(card.attack);
-      const baseHealth = nonNegInt(card.health);
-      const mechanics = printedMechanics(card.mechanics);
-      const legendary = card.rarity === 'LEGENDARY';
-      const tier = typeof card.techLevel === 'number' && Number.isInteger(card.techLevel) && card.techLevel >= 1 && card.techLevel <= 7
-        ? card.techLevel : undefined;
-      if (baseAttack === undefined && baseHealth === undefined && !legendary && tier === undefined && mechanics.length === 0) continue;
-      const premiumDbf = Number.isSafeInteger(card.battlegroundsPremiumDbfId) ? (card.battlegroundsPremiumDbfId as number) : 0;
-      const premium = premiumDbf > 0 ? statsByDbf.get(premiumDbf) : undefined;
-      next.set(card.id, {
-        ...(baseAttack !== undefined ? { baseAttack } : {}),
-        ...(baseHealth !== undefined ? { baseHealth } : {}),
-        ...(premium?.attack !== undefined ? { goldenBaseAttack: premium.attack } : {}),
-        ...(premium?.health !== undefined ? { goldenBaseHealth: premium.health } : {}),
-        ...(legendary ? { legendary: true } : {}),
-        ...(tier !== undefined ? { tier } : {}),
-        ...(mechanics.length ? { mechanics } : {}),
-      });
-    }
-    return next;
-  }
 
   async function load(): Promise<Map<string, string>> {
     if (names && expiresAt > now()) return names;

@@ -3,6 +3,7 @@
  * (docs/specs/player-stats-pages.md, P4). The server owns every number; these
  * only order, group and normalize what it answered.
  */
+import type { GameHistoryPage, HistoryDay, HistoryGame } from './cabinet';
 import type { CabinetFilters } from './cabinetRoutes';
 import type { ArenaRun, ArenaStats, HearthstoneClass, PlayerStatsMode } from './stats';
 
@@ -49,9 +50,9 @@ export function cardCounts(cardIds: readonly string[]): Array<{ cardId: string; 
   return [...counts].map(([cardId, count]) => ({ cardId, count }));
 }
 
-/** The mode the history shows: a hero, Solo or Duos imply Battlegrounds, as the API reads them. */
+/** The mode the history shows: a hero, Solo or Duos imply Battlegrounds and one of the Arenas Arena, as the API reads them. */
 export function historyMode(filters: CabinetFilters): PlayerStatsMode | null {
-  return filters.mode ?? (filters.heroCardId || filters.duos !== null ? 'battlegrounds' : null);
+  return filters.mode ?? (filters.heroCardId || filters.duos !== null ? 'battlegrounds' : filters.underground !== null ? 'arena' : null);
 }
 
 /**
@@ -70,22 +71,46 @@ export function historyFilters(filters: CabinetFilters): CabinetFilters {
     playerClass: battlegrounds ? null : filters.playerClass,
     opponentClass: battlegrounds ? null : filters.opponentClass,
     deckId: mode === null || mode === 'standard' || mode === 'wild' ? filters.deckId : null,
+    underground: mode === 'arena' ? filters.underground : null,
   };
 }
 
 /** The patch of a mode switch: it keeps the period and drops what the new mode cannot filter by. */
 export function historyModePatch(filters: CabinetFilters, mode: PlayerStatsMode | null): Partial<CabinetFilters> {
   const next = historyFilters({ ...filters, mode, heroCardId: mode === 'battlegrounds' ? filters.heroCardId : null,
-    duos: mode === 'battlegrounds' ? filters.duos : null });
+    duos: mode === 'battlegrounds' ? filters.duos : null, underground: mode === 'arena' ? filters.underground : null });
   return { mode, duos: next.duos, heroCardId: next.heroCardId, playerClass: next.playerClass, opponentClass: next.opponentClass,
-    deckId: next.deckId };
+    deckId: next.deckId, underground: next.underground };
 }
 
 /** Whether anything but the page narrows the history (so «Сбросить фильтры» has something to reset). */
 export function historyNarrowed(filters: CabinetFilters): boolean {
   return filters.period !== 'all' || filters.mode !== null || filters.duos !== null || filters.playerClass !== null
-    || filters.opponentClass !== null || filters.heroCardId !== null || filters.deckId !== null;
+    || filters.opponentClass !== null || filters.heroCardId !== null || filters.deckId !== null
+    || filters.underground !== null || filters.result !== null || filters.search !== null;
 }
+
+export type HistoryDayGroup = { day: string; games: HistoryGame[]; summary: HistoryDay | null };
+
+/** The page's games by day, newest day first; null when the server sent no days (an older one). */
+export function historyDayGroups({ games, days }: Pick<GameHistoryPage, 'games' | 'days'>): HistoryDayGroup[] | null {
+  if (!days) return null;
+  // The day of the viewer's time zone, the one the server was asked to use; Canadian English writes it as year-month-day.
+  const dayOf = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const summaries = new Map(days.map(day => [day.day, day]));
+  const groups: HistoryDayGroup[] = [];
+  for (const game of games) {
+    const day = dayOf.format(game.startedAt);
+    const last = groups.at(-1);
+    if (last?.day === day) last.games.push(game);
+    else groups.push({ day, games: [game], summary: summaries.get(day) ?? null });
+  }
+  return groups;
+}
+
+const STALE_AFTER_MS = 14 * 86_400_000;
+/** Whether the newest game is old enough to ask if the app still sends games to this account. */
+export const gamesAreStale = (lastGameAt: number | null | undefined, now = Date.now()) => Boolean(lastGameAt) && now - Number(lastGameAt) > STALE_AFTER_MS;
 
 /** Page numbers around the current one, with the first and the last and `null` for a gap: 1 … 4 5 6 … 20. */
 export function pageWindow(page: number, totalPages: number): Array<number | null> {

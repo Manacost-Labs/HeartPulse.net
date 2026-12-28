@@ -56,6 +56,12 @@ export const OVERVIEW_FIXTURE: StatsOverview = {
       complete: true, underground: true },
   },
   latestGames: LATEST_GAMES_FIXTURE,
+  latestDecks: [
+    { format: 'standard', key: 'deck:blood', id: 'AbCdEfGh12345678', deckCode: null, deckName: 'Blood DK', archetype: 'Blood Death Knight',
+      playerClass: 'DEATHKNIGHT', lastPlayedAt: NOW - 3 * 3_600_000, games: 41, wins: 26 },
+    { format: 'wild', key: 'deck:lock', id: 'ZyXwVuTs98765432', deckCode: null, deckName: null, archetype: null,
+      playerClass: 'WARLOCK', lastPlayedAt: NOW - 2 * DAY, games: 3, wins: 1 },
+  ],
   cards: { BG20_HERO_242: 'Гафф Рунический Тотем', BG20_HERO_101: 'Зирелла' },
 };
 

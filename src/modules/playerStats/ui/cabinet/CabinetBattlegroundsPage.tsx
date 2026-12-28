@@ -2,14 +2,16 @@ import { ArrowRight } from 'lucide-react';
 import { useBattlegroundsStats } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import { battlegroundsGamesAsHistory } from '../../model/cabinetBattlegrounds';
-import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
-import { formatDuration, formatNumber, formatPercent, formatSigned } from '../../model/format';
+import { cabinetHref, gamePath, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
+import { formatDuration, formatNumber, formatPercent, formatPlayedDay, formatSigned } from '../../model/format';
 import type { BattlegroundsStats } from '../../model/stats';
 import { PlacementBars } from '../PlacementBars';
 import { RatingTimeline } from '../RatingTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
 import { useBattlegroundsQueue, useCabinet } from './CabinetContext';
 import { CabinetGlobalNote, CabinetHeroTable, signTone } from './CabinetBattlegroundsParts';
+import { CabinetPlaceLanes } from './CabinetPlaceLanes';
+import { CabinetStage } from './CabinetStage';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 
 function summaryKpis(stats: BattlegroundsStats): CabinetKpi[] {
@@ -30,6 +32,17 @@ function summaryKpis(stats: BattlegroundsStats): CabinetKpi[] {
   return items;
 }
 
+/** The strongest final board of the period and the way to its game. */
+function StrongestTable({ stats }: { stats: BattlegroundsStats }) {
+  const { strongest } = stats;
+  if (!strongest) return null;
+  return <CabinetStage id="bg-strongest" title="Самый сильный стол" name={stats.cards[strongest.heroCardId] ?? 'Герой'} heroCardId={strongest.heroCardId}
+    figure={`${strongest.placement}-е место`}
+    facts={[formatPlayedDay(strongest.startedAt), strongest.tavernTier ? `Уровень таверны ${strongest.tavernTier}` : null,
+      strongest.rating === null ? null : `Рейтинг ${formatNumber(strongest.rating)}${strongest.delta === null ? '' : ` (${formatSigned(strongest.delta)})`}`]}
+    link={{ href: gamePath(strongest.id), label: 'Открыть игру' }} visual={{ board: strongest.board, names: stats.cards, cardMeta: stats.cardMeta }} />;
+}
+
 /** The page body for one answer; exported for the markup tests and Storybook. */
 export function CabinetBattlegroundsBody({ stats, filters }: { stats: BattlegroundsStats; filters: Filters }) {
   const { modes } = useCabinet();
@@ -40,15 +53,19 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
       : <CabinetEmpty title="В этом режиме пока нет игр" text="Сыграйте с запущенным приложением Hearthpulse, и игры появятся здесь." />;
   }
   const withGlobal = stats.global.availability === 'available';
+  const { placements, averagePlacement } = stats.summary;
+  const lanes = stats.placeGames?.some(games => games.length > 0) ? stats.placeGames : null;
   return (
     <>
+      <StrongestTable stats={stats} />
       <CabinetSection id="bg-summary" title="Результаты за период" lead>
         <CabinetKpis items={summaryKpis(stats)} label="Итоги Полей сражений" />
       </CabinetSection>
       <div className="player-cabinet-pair">
         <CabinetSection id="bg-places" title="Распределение мест"
-          description="Черта — среднее место.">
-          <PlacementBars counts={stats.summary.placements} average={stats.summary.averagePlacement} label="Распределение мест" />
+          description={lanes ? undefined : 'Черта — среднее место.'}>
+          {lanes ? <CabinetPlaceLanes counts={placements} games={lanes} names={stats.cards} />
+            : <PlacementBars counts={placements} average={averagePlacement} label="Распределение мест" />}
         </CabinetSection>
         {stats.ratingSeries.length > 1 ? (
           <CabinetSection id="bg-rating" title="Рейтинг по играм">
@@ -64,7 +81,7 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
         actions={<a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { ...bracket, mode: 'battlegrounds' })}>
           Вся история<ArrowRight size={15} aria-hidden="true" /></a>}>
         <ul className="player-cabinet-games">
-          {battlegroundsGamesAsHistory(stats).map(game => <CabinetGameRow key={game.id} game={game} names={stats.cards} />)}
+          {battlegroundsGamesAsHistory(stats).map(game => <CabinetGameRow key={game.id} game={game} names={stats.cards} cardMeta={stats.cardMeta} art />)}
         </ul>
       </CabinetSection>
     </>

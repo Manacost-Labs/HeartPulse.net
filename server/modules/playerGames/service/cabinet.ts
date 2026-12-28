@@ -64,6 +64,37 @@ function constructedOverview(stats: ConstructedStats): StatsOverview['standard']
     series: stats.rankSeries.slice(-OVERVIEW_SERIES_POINTS).map(point => ({ startedAt: point.startedAt, value: point.value, rank: point.rank })) };
 }
 
+/** Stored games as the cabinet shows them: one game by its id, and what a page of rows needs beyond the cached list. */
+function createGameReader(stats: PlayerStatsService, loadEvent: LoadStatisticsEvent | undefined) {
+  /** One stored game of the account, or null for a missing id, another account's event, a run record or an event without statistics. */
+  function readGame(userId: string, gameId: string): { event: StatisticsEvent; read: PlayerGame } | null {
+    const event = loadEvent?.(userId, gameId);
+    const read = event ? statisticsFromEvent(event, stats.now()) : null;
+    return event && read && 'mode' in read ? { event, read } : null;
+  }
+
+  /** Fills what the rows shown need beyond the cached list: live replay links, final boards, key cards and the names. */
+  async function present(userId: string, shown: HistoryGame[]): Promise<Pick<GameHistoryPage, 'games' | 'cards' | 'cardMeta'>> {
+    const replays = stats.replaysOf(userId, shown.map(row => row.id));
+    const read = shown.map(row => readGame(userId, row.id)?.read ?? null);
+    const deckCode = (game: PlayerGame | null) => (game?.mode === 'arena' ? game.arena.deckCode
+      : game && game.mode !== 'battlegrounds' ? game.constructed.deckCode : null);
+    const keyCards = await stats.deckCards.keyCards(read.map(deckCode));
+    const games = shown.map((row, index): HistoryGame => {
+      const game = read[index];
+      const replayId = replays[row.id] ?? null;
+      if (row.mode !== 'battlegrounds') return { ...row, replayId, keyCards: keyCards.of(deckCode(game)) };
+      return { ...row, replayId, board: game?.mode === 'battlegrounds' ? game.battlegrounds.finalBoard : [] };
+    });
+    const minions = [...new Set(games.flatMap(row => (row.mode === 'battlegrounds' ? row.board.map(minion => minion.cardId) : [])))];
+    const heroes = [...new Set(games.flatMap(row => (row.mode === 'battlegrounds' ? [row.heroCardId] : [])))];
+    const [names, cardMeta] = await Promise.all([stats.cardNames([...heroes, ...minions]), stats.cardMeta(minions)]);
+    return { games, cards: { ...names, ...keyCards.names }, ...(cardMeta ? { cardMeta } : {}) };
+  }
+
+  return { readGame, present };
+}
+
 /**
  * The cabinet's reads on top of the statistics service: the paginated game
  * history, one game, one hero or deck, and the overview. Every read is scoped
@@ -90,31 +121,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     return value;
   }
 
-  /** One stored game of the account, or null for a missing id, another account's event, a run record or an event without statistics. */
-  function readGame(userId: string, gameId: string): { event: StatisticsEvent; read: PlayerGame } | null {
-    const event = loadEvent?.(userId, gameId);
-    const read = event ? statisticsFromEvent(event, stats.now()) : null;
-    return event && read && 'mode' in read ? { event, read } : null;
-  }
-
-  /** Fills what the rows shown need beyond the cached list: live replay links, final boards, key cards and the names. */
-  async function present(userId: string, shown: HistoryGame[]): Promise<Pick<GameHistoryPage, 'games' | 'cards' | 'cardMeta'>> {
-    const replays = stats.replaysOf(userId, shown.map(row => row.id));
-    const read = shown.map(row => readGame(userId, row.id)?.read ?? null);
-    const deckCode = (game: PlayerGame | null) => (game?.mode === 'arena' ? game.arena.deckCode
-      : game && game.mode !== 'battlegrounds' ? game.constructed.deckCode : null);
-    const keyCards = await stats.deckCards.keyCards(read.map(deckCode));
-    const games = shown.map((row, index): HistoryGame => {
-      const game = read[index];
-      const replayId = replays[row.id] ?? null;
-      if (row.mode !== 'battlegrounds') return { ...row, replayId, keyCards: keyCards.of(deckCode(game)) };
-      return { ...row, replayId, board: game?.mode === 'battlegrounds' ? game.battlegrounds.finalBoard : [] };
-    });
-    const minions = [...new Set(games.flatMap(row => (row.mode === 'battlegrounds' ? row.board.map(minion => minion.cardId) : [])))];
-    const heroes = [...new Set(games.flatMap(row => (row.mode === 'battlegrounds' ? [row.heroCardId] : [])))];
-    const [names, cardMeta] = await Promise.all([stats.cardNames([...heroes, ...minions]), stats.cardMeta(minions)]);
-    return { games, cards: { ...names, ...keyCards.names }, ...(cardMeta ? { cardMeta } : {}) };
-  }
+  const { readGame, present } = createGameReader(stats, loadEvent);
 
   /** The rows the filters leave, newest first. */
   async function filteredRows(rows: HistoryGame[], filters: GameHistoryFilters): Promise<HistoryGame[]> {

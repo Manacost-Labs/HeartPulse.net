@@ -17,13 +17,13 @@ import { GameTimeline } from '../../GameTimeline';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton } from '../CabinetParts';
 import { CabinetCompareNote, CabinetLatestGames, constructedMetrics } from './CabinetConstructedPage';
 import { CabinetCopyDeckCode } from './CabinetCopyDeckCode';
+import { CabinetDeckList } from './CabinetDeckList';
 import { CabinetWinrateRows } from './CabinetWinrateRows';
 import './CabinetConstructed.css';
 
 type Format = 'standard' | 'wild';
 type Deck = NonNullable<DeckStatsAnswer['deck']>;
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
-
 
 function WinrateLine({ points }: { points: DeckLinePoint[] }) {
   return (
@@ -63,6 +63,11 @@ export function CabinetDeckBody({ answer, deck, format, deckId, filters, history
         <CabinetKpis items={metrics} />
         <CabinetCompareNote availability={answer.global.availability} />
       </CabinetSection>
+      {answer.cardList?.length ? (
+        <CabinetSection id="cabinet-deck-cards" title="Состав колоды">
+          <CabinetDeckList cards={answer.cardList} />
+        </CabinetSection>
+      ) : null}
       {line.length ? (
         <CabinetSection id="cabinet-deck-trend" title="Винрейт колоды"
           description="После каждой из последних игр колоды, до 50.">

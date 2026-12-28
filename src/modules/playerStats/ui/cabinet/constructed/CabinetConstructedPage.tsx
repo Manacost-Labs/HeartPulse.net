@@ -5,15 +5,17 @@ import { useConstructedStats, useGameHistory } from '../../../hooks/cabinetData'
 import { useCabinetFilters } from '../../../hooks/useCabinetFilters';
 import type { GameHistoryPage } from '../../../model/cabinet';
 import { cabinetHref, type CabinetFilters as Filters } from '../../../model/cabinetRoutes';
-import { cabinetDeckRows, firstCoinSplit, opponentArchetypeRows } from '../../../model/constructedCabinet';
+import { cabinetDeckRows, firstCoinSplit, type CabinetDeckRow } from '../../../model/constructedCabinet';
 import { winrateTone } from '../../../model/profileView';
-import { MODE_LABELS, formatDuration, formatNumber, formatPercent, formatRecord, rankLabel } from '../../../model/format';
+import { pluralRu } from '../../../../../shared/text/pluralRu';
+import { MODE_LABELS, formatDuration, formatNumber, formatPercent, formatPlayedDay, formatRecord, pluralGames, rankLabel } from '../../../model/format';
 import type { ConstructedStats } from '../../../model/stats';
 import { RankTimeline } from '../../RankTimeline';
 import { CabinetGameRow } from '../CabinetGameRow';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from '../CabinetParts';
 import { CabinetDeckTable, toneWord } from './CabinetDeckTable';
-import { CabinetWinrateRows } from './CabinetWinrateRows';
+import { CabinetStage } from '../CabinetStage';
+import { CabinetBreakdown } from './CabinetBreakdown';
 import './CabinetConstructed.css';
 
 type Format = 'standard' | 'wild';
@@ -37,6 +39,12 @@ export function constructedMetrics(stats: Pick<ConstructedStats, 'games' | 'summ
   }
   for (const side of firstCoinSplit(summary)) {
     metrics.push({ label: side.label, value: formatPercent(side.rate), tone: toneWord(side.tone), caption: formatRecord(side) });
+  }
+  // One result is no streak yet.
+  if (summary.streak && summary.streak.games > 1) {
+    const { result, games } = summary.streak;
+    metrics.push({ label: 'Серия сейчас', tone: result === 'win' ? 'better' : 'worse', value: `${games} ${result === 'win'
+      ? pluralRu(games, 'победа', 'победы', 'побед') : pluralRu(games, 'поражение', 'поражения', 'поражений')}` });
   }
   if (summary.averageDurationSeconds !== null) {
     metrics.push({ label: 'Средняя игра', value: formatDuration(summary.averageDurationSeconds),
@@ -67,16 +75,26 @@ export function CabinetLatestGames({ id, title, history, allHref, allLabel, oppo
         : !history.data ? <CabinetSkeleton blocks={1} />
           : games.length ? (
             <ul className="player-cabinet-games">
-              {games.map(game => <CabinetGameRow key={game.id} game={game} names={history.data?.cards ?? {}} opponentFirst={opponentFirst} />)}
+              {games.map(game => <CabinetGameRow key={game.id} game={game} names={history.data?.cards ?? {}} art={!opponentFirst} opponentFirst={opponentFirst} />)}
             </ul>
           ) : <p className="player-cabinet-muted">Игр нет.</p>}
     </CabinetSection>
   );
 }
 
+/** The deck played most in the period, with the cards it is known by. */
+function FavouriteDeck({ deck, format, filters, names }: { deck: CabinetDeckRow | undefined; format: Format; filters: Filters; names: Record<string, string> }) {
+  if (!deck?.keyCards?.length) return null;
+  return <CabinetStage id="cabinet-constructed-stage" title="Самая частая колода" name={deck.title} playerClass={deck.playerClass}
+    figure={formatPercent(deck.rate)} tone={toneWord(deck.tone, deck.low)}
+    facts={[deck.subtitle, `${pluralGames(deck.games)}, ${deck.record}`, `Последняя игра ${formatPlayedDay(deck.lastPlayedAt)}`]}
+    link={deck.id ? { href: cabinetHref({ section: format, deckId: deck.id }, { period: filters.period }), label: 'Открыть колоду' } : null}
+    visual={{ cards: deck.keyCards, names }} />;
+}
+
 /**
  * The body of `/me/standard/` and `/me/wild/` for one answer: numbers, rank
- * line, decks, matchups, opponent archetypes and the latest games.
+ * line, decks, matchups, the win rate split every way and the latest games.
  * `matchupGrid` is the heat grid of the account's statistics views
  * (`src/features/playerStats`), passed in by the page's composition.
  */
@@ -86,10 +104,10 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
   matchupGrid?: (stats: ConstructedStats) => ReactNode;
 }) {
   const decks = useMemo(() => cabinetDeckRows(stats), [stats]);
-  const opponents = useMemo(() => opponentArchetypeRows(stats), [stats]);
   const compare = stats.global.availability === 'available';
   return (
     <>
+      <FavouriteDeck deck={decks[0]} format={format} filters={filters} names={stats.cards ?? {}} />
       <CabinetSection id="cabinet-constructed-summary" title="Результаты за период" lead>
         <CabinetKpis items={constructedMetrics(stats)} />
       </CabinetSection>
@@ -101,7 +119,7 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
       ) : null}
       <CabinetSection id="cabinet-constructed-decks" title="Мои колоды">
         <CabinetCompareNote availability={stats.global.availability} />
-        <CabinetDeckTable rows={decks} format={format} period={filters.period} compare={compare} />
+        <CabinetDeckTable rows={decks} names={stats.cards ?? {}} format={format} period={filters.period} compare={compare} />
       </CabinetSection>
       {matchupGrid && stats.opponentClasses.length ? (
         <CabinetSection id="cabinet-constructed-matchups" title="Ваш класс против классов соперников"
@@ -109,12 +127,7 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
           <div className="player-cabinet-heat">{matchupGrid(stats)}</div>
         </CabinetSection>
       ) : null}
-      {opponents.length ? (
-        <CabinetSection id="cabinet-constructed-opponents" title="Архетипы соперников"
-          description="Все игры за период, где трекер узнал архетип соперника.">
-          <CabinetWinrateRows rows={opponents} label="Архетипы соперников" showClass />
-        </CabinetSection>
-      ) : null}
+      <CabinetBreakdown stats={stats} period={filters.period} />
       <CabinetLatestGames id="cabinet-constructed-latest" title="Последние игры" history={history}
         allHref={cabinetHref({ section: 'games' }, { mode: format, period: filters.period })} allLabel="Вся история" />
     </>

@@ -5,18 +5,18 @@
  */
 import type { HistoryGame } from './cabinet';
 import type { BattlegroundsStats, HeroStats } from './stats';
-import { heroPickRate, heroTopHalfRate } from './heroTable';
+import { heroCombatRate, heroPickRate, heroTopHalfRate } from './heroTable';
 
 /** Fewer games than this on a hero (or rounds on a turn) is a small sample: shown muted. */
 export const CABINET_LOW_SAMPLE = 3;
 
-export type HeroSortKey = 'games' | 'averagePlacement' | 'top4' | 'netRating' | 'pickRate';
+export type HeroSortKey = 'games' | 'averagePlacement' | 'top4' | 'netRating' | 'combat' | 'pickRate';
 export type SortDirection = 'asc' | 'desc';
 export type HeroSort = { key: HeroSortKey; direction: SortDirection };
 
 /** The first click on a column sorts best first: fewer places is better, more of the rest. */
 export const HERO_SORT_FIRST: Record<HeroSortKey, SortDirection> = {
-  games: 'desc', averagePlacement: 'asc', top4: 'desc', netRating: 'desc', pickRate: 'desc',
+  games: 'desc', averagePlacement: 'asc', top4: 'desc', netRating: 'desc', combat: 'desc', pickRate: 'desc',
 };
 
 export const DEFAULT_HERO_SORT: HeroSort = { key: 'games', direction: 'desc' };
@@ -27,6 +27,7 @@ function sortValue(hero: HeroStats, key: HeroSortKey): number | null {
     case 'averagePlacement': return hero.averagePlacement;
     case 'top4': return heroTopHalfRate(hero);
     case 'netRating': return hero.netRating;
+    case 'combat': return heroCombatRate(hero);
     default: return heroPickRate(hero);
   }
 }
@@ -48,7 +49,9 @@ export function nextHeroSort(current: HeroSort, key: HeroSortKey): HeroSort {
   return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' };
 }
 
-/** «Последние игры» of the mode answer as history rows, so they open `/me/games/<id>/` like everywhere else. */
-export function battlegroundsGamesAsHistory(stats: Pick<BattlegroundsStats, 'recentGames' | 'duos'>, limit = 10): HistoryGame[] {
-  return stats.recentGames.slice(0, limit).map(game => ({ ...game, mode: 'battlegrounds' as const, duos: stats.duos }));
+/** «Последние игры» of the mode answer as history rows; the boards come from the rating line, which has the same games. */
+export function battlegroundsGamesAsHistory(stats: Pick<BattlegroundsStats, 'recentGames' | 'ratingSeries' | 'duos'>, limit = 10): HistoryGame[] {
+  const points = new Map(stats.ratingSeries.map(point => [point.id, point]));
+  return stats.recentGames.slice(0, limit).map(game => ({ ...game, mode: 'battlegrounds' as const, duos: stats.duos,
+    tavernTier: points.get(game.id)?.tavernTier, board: points.get(game.id)?.board }));
 }

@@ -100,3 +100,17 @@
   .player-cabinet-table tbody th a img { width: 28px; height: 28px; }
   .player-cabinet-table tbody th a span { overflow-wrap: anywhere; }
 }
+
+/* Places as lanes of the heroes that took them, newest first. The line shows as many whole portraits as fit. */
+.player-cabinet-lanes { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: space-between; margin: 0; padding: 8px 20px; border-radius: 8px; background: var(--g-surface); list-style: none; }
+.player-cabinet-lanes li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) 5.4rem; align-items: center; gap: 12px; padding: 5px 0; font-variant-numeric: tabular-nums; }
+.player-cabinet-lanes li + li { border-top: 1px solid var(--g-line); }
+.player-cabinet-lanes strong { color: var(--g-soft); font: 600 17px/1 var(--g-heading); }
+.player-cabinet-lanes li[data-top] strong { color: var(--g-win); }
+.player-cabinet-lanes__games { display: flex; flex-wrap: wrap; gap: 4px; height: 34px; overflow: hidden; }
+.player-cabinet-lanes__games img { display: block; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; object-view-box: inset(15% 25% 49% 25%); }
+.player-cabinet-lanes__games a:hover img { outline: 2px solid var(--g-gold); outline-offset: -2px; }
+.player-cabinet-lanes__share { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+.player-cabinet-lanes__share b { font-weight: 500; }
+.player-cabinet-lanes__share small { min-width: 1.6rem; color: var(--g-soft); font-size: 14px; text-align: right; }
+@media (max-width: 599px) { .player-cabinet-lanes { padding: 6px 14px; } .player-cabinet-lanes li { gap: 8px; } }

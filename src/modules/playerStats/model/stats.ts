@@ -60,6 +60,9 @@ export type HeroStats = {
   } | null;
 };
 
+/** The strongest final board of the answer and the game it belongs to. */
+export type StrongestBoard = Omit<RatingPoint, 'rating' | 'anomalyCardId'> & { rating: number | null };
+
 export type BattlegroundsStats = {
   mode: 'battlegrounds';
   period: StatsPeriod;
@@ -76,6 +79,10 @@ export type BattlegroundsStats = {
     timePlayedSeconds: number;
   };
   ratingSeries: RatingPoint[];
+  /** Null without a saved board and on a public profile; absent from servers before it existed, like `placeGames`. */
+  strongest?: StrongestBoard | null;
+  /** The latest games per place, newest first; empty on a public profile. */
+  placeGames?: Array<Array<{ id: string; heroCardId: string }>>;
   heroes: HeroStats[];
   recentGames: RecentBattlegroundsGame[];
   global: { availability: GlobalAvailability; mmr: GlobalMmrFilter };
@@ -100,6 +107,8 @@ export type ConstructedStats = {
     bestRank: LadderRank | null;
     first: WinLoss;
     coin: WinLoss;
+    /** Equal results in a row up to the newest game; absent from servers before it existed. */
+    streak?: { result: 'win' | 'loss'; games: number } | null;
   };
   rankSeries: Array<{ id: string; startedAt: number; result: string; playerClass: HearthstoneClass; rank: LadderRank; value: number }>;
   decks: Array<WinLoss & { key: string;
@@ -107,15 +116,21 @@ export type ConstructedStats = {
     id?: string; deckCode: string | null; deckName: string | null; archetype: string | null;
     playerClass: HearthstoneClass; lastPlayedAt: number;
     /** The deck's latest results, oldest first (at most 30); missing in answers cached before it existed. */
-    results?: Array<'win' | 'loss' | 'tie'> }>;
+    results?: Array<'win' | 'loss' | 'tie'>;
+    /** The cards the deck is known by; absent from servers before they existed. */
+    keyCards?: string[] }>;
   archetypes: Array<WinLoss & { archetype: string; playerClass: HearthstoneClass; globalWinrate: number | null }>;
   classes: Array<WinLoss & { playerClass: HearthstoneClass; globalWinrate: number | null }>;
   opponentClasses: Array<WinLoss & { opponentClass: HearthstoneClass }>;
   /** Every game of the period with a recognised opponent archetype, most met first; absent from servers before it existed. */
   opponentArchetypes?: Array<WinLoss & { opponentArchetype: string; opponentClass: HearthstoneClass }>;
   matchups: Array<WinLoss & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass }>;
+  /** Results by the length of a game in turns (`to` null: and longer); absent from servers before it existed. */
+  lengths?: Array<WinLoss & { from: number; to: number | null }>;
   recentGames: RecentConstructedGame[];
   global: { availability: GlobalAvailability };
+  /** Names of the decks' key cards. */
+  cards?: Record<string, string>;
 };
 
 export type ArenaRun = {
@@ -128,6 +143,8 @@ export type ArenaRun = {
   lastPlayedAt: number;
   complete: boolean;
   underground: boolean;
+  deckCode?: string | null;
+  keyCards?: string[];
 };
 
 export type ArenaStats = {
@@ -153,8 +170,12 @@ export type ArenaStats = {
   classes: Array<WinLoss & { playerClass: HearthstoneClass; runs: number; averageWins: number | null }>;
   recentGames: RecentArenaGame[];
   global: { availability: GlobalAvailability };
+  /** Names of the runs' key cards. */
+  cards?: Record<string, string>;
 };
 
 export type PlayerStats = BattlegroundsStats | ConstructedStats | ArenaStats;
 
-export type PlayerStatsQuery = { mode: PlayerStatsMode; period: StatsPeriod; duos: boolean; mmr: GlobalMmrFilter };
+export type PlayerStatsQuery = { mode: PlayerStatsMode; period: StatsPeriod; duos: boolean; mmr: GlobalMmrFilter;
+  /** Arena only: one of the two Arenas; both when absent. */
+  underground?: boolean | null };

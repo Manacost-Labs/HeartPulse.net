@@ -60,6 +60,7 @@
         "tests/player-stats-app-data.test.tsx",
         "tests/player-cabinet-ids.test.ts",
         "tests/player-cabinet-cache.test.ts",
+        "tests/player-cabinet-app-functions.test.tsx",
         "tests/player-games-global-cache.test.ts",
         "tests/account-tracker-data-client.test.ts",
         "tests/font-faces.test.mjs",

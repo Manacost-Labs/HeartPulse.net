@@ -317,7 +317,9 @@ token, no CORS; 401 without a session, 400 for an unknown parameter value,
 (default), `7`, `30`, `90` days or `season` (since the first day of the
 current month, the Hearthstone ranked season, counted in UTC); for
 Battlegrounds `duos` `0`/`1` and `mmr`, the global bracket `TOP_50_PERCENT`
-(default), `TOP_20_PERCENT`, `TOP_5_PERCENT` or `TOP_1_PERCENT`. The server
+(default), `TOP_20_PERCENT`, `TOP_5_PERCENT` or `TOP_1_PERCENT`; for Arena
+`underground` `0` or `1`, one of the two Arenas (both when absent; the
+public copy does not take it). The server
 reads at most the newest 5 000 events of the mode and period (Battlegrounds:
 Solo and Duos together; Standard and Wild together), then filters.
 
@@ -330,21 +332,31 @@ account drops its cache.
   played, placement counts 1–8, top-4 rate, first places), `ratingSeries`
   (per game: time, hero, placement, rating after, change, final board),
   `heroes` (games, net rating, average placement, placement counts, combat
-  win rate by turn, times offered/picked when the client sent hero options).
+  win rate by turn, times offered/picked when the client sent hero options),
+  `strongest` (the final board with the most attack and health together and
+  its game; null without a board) and `placeGames` (per place, the newest 40
+  games: id and hero). The public copy has neither.
 - Standard and Wild: `summary` (games, wins, win rate, average duration and
-  turns, time played, best and current rank, coin/first split; ranks as read
-  under `constructed_match` above), `rankSeries` (each ranked game's rank),
+  turns, time played, best and current rank, coin/first split, `streak` of
+  equal results up to the newest game; ranks as read under
+  `constructed_match` above), `rankSeries` (each ranked game's rank),
   `decks` (each with `results`: its latest results, oldest first, at most
   30, for the deck's win rate line; the public copy keeps them, since
   results carry no time), `archetypes`, `opponentClasses`,
   `opponentArchetypes` (every game of the answer whose opponent archetype the
   tracker recognised, by opponent class and archetype, at most 40 rows; empty
-  in the public copy), `matchups` (own class × opponent class).
+  in the public copy), `matchups` (own class × opponent class), `lengths`
+  (results by turns: 1–5, 6–7, 8–9, 10–11, 12 and more).
 - Arena: `summary` (runs, average wins, best run, `fullRuns` that reached all
   the wins of their Arena, `byArena` with the runs and average wins of
   `regular` and `underground` apart, game win rate, time played), `runs`,
   `classes`. Averages, also of a class, count finished runs only and are null
-  without one, so a run just started does not pull them down.
+  without one, so a run just started does not pull them down. `byArena` names
+  both Arenas also in an answer about one. A run has the `deckCode` of its
+  newest game that carries one; the public copy leaves it out.
+- `keyCards` of a deck or a run: up to six card ids it is known by, its
+  legendaries first and then the most expensive cards, as the app picks them;
+  empty when the code does not read. `cards` names them.
 
 Every mode also has `recentGames`: up to 50 newest games of the answer
 (Battlegrounds: of the chosen Solo or Duos), newest first, each with `id`
@@ -384,8 +396,9 @@ read 503.
   (`games`, `wins`, `winrate`, `currentRank`, `bestRank`, `series` of
   `{ startedAt, value, rank }`), `arena` (`runs`, `games`, `averageWins`,
   `gameWinrate`, `bestRun`); series oldest first, at most 100 points;
-  `latestGames` (the newest 10 history rows of every mode) and `cards` (their
-  hero names).
+  `latestGames` (the newest 10 history rows of every mode), `latestDecks` (the
+  three decks played last, with `format`), `lastGameAt` (the newest game of
+  the whole history, whatever the period) and `cards` (the names shown).
 - `GET /api/account/game-stats/battlegrounds/heroes/<heroCardId>?period&duos&mmr`:
   the Battlegrounds answer computed from this hero's games only, plus `hero`
   (its `heroes` entry, or null without games); `cards` always names the hero,
@@ -393,21 +406,32 @@ read 503.
 - `GET /api/account/game-stats/<standard|wild>/decks/<deckId>?period`: the
   constructed answer computed from this deck's games only (its
   `opponentArchetypes` are the deck's), plus `deck` (its `decks` entry, or
-  null).
+  null) and `cardList` (every card with name, cost, count and `legendary`,
+  by cost; empty when the code does not read).
 - `GET /api/account/games`: the game history, newest first, 20 per page. Query:
   `mode` (any when absent), `duos` `0` (Solo only) or `1` (Duos only; either
   implies Battlegrounds, absent means both), `period`, `class` and
   `opponentClass` (Standard, Wild, Arena), `hero` (a hero card id; implies
-  Battlegrounds), `deck` (a deck id; Standard or Wild), `page` (1–10 000).
+  Battlegrounds), `deck` (a deck id; Standard or Wild), `underground` (`0`
+  or `1`; implies Arena), `result` (`win`, `loss`), `search` (at most 60
+  characters; every word must be in the hero's name, or in the deck,
+  archetype or class names), `tz` (an IANA time zone for `days`, UTC when
+  absent), `page` (1–10 000).
   Answer: `games` (rows: `id`, `mode`, `startedAt`, `durationSeconds`, `result`,
   `turns`, `replayId`; Battlegrounds `heroCardId`, `placement`, `duos`,
   `ratingAfter`, `delta`; Standard and Wild `playerClass`, `opponentClass`,
   `deckId`, `deckName`, `archetype`, `opponentArchetype`, `ranked`, `rankAfter`,
   `rank` (as in `recentGames`);
-  Arena `playerClass`, `opponentClass`, `runId`, `gameNumber`, `underground`),
+  Arena `playerClass`, `opponentClass`, `runId`, `gameNumber`, `underground`;
+  Battlegrounds rows also have `tavernTier` and the final `board`, the others
+  `keyCards`),
+  `days` (every day of the page: `day`, `games`, `wins`, `losses`,
+  `averagePlacement`, summed over the whole filtered day; places are neither
+  wins nor losses),
   `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`), `truncated`
-  (the 5 000 bound was reached; older games are not counted) and `cards` (hero
-  names of the page). A page past the end has no games. The rows of an account,
+  (the 5 000 bound was reached; older games are not counted), `cards` (names
+  of the page) and `cardMeta` of its minions. A page past the end has no
+  games. The rows of an account,
   mode family and period are cached for five minutes and dropped with the
   statistics cache when events are stored or deleted; `replayId` is looked up on
   every answer.

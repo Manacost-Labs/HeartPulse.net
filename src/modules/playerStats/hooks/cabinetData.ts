@@ -25,7 +25,7 @@ export const useStatsOverview = (filters: CabinetFilters | null) => useRequest(f
 export const useBattlegroundsStats = (bracket: Bracket | null) => useRequest(bracket && battlegroundsRequest(bracket));
 export const useConstructedStats = (format: 'standard' | 'wild', filters: CabinetFilters | null) =>
   useRequest(filters && constructedRequest(format, filters.period));
-export const useArenaStats = (filters: CabinetFilters | null) => useRequest(filters && arenaRequest(filters.period));
+export const useArenaStats = (filters: CabinetFilters | null) => useRequest(filters && arenaRequest(filters.period, filters.underground));
 export const useGameHistory = (filters: CabinetFilters | null) => useRequest(filters && historyRequest(filters));
 export const useGameDetail = (gameId: string) => useRequest(gameRequest(gameId));
 export const useHeroStats = (heroCardId: string, bracket: Bracket | null) => useRequest(bracket && heroRequest(heroCardId, bracket));

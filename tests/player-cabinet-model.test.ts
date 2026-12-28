@@ -12,6 +12,7 @@ import {
   overviewUrl,
 } from '../src/modules/playerStats/api/cabinetApi';
 import {
+  DEFAULT_CABINET_FILTERS,
   cabinetHref,
   cabinetPath,
   cabinetQuery,
@@ -35,7 +36,7 @@ test('filters round-trip through the address and drop defaults', () => {
   assert.equal(cabinetQuery({}), '');
   assert.equal(cabinetQuery({ period: 'all', page: 1, mmr: 'TOP_50_PERCENT' }), '');
   const filters = parseCabinetFilters('?mode=standard&period=season&class=MAGE&opponentClass=ROGUE&deck=AbCdEfGh12345678&page=3');
-  assert.deepEqual(filters, { period: 'season', duos: null, mmr: 'TOP_50_PERCENT', mode: 'standard', playerClass: 'MAGE',
+  assert.deepEqual(filters, { ...DEFAULT_CABINET_FILTERS, period: 'season', duos: null, mmr: 'TOP_50_PERCENT', mode: 'standard', playerClass: 'MAGE',
     opponentClass: 'ROGUE', heroCardId: null, deckId: 'AbCdEfGh12345678', page: 3 });
   assert.equal(cabinetQuery(filters), '?mode=standard&period=season&class=MAGE&opponentClass=ROGUE&deck=AbCdEfGh12345678&page=3');
 });

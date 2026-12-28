@@ -10,6 +10,7 @@ import {
 } from '../../../model/constructedCabinet';
 import { classIconUrl, formatPercent, formatPlayedDay, pluralGames } from '../../../model/format';
 import type { StatsPeriod } from '../../../model/stats';
+import { CabinetCardRow } from '../CabinetStage';
 import { CabinetCopyDeckCode } from './CabinetCopyDeckCode';
 
 const COLUMNS: ReadonlyArray<{ key: DeckSortKey; label: string }> = [
@@ -24,7 +25,7 @@ const LOW_SAMPLE_HINT = 'Меньше 5 игр: винрейт неточный'
 /** A win rate as a number: the tone says better or worse than 50% once the sample means anything. */
 export const toneWord = (tone: number, low = false) => (low || tone === 0 ? undefined : tone > 0 ? 'better' as const : 'worse' as const);
 
-function DeckRow({ row, format, period, compare }: { row: CabinetDeckRow; format: 'standard' | 'wild'; period: StatsPeriod; compare: boolean }) {
+function DeckRow({ row, names, format, period, compare }: { row: CabinetDeckRow; names: Record<string, string>; format: 'standard' | 'wild'; period: StatsPeriod; compare: boolean }) {
   const content = (
     <>
       <img className="player-cabinet-deck__icon" src={classIconUrl(row.playerClass)} alt="" width={36} height={36} loading="lazy" decoding="async" />
@@ -32,6 +33,7 @@ function DeckRow({ row, format, period, compare }: { row: CabinetDeckRow; format
         <strong>{row.title}</strong>
         {row.subtitle ? <small>{row.subtitle}</small> : null}
       </span>
+      <CabinetCardRow cards={row.keyCards} names={names} />
       <span className="player-cabinet-deck__games">
         {pluralGames(row.games)}
         {row.low ? <span role="img" aria-label={LOW_SAMPLE_HINT} title={LOW_SAMPLE_HINT}><Info size={13} aria-hidden="true" /></span> : null}
@@ -58,8 +60,8 @@ function DeckRow({ row, format, period, compare }: { row: CabinetDeckRow; format
  * the deck's page, the copy button takes its code. `compare` adds the
  * archetype's average win rate when the account may see it.
  */
-export function CabinetDeckTable({ rows, format, period, compare }: {
-  rows: readonly CabinetDeckRow[]; format: 'standard' | 'wild'; period: StatsPeriod; compare: boolean;
+export function CabinetDeckTable({ rows, names, format, period, compare }: {
+  rows: readonly CabinetDeckRow[]; names: Record<string, string>; format: 'standard' | 'wild'; period: StatsPeriod; compare: boolean;
 }) {
   const [sort, setSort] = useState<{ key: DeckSortKey; direction: SortDirection }>({ key: 'games', direction: 'desc' });
   const sorted = useMemo(() => sortDeckRows(rows, sort.key, sort.direction), [rows, sort]);
@@ -81,7 +83,7 @@ export function CabinetDeckTable({ rows, format, period, compare }: {
         })}
       </div>
       <ul className="player-cabinet-decks__list" aria-label="Колоды">
-        {sorted.map(row => <DeckRow key={row.key} row={row} format={format} period={period} compare={compare} />)}
+        {sorted.map(row => <DeckRow key={row.key} row={row} names={names} format={format} period={period} compare={compare} />)}
       </ul>
     </div>
   );
