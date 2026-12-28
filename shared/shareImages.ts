@@ -12,7 +12,8 @@ export const SHARE_IMAGE_HEIGHT = 630;
 export const SHARE_IMAGE_ORIGIN = 'https://hearthpulse.net';
 
 export const SHARE_IMAGE_SECTIONS = ['default', 'standard', 'battlegrounds', 'arena', 'leaderboards', 'articles',
-  'tracker-en', 'tracker-battlegrounds', 'tracker-battlegrounds-en', 'tracker-arena', 'tracker-arena-en'] as const;
+  'tracker-en', 'tracker-battlegrounds', 'tracker-battlegrounds-en', 'tracker-arena', 'tracker-arena-en',
+  'tracker-mulligan', 'tracker-mulligan-en', 'tracker-mac-linux', 'tracker-mac-linux-en'] as const;
 export type ShareImageSection = typeof SHARE_IMAGE_SECTIONS[number];
 
 // Longest prefix wins; a prefix matches the path itself and everything below it.
@@ -28,6 +29,10 @@ const SECTION_PREFIXES: ReadonlyArray<readonly [string, ShareImageSection]> = [
   ['/en/tracker/battlegrounds', 'tracker-battlegrounds-en'],
   ['/tracker/arena', 'tracker-arena'],
   ['/en/tracker/arena', 'tracker-arena-en'],
+  ['/tracker/mulligan', 'tracker-mulligan'],
+  ['/en/tracker/mulligan', 'tracker-mulligan-en'],
+  ['/tracker/mac-linux', 'tracker-mac-linux'],
+  ['/en/tracker/mac-linux', 'tracker-mac-linux-en'],
 ];
 
 /** Site-relative URL of a section preview, versioned so caches refetch it after a re-render. */

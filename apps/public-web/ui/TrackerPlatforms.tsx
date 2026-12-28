@@ -1,11 +1,12 @@
 import './tracker-platforms.css';
 import { Check, Minus } from 'lucide-react';
+import { trackerPath } from '@/src/app/routing/trackerPages';
 import { TrackerHead } from './TrackerParts';
 import { PLATFORMS_COPY } from './trackerPlatformsCopy';
 import type { LandingLang } from './trackerScenes';
 
-/** What works on which system, as a table: the first thing people ask about a tracker on a Mac, Linux or a phone. */
-export function TrackerPlatforms({ lang }: { lang: LandingLang }) {
+/** What works on which system, as a table: the first thing people ask about a tracker on a Mac, Linux or a phone. `more`: a link to their page. */
+export function TrackerPlatforms({ lang, more = true }: { lang: LandingLang; more?: boolean }) {
   const copy = PLATFORMS_COPY[lang];
   const cell = (value: boolean | string) => {
     if (typeof value === 'string') return value;
@@ -31,6 +32,7 @@ export function TrackerPlatforms({ lang }: { lang: LandingLang }) {
           ))}
         </tbody>
       </table>
+      {more && <p className="tl-more"><a className="tl-link" href={trackerPath('mac-linux', lang)}>{copy.more}</a></p>}
     </section>
   );
 }

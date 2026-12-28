@@ -21,6 +21,15 @@ const fight = lang => table(`fight-${lang}`, { width: 1640, x: -20, y: 0 }, [
   lang === 'ru' ? piece('fight-odds-ru', 41.51, 0.56, 16.98) : piece('fight-odds-en', 41.67, 0.56, 16.67),
 ]);
 
+/** The mulligan from close: two cards with their grades. */
+const grades = lang => table(`mulligan-${lang}`, { width: 2500, x: -640, y: -250 }, [
+  piece('mull-a', 30.52, 19.26, 4.17), piece('mull-d', 48.36, 20.19, 3.91), piece('mull-s', 65.86, 19.26, 4.32),
+]);
+
+const match = lang => table(`match-${lang}`, { width: 1560, x: -360, y: 0 }, [
+  piece(`match-deck-${lang}`, 86.46, 7.04, 13.54), piece(`match-likely-${lang}`, 72.08, 7.04, 13.54),
+]);
+
 const GRADES = { B: '#69b3e7', A: '#8fd16a', E: '#ff5a4e' };
 const card = (id, lang, tier, score, best) => `<li${best ? ' data-best' : ''}>
   <span class="grade" style="--grade:${GRADES[tier]}"><b>${tier}</b><i>${score}</i></span>
@@ -35,6 +44,14 @@ export const TRACKER = {
   battlegrounds: {
     ru: { lang: 'ru', title: 'Трекер для<br>Полей сражений', subtitle: 'Шансы на победу в каждом бою', art: fight('ru') },
     en: { lang: 'en', title: 'Battlegrounds<br>tracker', subtitle: 'Your odds in every fight', art: fight('en') },
+  },
+  mulligan: {
+    ru: { lang: 'ru', title: 'Муллиган<br>с оценками', subtitle: 'Какую карту оставить, видно сразу', art: grades('ru') },
+    en: { lang: 'en', title: 'Mulligan<br>guide', subtitle: 'See at once which card to keep', art: grades('en') },
+  },
+  computers: {
+    ru: { lang: 'ru', title: 'Дек-трекер для<br>Mac и Linux', subtitle: 'Подсказки прямо над игрой', art: match('ru') },
+    en: { lang: 'en', title: 'Deck tracker for<br>Mac and Linux', subtitle: 'Hints right over the game', art: match('en') },
   },
   arena: {
     ru: { lang: 'ru', title: 'Трекер<br>для Арены', subtitle: 'Оценка карт прямо на драфте', art: offer('ru'), ground: '#241808' },

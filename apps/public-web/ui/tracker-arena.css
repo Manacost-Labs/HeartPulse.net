@@ -1,5 +1,5 @@
 /* The Arena page (TrackerArena.tsx): three offered cards under their grades. */
-.tl-band--draft { --ground: #241808; padding: clamp(24px, 4vw, 64px) 0 clamp(48px, 6vw, 96px); }
+.tl .tl-band--draft { --ground: #241808; padding: clamp(24px, 4vw, 64px) 0 clamp(48px, 6vw, 96px); }
 .ta-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 4vw, 64px); align-items: center; }
 .tl .ta-hero .tl-lead { margin-top: 18px; color: var(--tl-ink); }
 .ta-offer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1.2vw, 20px); align-items: center; margin: 0; padding: 0; list-style: none; }
@@ -22,7 +22,7 @@
   .ta-offer { order: -1; max-width: 640px; margin-inline: auto; }
 }
 @media (max-width: 767px) {
-  .tl-band--draft { padding-top: 12px; }
+  .tl .tl-band--draft { padding-top: 12px; }
   .tl-band--panels .tm-story:has(.ta-panel) { grid-template-columns: minmax(0, 1fr); }
   .ta-panel { max-width: 300px; aspect-ratio: 520 / 900; margin-inline: auto; }
 }

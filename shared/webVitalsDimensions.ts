@@ -27,6 +27,8 @@ export const WEB_VITAL_ROUTE_TEMPLATES = [
   '/en/',
   '/en/tracker/arena/',
   '/en/tracker/battlegrounds/',
+  '/en/tracker/mac-linux/',
+  '/en/tracker/mulligan/',
   '/faq/',
   '/gallery/',
   '/guides-archive/',
@@ -49,6 +51,8 @@ export const WEB_VITAL_ROUTE_TEMPLATES = [
   '/terms/',
   '/tracker/arena/',
   '/tracker/battlegrounds/',
+  '/tracker/mac-linux/',
+  '/tracker/mulligan/',
   '/u/[nickname]/',
 ] as const;
 

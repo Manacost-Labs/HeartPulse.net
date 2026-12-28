@@ -23,9 +23,15 @@
   как считаются шансы на бой, средние места героев, рейтинг и повторы.
 - [Трекер для Арены](https://hearthpulse.net/tracker/arena/) — оценка карт
   на драфте, статистика забегов.
+- [Муллиган](https://hearthpulse.net/tracker/mulligan/) — что значит оценка
+  карты и из чего она складывается.
+- [Трекер для Mac и Linux](https://hearthpulse.net/tracker/mac-linux/) — что
+  нужно для установки и чем он отличается от версии для Windows.
 - [HearthPulse in English](https://hearthpulse.net/en/),
   [Battlegrounds tracker](https://hearthpulse.net/en/tracker/battlegrounds/),
-  [Arena draft helper](https://hearthpulse.net/en/tracker/arena/).
+  [Arena draft helper](https://hearthpulse.net/en/tracker/arena/),
+  [Mulligan guide](https://hearthpulse.net/en/tracker/mulligan/),
+  [Mac and Linux](https://hearthpulse.net/en/tracker/mac-linux/).
 - [Мета и статистика](https://hs-manacost.ru/meta/)
 - [Таблица лидеров](https://hs-manacost.ru/leaderboards/)
 - [Косметика](https://hs-manacost.ru/cosmetics/)

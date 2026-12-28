@@ -19,6 +19,12 @@ third-party data source.
 - `/tracker/arena` owns `трекер для Арены` and `помощник драфта`,
   `/en/tracker/arena` `Hearthstone Arena tracker` and `draft helper`. The card
   tier list belongs to hs-manacost.ru, and both pages link to it.
+- `/tracker/mulligan` owns `муллиган Hearthstone` and «какие карты оставлять»,
+  `/en/tracker/mulligan` `Hearthstone mulligan guide` and `mulligan overlay`.
+  Advice for one deck or class belongs to hs-manacost.ru.
+- `/tracker/mac-linux` owns `дек-трекер для Mac` and «на Linux»,
+  `/en/tracker/mac-linux` `Hearthstone deck tracker Mac` and `Linux`. The home
+  pages keep the short table and answer the phone question themselves.
 - `/tierlist` owns `тир-лист Арены Hearthstone`, supported by card-tier and
   best-card intent. It does not target Battlegrounds tiers.
 - `/tierlist/<class>/` (11 classes and `/tierlist/neutral/`, #668) owns

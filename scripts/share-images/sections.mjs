@@ -44,6 +44,10 @@ export const SHARE_IMAGE_CONTENT = {
   'tracker-battlegrounds-en': TRACKER.battlegrounds.en,
   'tracker-arena': TRACKER.arena.ru,
   'tracker-arena-en': TRACKER.arena.en,
+  'tracker-mulligan': TRACKER.mulligan.ru,
+  'tracker-mulligan-en': TRACKER.mulligan.en,
+  'tracker-mac-linux': TRACKER.computers.ru,
+  'tracker-mac-linux-en': TRACKER.computers.en,
   standard: {
     kicker: 'Стандарт',
     title: 'Мета и архетипы<br>Стандарта',

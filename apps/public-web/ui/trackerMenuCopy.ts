@@ -51,6 +51,7 @@ const LABELS: Record<LandingLang, Labels> = {
   },
 };
 
+const MULLIGAN = 'tracker-scene-mulligan';
 const MATCH = 'tracker-scene-match';
 const PANELS = 'tracker-panels';
 const BATTLEGROUNDS = 'tracker-scene-battlegrounds';
@@ -61,6 +62,8 @@ const QUESTIONS = 'tracker-questions';
 const OWN: Record<Exclude<TrackerPage, 'home'>, string[]> = {
   battlegrounds: [BATTLEGROUNDS, PANELS, REPLAY, QUESTIONS],
   arena: [QUESTIONS],
+  mulligan: [MULLIGAN, QUESTIONS],
+  'mac-linux': [QUESTIONS],
 };
 
 export function menuCopy(lang: LandingLang, page: TrackerPage): MenuCopy {
@@ -78,7 +81,7 @@ export function menuCopy(lang: LandingLang, page: TrackerPage): MenuCopy {
     groups: [
       {
         title: match[0], cover: 'match', items: [
-          { label: match[1], href: at('tracker-scene-mulligan'), scene: 'mulligan', stop: 'keep' },
+          { label: match[1], href: page === 'mulligan' ? at(MULLIGAN) : trackerPath('mulligan', lang), scene: 'mulligan', stop: 'keep' },
           { label: match[2], href: at(MATCH), scene: 'match', stop: 'deck' },
           { label: match[3], href: at(MATCH), scene: 'match', stop: 'hand' },
           { label: match[4], href: at(MATCH), scene: 'match', stop: 'likely' },

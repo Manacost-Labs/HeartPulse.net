@@ -21,7 +21,8 @@ const navigationLink = (id: NavigationId, label?: string): FooterLink => {
 export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'HearthPulse', navLabel: 'Навигация по сайту', links: [
     navigationLink('home', 'О трекере'), { label: 'Для Полей сражений', href: trackerPath('battlegrounds', 'ru') },
-    { label: 'Для Арены', href: trackerPath('arena', 'ru') }, { label: 'Мой профиль', href: '/?login' }] },
+    { label: 'Для Арены', href: trackerPath('arena', 'ru') }, { label: 'Муллиган', href: trackerPath('mulligan', 'ru') },
+    { label: 'Для Mac и Linux', href: trackerPath('mac-linux', 'ru') }, { label: 'Мой профиль', href: '/?login' }] },
   { title: 'Манакост', links: [
     { label: 'Статистика Hearthstone', href: 'https://hs-manacost.ru/meta/', external: true },
     { label: 'Колоды', href: 'https://hs-manacost.ru/hearthstone-top-decks/', external: true }] },
@@ -52,6 +53,7 @@ export const FOOTER_COPY: Record<TrackerLang, {
       { title: 'HearthPulse', navLabel: 'Site navigation', links: [
         { label: 'The tracker', href: trackerPath('home', 'en') },
         { label: 'For Battlegrounds', href: trackerPath('battlegrounds', 'en') }, { label: 'For Arena', href: trackerPath('arena', 'en') },
+        { label: 'Mulligan', href: trackerPath('mulligan', 'en') }, { label: 'For Mac and Linux', href: trackerPath('mac-linux', 'en') },
         { label: 'My profile (in Russian)', href: '/?login' }] },
       { title: 'Manacost, in Russian', links: [
         { label: 'Hearthstone statistics', href: 'https://hs-manacost.ru/meta/', external: true },

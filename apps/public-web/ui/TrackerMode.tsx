@@ -24,7 +24,7 @@ export function ModeStory({ picture, points, children }: { picture: ReactNode; p
 }
 
 /** The page of the mode in the program, with what it counts. */
-export function ModeStats({ page, lang, copy }: { page: 'battlegrounds' | 'arena'; lang: LandingLang; copy: ShotCopy }) {
+export function ModeStats({ page, lang, copy }: { page: 'battlegrounds' | 'arena' | 'standard' | 'history'; lang: LandingLang; copy: ShotCopy }) {
   const file = (width: number, type: string) => `/main_assets/app/window/${page}-${lang}-${width}.${type}`;
   return (
     <section id={`tracker-after-${lang}`} className="tl-band tl-band--after">
