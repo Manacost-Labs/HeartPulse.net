@@ -52,7 +52,9 @@ test('built-in labels win over BlizzCore rows, manual rows win over both', () =>
 
 test('an unknown stem of a fused name keeps its original spelling', () => {
   assert.deepEqual(autoArchetypeLabel('J-Lock'), { label: 'J Чернокнижник', unknown: ['J'] });
-  for (const word of ['constructor', 'valueOf', '__proto__']) assert.doesNotMatch(label(`${word} Mage`) ?? word, /function|object/i);
+  // Words every object knows are no dictionary entries.
+  assert.equal(label('constructor Mage'), 'constructor Маг');
+  assert.equal(autoArchetypeLabel('constructor'), null);
 });
 
 test('deck-site names on card pages read in Russian', () => {

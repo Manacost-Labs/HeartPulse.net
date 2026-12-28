@@ -3,7 +3,7 @@
  * `/api/{account,profiles/<id>}/game-stats`. The components only render.
  */
 import { deckSubtitle, deckTitle } from './deckNames';
-import { CLASS_LABELS, formatDuration, formatNumber, formatPercent, formatRecord, formatSigned, rankLabel, winrate } from './format';
+import { formatDuration, formatNumber, formatPercent, formatRecord, formatSigned, rankLabel, winrate } from './format';
 import type { ProfileStatsText } from './profileText';
 import type { ArenaStats, BattlegroundsQueues, BattlegroundsStats, ConstructedStats, PlayerStats, WinLoss } from './stats';
 
