@@ -12,14 +12,14 @@ const LOW_SAMPLE = 5;
 /** The win rate line starts once the deck has this many games behind it, like the deck cards' line. */
 const MIN_LINE_GAMES = 5;
 
-export type CabinetDeckRow = DeckCard & { id: string | null };
+export type CabinetDeckRow = DeckCard & { id: string | null; keyCards?: string[] };
 export type DeckSortKey = 'games' | 'winrate' | 'lastPlayed' | 'name';
 export type SortDirection = 'asc' | 'desc';
 
 /** The account's decks with their address; a deck from a server before the cabinet has no `id` and no page. */
 export function cabinetDeckRows(stats: ConstructedStats): CabinetDeckRow[] {
   // `deckCards` keeps the order of `stats.decks`, so the index pairs each card with its deck.
-  return deckCards(stats).map((card, index) => ({ ...card, id: stats.decks[index]?.id ?? null }));
+  return deckCards(stats).map((card, index) => ({ ...card, id: stats.decks[index]?.id ?? null, keyCards: stats.decks[index]?.keyCards }));
 }
 
 /** The direction a column sorts in on its first click: numbers from the largest, names from А. */
@@ -41,10 +41,11 @@ export function sortDeckRows(rows: readonly CabinetDeckRow[], key: DeckSortKey, 
   });
 }
 
-export type WinrateRow = { key: string; label: string; playerClass: HearthstoneClass; games: number; wins: number; ties?: number; rate: number | null;
+/** `playerClass` null: the row is not about a class. `average` is the global win rate, when the answer may compare. */
+export type WinrateRow = { key: string; label: string; playerClass: HearthstoneClass | null; average?: number | null; games: number; wins: number; ties?: number; rate: number | null;
   tone: Tone; low: boolean };
 
-const row = (key: string, label: string, playerClass: HearthstoneClass, entry: WinLoss): WinrateRow => {
+const row = (key: string, label: string, playerClass: HearthstoneClass | null, entry: WinLoss): WinrateRow => {
   const rate = winrate(entry);
   return { key, label, playerClass, games: entry.games, wins: entry.wins, ties: entry.ties, rate, tone: entry.games < LOW_SAMPLE ? 0 : winrateTone(rate),
     low: entry.games < LOW_SAMPLE };
@@ -64,6 +65,30 @@ export function opponentArchetypeRows(stats: Pick<ConstructedStats, 'opponentArc
   return (stats.opponentArchetypes ?? [])
     .map(entry => row(`${entry.opponentClass}:${entry.opponentArchetype}`, entry.opponentArchetype, entry.opponentClass, entry))
     .sort((left, right) => right.games - left.games || (right.rate ?? 0) - (left.rate ?? 0));
+}
+
+export type BreakdownKey = 'classes' | 'opponentClasses' | 'archetypes' | 'opponentArchetypes' | 'lengths';
+
+/** Every way «Подробнее» splits the games of one answer; a split without games is left out. */
+export function winrateBreakdowns(stats: ConstructedStats): Array<{ value: BreakdownKey; label: string; rows: WinrateRow[] }> {
+  const turns = ({ from, to }: { from: number; to: number | null }) => (to === null ? `${from} ходов и больше` : `${from}–${to} ходов`);
+  const all = [
+    { value: 'classes' as const, label: 'Мои классы', rows: stats.classes.map(entry =>
+      ({ ...row(entry.playerClass, CLASS_LABELS[entry.playerClass], entry.playerClass, entry), average: entry.globalWinrate })) },
+    { value: 'opponentClasses' as const, label: 'Классы соперников', rows: opponentClassRows(stats) },
+    { value: 'archetypes' as const, label: 'Мои архетипы', rows: stats.archetypes.map(entry =>
+      ({ ...row(`${entry.playerClass}:${entry.archetype}`, entry.archetype, entry.playerClass, entry), average: entry.globalWinrate })) },
+    { value: 'opponentArchetypes' as const, label: 'Архетипы соперников', rows: opponentArchetypeRows(stats) },
+    { value: 'lengths' as const, label: 'Длина игры', rows: (stats.lengths ?? []).filter(entry => entry.games > 0)
+      .map(entry => row(String(entry.from), turns(entry), null, entry)) },
+  ];
+  return all.filter(item => item.rows.length > 0);
+}
+
+/** The most played first, or the best win rate first with the small samples after the rest. */
+export function sortWinrateRows(rows: readonly WinrateRow[], order: 'games' | 'rate'): WinrateRow[] {
+  return [...rows].sort((left, right) => (order === 'rate' ? Number(left.low) - Number(right.low) || (right.rate ?? 0) - (left.rate ?? 0) : 0)
+    || right.games - left.games);
 }
 
 export type SideSplit = Array<{ side: 'first' | 'coin'; label: string; games: number; wins: number; ties?: number; rate: number | null; tone: Tone }>;

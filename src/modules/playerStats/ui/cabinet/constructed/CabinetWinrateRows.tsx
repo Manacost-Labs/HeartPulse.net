@@ -29,13 +29,14 @@ export function CabinetWinrateRows({ rows, label, href, showClass = false }: {
       {rows.map(row => {
         const content = (
           <>
-            <img src={classIconUrl(row.playerClass)} alt="" width={28} height={28} loading="lazy" decoding="async" />
+            {row.playerClass ? <img src={classIconUrl(row.playerClass)} alt="" width={28} height={28} loading="lazy" decoding="async" /> : null}
             <span className="player-cabinet-wr__name">
               <strong>{row.label}</strong>
-              {showClass ? <small>{CLASS_LABELS[row.playerClass]}</small> : null}
+              {showClass && row.playerClass ? <small>{CLASS_LABELS[row.playerClass]}</small> : null}
             </span>
             <Bar rate={row.rate} tone={row.tone} />
-            <strong className="player-cabinet-wr__rate" data-tone={toneWord(row.tone, row.low)}>{formatPercent(row.rate)}</strong>
+            <strong className="player-cabinet-wr__rate" data-tone={toneWord(row.tone, row.low)}>{formatPercent(row.rate)}
+              {row.average === null || row.average === undefined ? null : <small>в среднем {formatPercent(row.average)}</small>}</strong>
             <small className="player-cabinet-wr__games">
               {formatRecord(row)}, {pluralGames(row.games)}
               {row.low ? <span role="img" aria-label={LOW_SAMPLE_HINT} title={LOW_SAMPLE_HINT}><Info size={12} aria-hidden="true" /></span> : null}

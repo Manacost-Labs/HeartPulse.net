@@ -10,9 +10,10 @@ import {
 } from '../../model/cabinetBattlegrounds';
 import { cabinetHref, type CabinetFilters } from '../../model/cabinetRoutes';
 import { cardImageUrl, formatNumber, formatPercent, formatSigned } from '../../model/format';
-import { heroPickRate, heroTopHalfRate } from '../../model/heroTable';
+import { heroCombatRate, heroGamesLimit, heroPickRate, heroTopHalfRate } from '../../model/heroTable';
 import type { GlobalAvailability, HeroStats } from '../../model/stats';
 import { VsGlobal } from '../VsGlobal';
+import { CabinetSegmented } from './CabinetParts';
 import './CabinetBattlegrounds.css';
 
 export const signTone = (value: number | null) => (!value ? undefined : value > 0 ? 'better' as const : 'worse' as const);
@@ -87,11 +88,12 @@ function SortHeader({ column, sort, onSort }: { column: Column; sort: HeroSort; 
   );
 }
 
+const limitOption = (games: number) => ({ value: String(games), label: games === 1 ? 'Все герои' : `От ${games} игр` });
+
 /**
  * Every hero of the answer in a table the player sorts by any number; the
  * whole row opens the hero's page with the same filters (combats by turn live
- * there). Heroes with fewer
- * than three games stay in the list, muted.
+ * there). Heroes with fewer than three games stay in the list, muted.
  */
 export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
   heroes: readonly HeroStats[];
@@ -101,7 +103,10 @@ export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
   filters: Pick<CabinetFilters, 'period' | 'duos' | 'mmr'>;
 }) {
   const [sort, setSort] = useState<HeroSort>(DEFAULT_HERO_SORT);
-  const rows = useMemo(() => sortHeroes(heroes, sort), [heroes, sort]);
+  const [chosen, setChosen] = useState(1);
+  const { limits, minGames } = heroGamesLimit(heroes, chosen);
+  const rows = useMemo(() => sortHeroes(heroes.filter(hero => hero.games >= minGames), sort), [heroes, sort, minGames]);
+  const fought = heroes.some(hero => hero.combat.length > 0);
   // Not every game comes with a rating; a column of dashes tells nothing, and a phone shows the top-4 share instead.
   const rated = heroes.some(hero => hero.netRating !== null);
   const columns: Column[] = [
@@ -109,47 +114,53 @@ export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
     { key: 'averagePlacement', label: 'Среднее место' },
     { key: 'top4', label: duos ? 'Топ-2' : 'Топ-4', wide: rated },
     ...(rated ? [{ key: 'netRating' as const, label: 'Рейтинг' }] : []),
+    ...(fought ? [{ key: 'combat' as const, label: 'Победы в боях', wide: true }] : []),
     { key: 'pickRate', label: 'Выбор', wide: true },
   ];
   const onSort = (key: HeroSortKey) => setSort(current => nextHeroSort(current, key));
   const hrefFilters = { period: filters.period, duos: filters.duos, mmr: filters.mmr };
   return (
-    <div className="player-cabinet-table" role="region" aria-label="Таблица героев" tabIndex={0}>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Герой</th>
-            {columns.map(column => <SortHeader key={column.key} column={column} sort={sort} onSort={onSort} />)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(hero => {
-            const name = names[hero.heroCardId] ?? hero.heroCardId;
-            const pick = heroPickRate(hero);
-            return (
-              <tr key={hero.heroCardId} data-low={hero.games < CABINET_LOW_SAMPLE || undefined}>
-                <th scope="row">
-                  <a href={cabinetHref({ section: 'battlegrounds', heroCardId: hero.heroCardId }, hrefFilters)}>
-                    <img src={cardImageUrl(hero.heroCardId)} alt="" width={40} height={40} loading="lazy" decoding="async" />
-                    <span>{name}</span>
-                  </a>
-                </th>
-                <td>{formatNumber(hero.games)}</td>
-                <td>
-                  {formatNumber(hero.averagePlacement, 2)}
-                  {withGlobal ? <VsGlobal own={hero.averagePlacement} global={hero.global?.averagePlacement ?? null} digits={2} lowerIsBetter /> : null}
-                </td>
-                <td data-wide={rated || undefined}>{formatPercent(heroTopHalfRate(hero))}</td>
-                {rated ? <td data-tone={signTone(hero.netRating)}>{formatSigned(hero.netRating)}</td> : null}
-                <td data-wide>
-                  {pick === null ? '—' : formatPercent(pick)}
-                  {withGlobal ? <VsGlobal own={pick} global={hero.global?.pickRatePercent ?? null} unit="%" /> : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <>
+      {limits.length > 1 ? <CabinetSegmented label="Минимум игр на герое" value={String(minGames)} options={limits.map(limitOption)}
+        onChange={value => setChosen(Number(value))} /> : null}
+      <div className="player-cabinet-table" role="region" aria-label="Таблица героев" tabIndex={0}>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Герой</th>
+              {columns.map(column => <SortHeader key={column.key} column={column} sort={sort} onSort={onSort} />)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(hero => {
+              const name = names[hero.heroCardId] ?? hero.heroCardId;
+              const pick = heroPickRate(hero);
+              return (
+                <tr key={hero.heroCardId} data-low={hero.games < CABINET_LOW_SAMPLE || undefined}>
+                  <th scope="row">
+                    <a href={cabinetHref({ section: 'battlegrounds', heroCardId: hero.heroCardId }, hrefFilters)}>
+                      <img src={cardImageUrl(hero.heroCardId)} alt="" width={40} height={40} loading="lazy" decoding="async" />
+                      <span>{name}</span>
+                    </a>
+                  </th>
+                  <td>{formatNumber(hero.games)}</td>
+                  <td>
+                    {formatNumber(hero.averagePlacement, 2)}
+                    {withGlobal ? <VsGlobal own={hero.averagePlacement} global={hero.global?.averagePlacement ?? null} digits={2} lowerIsBetter /> : null}
+                  </td>
+                  <td data-wide={rated || undefined}>{formatPercent(heroTopHalfRate(hero))}</td>
+                  {rated ? <td data-tone={signTone(hero.netRating)}>{formatSigned(hero.netRating)}</td> : null}
+                  {fought ? <td data-wide>{formatPercent(heroCombatRate(hero))}</td> : null}
+                  <td data-wide>
+                    {pick === null ? '—' : formatPercent(pick)}
+                    {withGlobal ? <VsGlobal own={pick} global={hero.global?.pickRatePercent ?? null} unit="%" /> : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

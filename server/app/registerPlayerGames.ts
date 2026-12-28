@@ -1,7 +1,7 @@
 import type { Application, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import type { BoardCardMeta } from '../shared/minionBoard.js';
-import { deckCardDbfIds } from '../deckCardData.js';
+import { decodeDeckCardCounts, deckCardDbfIds } from '../deckCardData.js';
 import {
   createCabinetRouter,
   createCabinetService,
@@ -10,6 +10,7 @@ import {
   createYearReviewRouter,
   readPlayerGames,
   type PlayerGame,
+  type ResolveDeckCards,
   type CountStatisticsEventsByField,
   type GlobalStatisticsSources,
   type GlobalStatsEntitlement,
@@ -34,6 +35,8 @@ type RegisterPlayerGamesDependencies = {
   resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   /** Deck dbf ids → card ids, for the year in review's top cards. */
   resolveCardIds?: (dbfIds: number[]) => Promise<Record<number, string>>;
+  /** Deck dbf ids → card id, name, cost and rarity, for the decks' key cards; without it the decks show none. */
+  resolveDeckCards?: ResolveDeckCards;
   /** The account's web replays of its games, for links in «Последние игры». */
   replaysOfGames?: (userId: string, gameIds: string[]) => Record<string, string>;
   setPrivateNoStore: (response: Response) => void;
@@ -72,6 +75,8 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
     resolveCardNames: dependencies.resolveCardNames,
     resolveCardMeta: dependencies.resolveCardMeta,
     replaysOfGames: dependencies.replaysOfGames,
+    readDeckCards: decodeDeckCardCounts,
+    resolveDeckCards: dependencies.resolveDeckCards,
   });
   dependencies.app.use('/api', createPlayerStatsRouter({
     userAuth: dependencies.userAuth,

@@ -1,74 +1,15 @@
 import { useMemo, type MouseEvent } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useGameHistory } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import type { GameHistoryPage } from '../../model/cabinet';
-import { historyFilters, historyMode, historyModePatch, historyNarrowed, pageWindow } from '../../model/cabinetGames';
+import { historyDayGroups, historyFilters, historyNarrowed, pageWindow, type HistoryDayGroup } from '../../model/cabinetGames';
 import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
-import { CLASS_LABELS, MODE_LABELS, pluralGames } from '../../model/format';
-import type { HearthstoneClass, PlayerStatsMode } from '../../model/stats';
+import { CLASS_LABELS, formatHistoryDay, formatNumber, pluralGames } from '../../model/format';
 import { CabinetGameRow } from './CabinetGameRow';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSegmented, CabinetSkeleton } from './CabinetParts';
+import { CabinetHistoryFilters } from './CabinetHistoryFilters';
+import { CabinetEmpty, CabinetError, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
 import './CabinetGames.css';
-
-const MODE_OPTIONS: ReadonlyArray<{ value: PlayerStatsMode | 'all'; label: string }> = [
-  { value: 'all', label: 'Все режимы' },
-  ...(['battlegrounds', 'standard', 'wild', 'arena'] as const).map(mode => ({ value: mode, label: MODE_LABELS[mode] })),
-];
-const DUOS_OPTIONS = [{ value: 'any', label: 'Соло и дуо' }, { value: 'solo', label: 'Соло' }, { value: 'duos', label: 'Дуо' }] as const;
-const CLASSES = Object.entries(CLASS_LABELS) as Array<[HearthstoneClass, string]>;
-
-type Patch = (patch: Partial<Filters>) => void;
-
-function ClassSelect({ label, value, onChange }: { label: string; value: HearthstoneClass | null; onChange: (value: HearthstoneClass | null) => void }) {
-  return (
-    <label className="player-cabinet-select">
-      <span>{label}</span>
-      <select value={value ?? ''} onChange={event => onChange((event.target.value || null) as HearthstoneClass | null)}>
-        <option value="">Любой</option>
-        {CLASSES.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-      </select>
-    </label>
-  );
-}
-
-function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
-  return (
-    <button type="button" className="player-cabinet-chip" onClick={onRemove} aria-label={`Убрать фильтр «${label}»`}>
-      {label}<X size={14} aria-hidden="true" />
-    </button>
-  );
-}
-
-/**
- * Every filter of `GET /api/account/games`. Mode, Duos and the classes are
- * controls; a hero or a deck arrives from their pages and the game page
- * (`?hero=`, `?deck=`) and shows as a removable chip, since the history has no
- * list of them of its own.
- */
-export function CabinetHistoryFilters({ filters, names, setFilters }: {
-  filters: Filters; names: { hero: string | null; deck: string | null }; setFilters: Patch;
-}) {
-  const mode = historyMode(filters);
-  return (
-    <div className="player-cabinet-filters">
-      <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} />
-      <CabinetSegmented label="Режим" value={mode ?? 'all'} options={MODE_OPTIONS}
-        onChange={value => setFilters(historyModePatch(filters, value === 'all' ? null : value))} />
-      {mode === 'battlegrounds' ? (
-        <CabinetSegmented label="Соло или дуо" value={filters.duos === null ? 'any' : filters.duos ? 'duos' : 'solo'} options={DUOS_OPTIONS}
-          onChange={value => setFilters({ mode: 'battlegrounds', duos: value === 'any' ? null : value === 'duos' })} />
-      ) : (
-        <div className="player-cabinet-selects">
-          <ClassSelect label="Мой класс" value={filters.playerClass} onChange={playerClass => setFilters({ playerClass })} />
-          <ClassSelect label="Класс соперника" value={filters.opponentClass} onChange={opponentClass => setFilters({ opponentClass })} />
-        </div>
-      )}
-      {filters.heroCardId ? <Chip label={`Герой: ${names.hero ?? filters.heroCardId}`} onRemove={() => setFilters({ heroCardId: null })} /> : null}
-      {filters.deckId ? <Chip label={`Колода: ${names.deck ?? 'выбранная'}`} onRemove={() => setFilters({ deckId: null })} /> : null}
-    </div>
-  );
-}
 
 function Pagination({ filters, totalPages, onPage }: { filters: Filters; totalPages: number; onPage: (page: number) => void }) {
   if (totalPages <= 1) return null;
@@ -94,6 +35,25 @@ function Pagination({ filters, totalPages, onPage }: { filters: Filters; totalPa
   );
 }
 
+/** «3 игры, 2–0, среднее место 4,5»: a place is neither a win nor a loss. */
+function daySummary({ games, wins, losses, averagePlacement }: NonNullable<HistoryDayGroup['summary']>): string {
+  return [pluralGames(games), wins + losses > 0 ? `${wins}–${losses}` : null,
+    averagePlacement === null ? null : `среднее место ${formatNumber(averagePlacement, 1)}`].filter(Boolean).join(', ');
+}
+
+function Games({ history }: { history: GameHistoryPage }) {
+  const row = (inDay: boolean) => (game: GameHistoryPage['games'][number]) =>
+    <CabinetGameRow key={game.id} game={game} names={history.cards} cardMeta={history.cardMeta} art timeOnly={inDay} />;
+  const days = historyDayGroups(history);
+  if (!days) return <ul className="player-cabinet-games">{history.games.map(row(false))}</ul>;
+  return days.map(({ day, games, summary }) => (
+    <section key={day} className="player-cabinet-day" aria-labelledby={`day-${day}`}>
+      <header><h3 id={`day-${day}`}>{formatHistoryDay(day)}</h3>{summary ? <p>{daySummary(summary)}</p> : null}</header>
+      <ul className="player-cabinet-games">{games.map(row(true))}</ul>
+    </section>
+  ));
+}
+
 /** One answer of the history: the count, the rows and the pages. */
 export function CabinetHistoryBody({ history, filters, onPage }: { history: GameHistoryPage; filters: Filters; onPage: (page: number) => void }) {
   const { totalItems, totalPages } = history.pagination;
@@ -109,9 +69,7 @@ export function CabinetHistoryBody({ history, filters, onPage }: { history: Game
   return (
     <CabinetSection id="cabinet-history" title={history.truncated ? `Последние ${pluralGames(totalItems)}` : pluralGames(totalItems)}
       description={history.truncated ? 'Более старые игры в истории не показываются.' : undefined}>
-      <ul className="player-cabinet-games">
-        {history.games.map(game => <CabinetGameRow key={game.id} game={game} names={history.cards} />)}
-      </ul>
+      <Games history={history} />
       <Pagination filters={filters} totalPages={totalPages} onPage={onPage} />
     </CabinetSection>
   );

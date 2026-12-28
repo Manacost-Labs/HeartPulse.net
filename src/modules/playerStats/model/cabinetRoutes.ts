@@ -24,21 +24,32 @@ export type CabinetFilters = {
   opponentClass: HearthstoneClass | null;
   heroCardId: string | null;
   deckId: string | null;
+  /** `underground=1` the Underground Arena, `underground=0` the regular one, absent both. */
+  underground: boolean | null;
+  /** History only: won or lost games, and words of the hero, deck or class names. */
+  result: 'win' | 'loss' | null;
+  search: string | null;
   page: number;
 };
 
 export const DEFAULT_CABINET_FILTERS: CabinetFilters = {
-  period: 'all', duos: null, mmr: 'TOP_50_PERCENT', mode: null, playerClass: null, opponentClass: null, heroCardId: null, deckId: null, page: 1,
+  period: 'all', duos: null, mmr: 'TOP_50_PERCENT', mode: null, playerClass: null, opponentClass: null, heroCardId: null, deckId: null,
+  underground: null, result: null, search: null, page: 1,
 };
 
 const PERIODS: readonly StatsPeriod[] = ['all', '7', '30', '90', 'season'];
 const MMR: readonly GlobalMmrFilter[] = ['TOP_50_PERCENT', 'TOP_20_PERCENT', 'TOP_5_PERCENT', 'TOP_1_PERCENT'];
 const MODES: readonly PlayerStatsMode[] = ['battlegrounds', 'standard', 'wild', 'arena'];
 const MAX_PAGE = 10_000;
+/** The API refuses a longer search. */
+export const MAX_SEARCH_LENGTH = 60;
 
 function pick<T extends string>(value: string | null, allowed: readonly T[]): T | null {
   return value !== null && allowed.includes(value as T) ? value as T : null;
 }
+
+/** `1` true, `0` false, anything else null. */
+const flag = (value: string | null) => (value === '1' ? true : value === '0' ? false : null);
 
 const isClass = (value: string | null): value is HearthstoneClass => value !== null && Object.hasOwn(CLASS_LABELS, value);
 
@@ -52,13 +63,16 @@ export function parseCabinetFilters(search: string | null): CabinetFilters {
   const opponentClass = params.get('opponentClass');
   return {
     period: pick(params.get('period'), PERIODS) ?? 'all',
-    duos: params.get('duos') === '1' ? true : params.get('duos') === '0' ? false : null,
+    duos: flag(params.get('duos')),
     mmr: pick(params.get('mmr'), MMR) ?? 'TOP_50_PERCENT',
     mode: pick(params.get('mode'), MODES),
     playerClass: isClass(playerClass) ? playerClass : null,
     opponentClass: isClass(opponentClass) ? opponentClass : null,
     heroCardId: hero && HERO_CARD_ID.test(hero) ? hero : null,
     deckId: deck && DECK_ID.test(deck) ? deck : null,
+    underground: flag(params.get('underground')),
+    result: pick(params.get('result'), ['win', 'loss']),
+    search: params.get('search')?.trim().slice(0, MAX_SEARCH_LENGTH) || null,
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
   };
 }
@@ -75,6 +89,9 @@ export function cabinetQuery(filters: Partial<CabinetFilters>): string {
   if (merged.opponentClass) params.set('opponentClass', merged.opponentClass);
   if (merged.heroCardId) params.set('hero', merged.heroCardId);
   if (merged.deckId) params.set('deck', merged.deckId);
+  if (merged.underground !== null) params.set('underground', merged.underground ? '1' : '0');
+  if (merged.result) params.set('result', merged.result);
+  if (merged.search) params.set('search', merged.search);
   if (merged.page > 1) params.set('page', String(merged.page));
   const query = params.toString();
   return query ? `?${query}` : '';

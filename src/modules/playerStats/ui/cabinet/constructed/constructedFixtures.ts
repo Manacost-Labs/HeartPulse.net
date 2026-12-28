@@ -9,6 +9,8 @@ const NOW = Date.UTC(2026, 11, 9, 20);
 const HOUR = 3_600_000;
 export const BLOOD_DK_ID = 'AbCdEfGh12345678';
 const DRAGON_PRIEST_ID = 'PrIeSt_Dragon-01';
+const KEY_CARDS = ['RLK_025', 'RLK_224', 'CORE_EX1_012'];
+const CARDS = { RLK_025: 'Кровавый удар', RLK_224: 'Нерубский яйцеклад', CORE_EX1_012: 'Кровавый маг Талнос' };
 
 const OPPONENTS: HearthstoneClass[] = ['MAGE', 'ROGUE', 'PRIEST', 'WARRIOR', 'DRUID', 'HUNTER', 'PALADIN'];
 const OPPONENT_ARCHETYPES: Partial<Record<HearthstoneClass, string>> = { MAGE: 'Spell Mage', ROGUE: 'Cycle Rogue', PRIEST: 'Dragon Priest' };
@@ -39,7 +41,7 @@ export const CONSTRUCTED_FIXTURE: ConstructedStats = {
   summary: {
     wins: 37, losses: 26, ties: 1, winrate: 57.8, rankedGames: 58, averageDurationSeconds: 548, averageTurns: 9.4,
     timePlayedSeconds: 35_072, currentRank: { starLevel: 46, stars: 3, legendRank: null }, bestRank: { starLevel: 51, stars: 0, legendRank: 4210 },
-    first: { games: 30, wins: 18 }, coin: { games: 31, wins: 17 },
+    first: { games: 30, wins: 18 }, coin: { games: 31, wins: 17 }, streak: { result: 'win', games: 2 },
   },
   rankSeries: Array.from({ length: 30 }, (_, index) => {
     const starLevel = Math.min(51, 38 + Math.floor(index / 3));
@@ -48,7 +50,7 @@ export const CONSTRUCTED_FIXTURE: ConstructedStats = {
   }),
   decks: [
     { key: 'deck:blood', id: BLOOD_DK_ID, deckCode: 'AAECAfHhBAKH9gWV8gUOh+MEq+8E', deckName: 'Кровь и лёд', archetype: 'Blood Death Knight',
-      playerClass: 'DEATHKNIGHT', lastPlayedAt: NOW - HOUR, games: 41, wins: 26,
+      playerClass: 'DEATHKNIGHT', lastPlayedAt: NOW - HOUR, games: 41, wins: 26, keyCards: KEY_CARDS,
       results: ['win', 'loss', 'win', 'win', 'loss', 'win', 'win', 'loss', 'win', 'win', 'win', 'loss', 'win', 'loss', 'win', 'win'] },
     { key: 'deck:dragon', id: DRAGON_PRIEST_ID, deckCode: 'AAECAa0GBPDtBIGlBuqmBomyBg2t', deckName: 'Драконы', archetype: 'Dragon Priest',
       playerClass: 'PRIEST', lastPlayedAt: NOW - 3 * 24 * HOUR, games: 19, wins: 9,
@@ -87,8 +89,13 @@ export const CONSTRUCTED_FIXTURE: ConstructedStats = {
     { playerClass: 'SHAMAN', opponentClass: 'MAGE', games: 1, wins: 0 }, { playerClass: 'SHAMAN', opponentClass: 'ROGUE', games: 1, wins: 1 },
     { playerClass: 'SHAMAN', opponentClass: 'HUNTER', games: 1, wins: 0 }, { playerClass: 'SHAMAN', opponentClass: 'PALADIN', games: 1, wins: 1 },
   ],
+  lengths: [
+    { from: 1, to: 5, games: 6, wins: 5 }, { from: 6, to: 7, games: 14, wins: 9 }, { from: 8, to: 9, games: 20, wins: 11 },
+    { from: 10, to: 11, games: 21, wins: 11 }, { from: 12, to: null, games: 3, wins: 1 },
+  ],
   recentGames: recent,
   global: { availability: 'available' },
+  cards: CARDS,
 };
 
 /** The same account without the paid comparison. */
@@ -124,4 +131,9 @@ export const DECK_FIXTURE: DeckStatsAnswer = {
     { opponentArchetype: 'Dragon Priest', opponentClass: 'PRIEST', games: 3, wins: 2 },
   ],
   deck: CONSTRUCTED_FIXTURE.decks[0],
+  cardList: [
+    { cardId: 'RLK_025', name: 'Кровавый удар', cost: 1, legendary: false, count: 2 },
+    { cardId: 'CORE_EX1_012', name: 'Кровавый маг Талнос', cost: 2, legendary: true, count: 1 },
+    { cardId: 'RLK_224', name: 'Нерубский яйцеклад', cost: 2, legendary: false, count: 2 },
+  ],
 };

@@ -71,10 +71,13 @@ export function createPlayerStatsRouter(dependencies: PlayerStatsRouterDependenc
     const user = dependencies.userAuth(request);
     if (!user) return response.status(401).json({ error: 'Требуется вход' });
     const filters = statsFilters(request);
-    if (!filters) return response.status(400).json({ error: 'Неверные параметры статистики' });
+    const underground = oneOf<'0' | '1' | 'any'>(request.query.underground, ['0', '1'], 'any');
+    if (!filters || !underground) return response.status(400).json({ error: 'Неверные параметры статистики' });
     try {
       const globalAllowed = await dependencies.hasEntitlement(request, ENTITLEMENT[filters.mode]).catch(() => false);
-      return response.json(await dependencies.service.load(user.id, filters, globalAllowed));
+      // Only the owner's page has the two Arenas apart; the public copy stays one answer per mode and period.
+      const scope = filters.mode === 'arena' && underground !== 'any' ? { underground: underground === '1' } : null;
+      return response.json(await dependencies.service.load(user.id, filters, globalAllowed, null, scope));
     } catch {
       return response.status(503).json({ error: 'Не удалось загрузить статистику' });
     }

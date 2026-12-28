@@ -1,0 +1,92 @@
+/* The stage of a `/me/` page (docs/specs/player-stats-pages.md «Stage») and the small card row of decks, runs and games. */
+.player-cabinet-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 18px 32px;
+  min-width: 0;
+  padding: clamp(20px, 2.4vw, 32px);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--g-surface);
+}
+.player-cabinet-stage__art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 960px);
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+  opacity: 0.34;
+  mask-image: linear-gradient(90deg, transparent, #000 60%);
+}
+.player-cabinet-stage__text, .player-cabinet-stage__visual { position: relative; min-width: 0; }
+.player-cabinet-stage h2 { margin: 0; color: var(--g-soft); font: 500 15px/1.35 var(--font-body); }
+.player-cabinet-stage__figure { margin: 4px 0 10px; font: 600 clamp(30px, 3.6vw, 46px)/1.08 var(--g-heading); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.player-cabinet-stage__name { display: flex; align-items: center; gap: 12px; margin: 0; }
+.player-cabinet-stage__name strong { font: 600 19px/1.3 var(--g-heading); overflow-wrap: anywhere; }
+.player-cabinet-stage__name img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; object-view-box: inset(15% 25% 49% 25%); }
+.player-cabinet-stage__facts { margin: 6px 0 0; padding: 0; color: var(--g-soft); font-size: 15px; font-variant-numeric: tabular-nums; list-style: none; }
+.player-cabinet-stage .player-cabinet-link { margin-top: 6px; }
+
+/* Six whole cards: each overlaps the next a little, so they stay readable in half the plate. */
+.player-cabinet-fan { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0; padding: 0 3% 0 0; list-style: none; }
+.player-cabinet-fan li { min-width: 0; max-width: 128px; transition: transform var(--motion-fast) var(--motion-ease); }
+.player-cabinet-fan img { display: block; width: 118%; max-width: none; height: auto; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .player-cabinet-fan li:hover { z-index: 1; transform: translateY(-8px) scale(1.05); } }
+
+@media (min-width: 900px) {
+  .player-cabinet-stage:not([data-bare]) { grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr); }
+  .player-cabinet-fan { justify-content: end; }
+  .player-cabinet-stage .mino-board__lineup { justify-content: flex-end; }
+}
+
+/* Small cards of a row: the upper half of the card, with its cost. */
+.player-cabinet-cardrow { display: inline-flex; gap: 2px; min-width: 0; }
+.player-cabinet-cardrow > span { display: block; flex: 0 1 42px; aspect-ratio: 42 / 32; min-width: 0; border-radius: 4px; overflow: hidden; }
+.player-cabinet-cardrow img { display: block; width: 100%; height: auto; margin-top: -5%; }
+
+/* ---- Обзор: a note about old games and the last decks ---- */
+.player-cabinet-fresh { max-width: 72ch; margin: 0; padding-left: 16px; border-left: 3px solid var(--g-gold); color: var(--g-soft); }
+.player-cabinet-lastdecks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-lastdecks a {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 16px 18px;
+  border-radius: 8px;
+  background: var(--g-surface);
+  color: var(--g-text);
+  text-decoration: none;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.player-cabinet-lastdecks a:hover { background: var(--g-raised); }
+.player-cabinet-lastdecks a > img { width: 44px; height: 44px; }
+.player-cabinet-lastdecks a > span:not(.player-cabinet-cardrow) { display: flex; flex-direction: column; min-width: 0; }
+.player-cabinet-lastdecks strong { font-weight: 500; overflow-wrap: anywhere; }
+.player-cabinet-lastdecks small { color: var(--g-soft); font-size: 14px; }
+.player-cabinet-lastdecks__rate { text-align: right; font-variant-numeric: tabular-nums; }
+.player-cabinet-lastdecks__rate strong { font: 600 20px/1.25 var(--g-heading); }
+.player-cabinet-lastdecks .player-cabinet-cardrow { grid-column: 1 / -1; }
+.player-cabinet-lastdecks .player-cabinet-cardrow > span { flex: 1 1 0; aspect-ratio: 48 / 34; }
+
+/* ---- Where the art stands in the rows of games, decks and runs: its own line until the list is wide enough ---- */
+.player-cabinet-game[data-art] .player-cabinet-game__main { grid-template-areas: 'art what outcome' 'art time after' '. cards cards'; }
+.player-cabinet-game__art { grid-area: cards; min-width: 0; }
+.player-cabinet-game__art:empty { display: none; }
+.player-cabinet-game__art .mino-board--sm .mino-board__slot { flex: 0 1 42px; width: auto; }
+.player-cabinet-deck__main > .player-cabinet-cardrow { grid-area: cards; }
+.player-cabinet-run > .player-cabinet-cardrow { grid-area: cards; }
+@container (max-width: 479px) {
+  .player-cabinet-game[data-art] .player-cabinet-game__main { grid-template-areas: 'art what what' 'art outcome after' 'art time time' 'cards cards cards'; }
+}
+@container (min-width: 760px) {
+  .player-cabinet-game[data-art] .player-cabinet-game__main { grid-template-columns: 44px minmax(0, 1fr) 7.5rem 8.5rem 8.5rem; grid-template-areas: 'art what outcome after time' '. cards cards cards cards'; }
+}
+@container (min-width: 1000px) {
+  .player-cabinet-game[data-art] .player-cabinet-game__main { grid-template-columns: 44px minmax(0, 1fr) 306px 7.5rem 8.5rem 8.5rem; grid-template-areas: 'art what cards outcome after time'; }
+  .player-cabinet-game[data-art] .mino-board__lineup { justify-content: flex-start; }
+}

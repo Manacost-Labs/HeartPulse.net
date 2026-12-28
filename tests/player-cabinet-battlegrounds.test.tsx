@@ -139,5 +139,5 @@ test('without a rating in any game the hero table has no rating column and keeps
   const plain = table(withModes(<CabinetBattlegroundsBody stats={unrated} filters={parseCabinetFilters('')} />));
   assert.doesNotMatch(plain, />Рейтинг</);
   assert.match(plain, /<th scope="col"><button type="button">Топ-4/);
-  assert.equal(plain.match(/<th scope="col"/g)?.length, 5);
+  assert.equal(plain.match(/<th scope="col"/g)?.length, 6);
 });

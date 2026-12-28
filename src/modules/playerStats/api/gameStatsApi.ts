@@ -16,7 +16,7 @@ export class GameStatsNotFoundError extends Error {}
 const FAILED = 'Не удалось загрузить статистику. Повторите позже.';
 
 /** The statistics endpoint of the own account, or of a public profile when its ID is given. */
-function statsBase(publicProfileId?: string | null): string {
+export function statsBase(publicProfileId?: string | null): string {
   return publicProfileId ? `/api/profiles/${encodeURIComponent(publicProfileId)}/game-stats` : '/api/account/game-stats';
 }
 
@@ -26,6 +26,7 @@ export function gameStatsUrl(query: PlayerStatsQuery, publicProfileId?: string |
     params.set('duos', query.duos ? '1' : '0');
     params.set('mmr', query.mmr);
   }
+  if (query.mode === 'arena' && typeof query.underground === 'boolean') params.set('underground', query.underground ? '1' : '0');
   return `${statsBase(publicProfileId)}?${params}`;
 }
 

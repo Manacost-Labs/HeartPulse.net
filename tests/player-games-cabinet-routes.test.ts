@@ -15,6 +15,8 @@ const database = new DatabaseSync(':memory:');
 database.exec('PRAGMA foreign_keys = ON; CREATE TABLE users (id TEXT PRIMARY KEY); INSERT INTO users(id) VALUES (\'user-1\'), (\'user-2\');');
 initializeTrackerEventRepository(() => database);
 const repository = createSqliteTrackerEventRepository(() => database);
+// A code the site can read; the short ones in the games below have no cards.
+const READABLE_DECK = 'AAECAR8GmacHmqcHm6cHhesHn/YHqYcIDKmfBM6bB7TAB9faB9vaB8XwB4D2B5z2B532B572B6SBCNGICAAA';
 const replayLinks: Record<string, string> = {};
 
 const app = express();
@@ -29,6 +31,9 @@ const registered = registerPlayerGames({
   hasEntitlement: async () => false,
   global: {},
   resolveCardNames: async ids => Object.fromEntries(ids.map(id => [id, `name:${id}`])),
+  // Every card is known: the odd dbf ids are legendary and the cost grows with the id.
+  resolveDeckCards: async dbfIds => Object.fromEntries(dbfIds.map(dbfId => [dbfId,
+    { cardId: `CARD_${dbfId}`, name: `карта ${dbfId}`, cost: dbfId % 11, legendary: dbfId % 2 === 1 }])),
   replaysOfGames: (userId, ids) => (userId === 'user-1' ? Object.fromEntries(ids.flatMap(id => (replayLinks[id] ? [[id, replayLinks[id]]] : []))) : {}),
   setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
 });
@@ -64,7 +69,7 @@ const ranked = (day: number, format: 'standard' | 'wild', deckCode: string, resu
     playerMulligan: { initial: ['CARD_A', 'CARD_B'], kept: ['CARD_A'] }, opponentDeck: { observedCards: ['CARD_X'] },
   } });
 const arena = (game: number, result: string) => ({ type: 'arena_match', occurredAt: at(5, 10 + game), payload: {
-  durationSeconds: 600, result, runId: 'arena-run-0001', playerClass: 'PALADIN', opponentClass: 'ROGUE', gameNumber: game,
+  durationSeconds: 600, result, runId: 'arena-run-0001', playerClass: 'PALADIN', opponentClass: 'ROGUE', gameNumber: game, deckCode: READABLE_DECK,
 } });
 
 const get = (path: string, cookie = 'session=1') => fetch(`${origin}/api${path}`, { headers: { cookie } });
@@ -94,7 +99,8 @@ try {
 
   // Unknown values and impossible combinations are 400.
   for (const query of ['period=year', 'mode=mercenaries', 'mode=standard&hero=BG20_HERO_242', 'mode=battlegrounds&class=MAGE',
-    'page=0', 'page=abc', 'duos=1&mode=arena', 'deck=short', 'deck=AAAAAAAAAAAAAAAA&hero=BG20_HERO_242', 'class=NOBODY']) {
+    'page=0', 'page=abc', 'duos=1&mode=arena', 'deck=short', 'deck=AAAAAAAAAAAAAAAA&hero=BG20_HERO_242', 'class=NOBODY',
+    'underground=2', 'underground=1&mode=standard', 'result=tie', 'tz=Europe/Berlin&tz=UTC', `tz=${'a'.repeat(65)}`, 'tz=a%20b', `search=${'я'.repeat(61)}`]) {
     assert.equal((await get(`/account/games?${query}`)).status, 400, query);
   }
   assert.equal((await get('/account/game-stats/overview?period=year')).status, 400);
@@ -102,7 +108,7 @@ try {
   assert.equal((await get('/account/game-stats/standard/decks/bad')).status, 400);
   assert.equal((await get('/account/game-stats/battlegrounds/heroes/BG20_HERO_242?duos=2')).status, 400);
   assert.deepEqual(historyFilters({ hero: 'BG20_HERO_242' }), { mode: 'battlegrounds', duos: null, period: 'all', playerClass: null,
-    opponentClass: null, heroCardId: 'BG20_HERO_242', deckId: null, page: 1 }, 'a hero implies Battlegrounds');
+    opponentClass: null, heroCardId: 'BG20_HERO_242', deckId: null, underground: null, result: null, search: null, timeZone: 'UTC', page: 1 }, 'a hero implies Battlegrounds');
 
   // History: own games of every mode, newest first, no run records, no other account's games.
   const all = await json('/account/games');
@@ -124,6 +130,33 @@ try {
   assert.equal((await json('/account/games?mode=arena&class=PALADIN')).pagination.totalItems, 2);
   assert.equal((await json('/account/games?period=7')).pagination.totalItems, 5, 'the period counts back from now');
 
+  // Results, the two Arenas and words of the hero, deck or class names.
+  const ids = async (query: string) => (await json(`/account/games?${query}`)).games.map((game: { id: string }) => game.id);
+  assert.equal((await ids('result=loss')).length, 3, 'a place below the top half, a lost ranked game and a lost Arena game');
+  assert.equal((await ids('underground=0')).length, 2, 'the filter implies Arena');
+  assert.equal((await ids('underground=1')).length, 0);
+  assert.deepEqual(await ids(`search=${encodeURIComponent('hero_000')}`), await ids('hero=BG22_HERO_000'), 'a hero by name');
+  assert.equal((await ids(`search=${encodeURIComponent('рыцарь МАГ')}&mode=standard`)).length, 1, 'every word, any case');
+  assert.equal((await ids(`search=${encodeURIComponent('нет такого')}`)).length, 0);
+
+  // The page's days are summed over the whole filtered history, in the viewer's time zone.
+  assert.deepEqual(all.days.map((day: { games: number }) => day.games), [1, 1, 2, 1, 2, 1]);
+  assert.deepEqual(all.days[2], { day: at(5).slice(0, 10), games: 2, wins: 1, losses: 1, averagePlacement: null });
+  assert.deepEqual(all.days[4], { day: at(2).slice(0, 10), games: 2, wins: 0, losses: 0, averagePlacement: 4.5 });
+  assert.equal((await json('/account/games?mode=standard&tz=Pacific/Kiritimati')).days[1].day, at(5).slice(0, 10), '15:00 UTC is the next day at +14');
+  // The browser sends its zone unasked: one the server does not know costs UTC days, not the history.
+  for (const zone of ['Etc/Unknown', 'Nowhere/City', 'UTC']) {
+    assert.equal((await json(`/account/games?mode=standard&tz=${zone}`)).days[1].day, at(4).slice(0, 10), zone);
+  }
+
+  // A row shows its final board, or the cards its deck is known by.
+  const row = (id: string) => all.games.find((game: { id: string }) => game.id === id);
+  assert.equal(row(soloWin).board[0].cardId, 'BG25_008');
+  assert.equal(all.cards.BG25_008, 'name:BG25_008', 'minion names of the boards');
+  assert.deepEqual(row(standardGame).keyCards, [], 'an unreadable code has no cards');
+  assert.equal(row(arenaFirst).keyCards.length, 6);
+  assert.ok(row(arenaFirst).keyCards.every((cardId: string) => all.cards[cardId]?.startsWith('карта ')));
+
   // Decks are addressed by their URL-safe id.
   const standard = await json('/account/game-stats?mode=standard');
   const deck = standard.decks.find((row: { deckCode: string }) => row.deckCode === 'AAECAfHhBAA=');
@@ -136,9 +169,17 @@ try {
   assert.equal(deckStats.games, 1);
   assert.equal(deckStats.deck.id, deck.id);
   assert.equal(deckStats.summary.winrate, 100);
+  assert.deepEqual(deckStats.cardList, [], 'an unreadable code has no list');
   const noDeck = await json('/account/game-stats/standard/decks/AAAAAAAAAAAAAAAA');
   assert.equal(noDeck.games, 0);
   assert.equal(noDeck.deck, null);
+
+  store('user-2', [ranked(5, 'wild', READABLE_DECK, 'win')]);
+  const [readable] = (await json('/account/game-stats?mode=wild', 'session=2')).decks;
+  const { cardList } = await json(`/account/game-stats/wild/decks/${readable.id}`, 'session=2');
+  assert.equal(cardList.reduce((sum: number, card: { count: number }) => sum + card.count, 0), 30);
+  assert.deepEqual(cardList.map((card: { cost: number }) => card.cost), cardList.map((card: { cost: number }) => card.cost).sort((left: number, right: number) => left - right));
+  assert.ok(readable.keyCards.every((cardId: string) => cardList.some((card: { cardId: string }) => card.cardId === cardId)));
 
   // One hero: the mode answer limited to that hero.
   const hero = await json('/account/game-stats/battlegrounds/heroes/BG20_HERO_242');
@@ -160,6 +201,8 @@ try {
   const secondPage = await json('/account/games?mode=arena&page=2');
   assert.equal(secondPage.games.length, 4);
   assert.equal(secondPage.games.at(-1).id, arenaFirst, 'the oldest game is last');
+  assert.deepEqual(secondPage.days[0], firstPage.days.at(-1), 'a day over two pages has one sum on both');
+  assert.equal(secondPage.days[0].games, 24);
   assert.equal((await json('/account/games?mode=arena&page=9')).games.length, 0);
 
   // One game: own only; a stranger's, a missing, a malformed id and a run record all answer the same 404.
@@ -190,6 +233,9 @@ try {
   assert.ok(overview.latestGames.every((row: { mode: string }) => ['battlegrounds', 'standard', 'wild', 'arena'].includes(row.mode)));
   assert.deepEqual(overview.battlegrounds.series.map((point: { rating: number }) => point.rating), [6040, 5980]);
   assert.equal(overview.standard.series.length, 2);
+  assert.deepEqual(overview.latestDecks.map((item: { format: string }) => item.format), ['wild', 'standard', 'standard'], 'the decks played last');
+  assert.equal(overview.lastGameAt, Date.parse(at(7, 15)));
+  assert.equal((await json('/account/game-stats/overview?period=7')).lastGameAt, overview.lastGameAt, 'whatever the period');
 
   // A new upload shows at once.
   store('user-1', [bg(9, 'BG20_HERO_242', 3)]);

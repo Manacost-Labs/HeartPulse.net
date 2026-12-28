@@ -9,6 +9,14 @@ import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 // nothing, and another session never sees the answers the tab kept.
 const heading = (page, text) => page.waitForFunction(expected => document.querySelector('main h1')?.textContent === expected
   && !document.querySelector('main [aria-busy="true"]'), { timeout: 15_000 }, text);
+/** Stops the first matching request until `release`; the rest pass. Needs request interception. */
+function hold(page, matches) {
+  let caught;
+  const asked = new Promise(resolve => { caught = resolve; });
+  const held = { matches, caught, asked, release: async () => (await asked).continue() };
+  page.held = [...(page.held ?? []), held];
+  return held;
+}
 const open = (page, label) => page.evaluate(name => {
   [...document.querySelectorAll('.player-cabinet-nav a')].find(link => link.textContent === name).click();
 }, label);
@@ -31,8 +39,13 @@ test('the statistics section switches in place and forgets an ended session', { 
     await heading(page, 'Моя статистика');
 
     const pages = [];
+    await page.setRequestInterception(true);
     page.on('request', request => {
       const url = new URL(request.url());
+      const held = page.held?.find(item => item.matches(url));
+      if (held) page.held = page.held.filter(item => item !== held);
+      if (held) held.caught(request);
+      else void request.continue();
       if (url.pathname.startsWith('/me/')) pages.push(url.href);
     });
     await open(page, 'Стандарт');
@@ -46,19 +59,44 @@ test('the statistics section switches in place and forgets an ended session', { 
     await heading(page, 'Стандарт');
     assert.deepEqual(pages, [], 'a move inside the section asks Next for nothing');
 
-    // The session ends in another tab; the next click here must not show what this tab kept.
-    await page.deleteCookie(...await page.cookies());
-    await page.evaluate(() => [...document.querySelectorAll('main button')].find(button => button.textContent === '90 дней').click());
-    await page.waitForFunction(() => document.querySelector('main')?.textContent.includes('Войдите, чтобы увидеть свою статистику'));
-    assert.equal(await page.evaluate(() => document.querySelector('main').textContent.includes('Мои колоды')), false);
+    // The session ends in another tab, or on the server while this browser still has its tag:
+    // the next click here must not show what this tab kept. A request on its way may notice it before the click.
+    for (const ended of [cookie => cookie.name === name, () => true]) {
+      await page.deleteCookie(...(await page.cookies()).filter(ended));
+      await page.evaluate(() => [...document.querySelectorAll('main button')].find(button => button.textContent === '90 дней')?.click());
+      await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Войдите, чтобы увидеть свою статистику');
+      assert.equal(await page.evaluate(() => document.querySelector('main').textContent.includes('Мои колоды')), false);
 
-    await page.setCookie({ name, value, url: runtime.origin }, { name: 'hp_viewer', value: tag, url: runtime.origin });
-    await page.goto(`${runtime.origin}/me/standard/`, { waitUntil: 'domcontentloaded' });
+      await page.setCookie({ name, value, url: runtime.origin }, { name: 'hp_viewer', value: tag, url: runtime.origin });
+      await page.goto(`${runtime.origin}/me/standard/`, { waitUntil: 'domcontentloaded' });
+      await heading(page, 'Стандарт');
+    }
+    const numbers = () => page.evaluate(() => document.querySelector('main')?.textContent.includes('Мои колоды'));
+    const period = label => page.evaluate(text => [...document.querySelectorAll('main button')].find(button => button.textContent === text).click(), label);
+    // The server names the session anew on the next check, so the tab goes from one tag to another.
+    const dropTag = () => page.evaluate(() => { document.cookie = 'hp_viewer=; Max-Age=0; path=/'; });
+    assert.equal(await numbers(), true);
+
+    // The same account under another session tag, its session check on hold: the old numbers are gone until the server confirms the account.
+    const session = hold(page, url => url.pathname === '/api/auth/me');
+    await dropTag();
+    await period('7 дней');
+    await session.asked;
+    await page.waitForFunction(() => document.querySelector('.player-cabinet-body')?.getAttribute('aria-busy') === 'true');
+    assert.equal(await numbers(), false, 'nothing of the previous session while the new one is checked');
+    await session.release();
     await heading(page, 'Стандарт');
-    // The same account under another tag: the section hides, checks the session and recovers.
-    await page.evaluate(() => { document.cookie = 'hp_viewer=; Max-Age=0; path=/'; });
-    await page.evaluate(() => [...document.querySelectorAll('main button')].find(button => button.textContent === '7 дней').click());
-    await heading(page, 'Стандарт');
+    await page.waitForFunction(() => document.querySelector('main').textContent.includes('Мои колоды'));
+
+    // The tag changes while a statistics answer is on its way: that answer is refused, and the section still ends with numbers.
+    const answer = hold(page, url => url.pathname === '/api/account/game-stats' && url.searchParams.get('mode') === 'wild'
+      && url.searchParams.get('period') === 'season');
+    await page.goto(`${runtime.origin}/me/wild/?period=season`, { waitUntil: 'domcontentloaded' });
+    await answer.asked;
+    await dropTag();
+    await answer.release();
+    await page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Вольный'
+      && !document.querySelector('main [aria-busy="true"]') && /Мои колоды|игр нет/.test(document.querySelector('main').textContent), { timeout: 15_000 });
   } finally {
     if (browser) await browser.close();
     await runtime.close();

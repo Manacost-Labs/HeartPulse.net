@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
-import { answerIsFresh, dropAnswer, keptAnswer, loadAnswer, SessionChangedError } from '../api/cabinetCache';
-import { fetchGameStats, GameStatsNotFoundError, gameStatsUrl } from '../api/gameStatsApi';
+import { answerIsFresh, dropAnswersOf, keptAnswer, loadAnswer, SessionChangedError } from '../api/cabinetCache';
+import { fetchGameStats, GameStatsNotFoundError, gameStatsUrl, statsBase } from '../api/gameStatsApi';
 import type { PlayerStats, PlayerStatsQuery } from '../model/stats';
 import { GameStatsSourceContext } from './gameStatsSource';
 
@@ -35,9 +35,9 @@ export function useGameStats(query: PlayerStatsQuery, attempt = 0): GameStatsSta
     (source ? loadAnswer(key, load).catch(error => { if (error instanceof SessionChangedError) return load(); throw error; }) : load())
       .then(stats => { if (active) setLoaded({ key, stats }); })
       .catch((error: unknown) => {
-        // The owner closed the profile: what the tab kept of it goes too.
+        // The owner closed the profile: everything the tab kept of it goes too.
         const gone = error instanceof GameStatsNotFoundError;
-        if (gone) dropAnswer(key);
+        if (gone) dropAnswersOf(`${statsBase(source)}?`);
         if (!active || (kept && !gone)) return;
         if (gone) setLoaded(null);
         setFailure({ key, message: error instanceof Error ? error.message : 'Не удалось загрузить статистику' });

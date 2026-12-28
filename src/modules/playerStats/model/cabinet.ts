@@ -26,19 +26,27 @@ type HistoryGameBase = {
 
 export type HistoryGame =
   | HistoryGameBase & { mode: 'battlegrounds'; heroCardId: string; placement: number; duos: boolean; ratingAfter: number | null;
-    delta: number | null }
+    delta: number | null; tavernTier?: number | null;
+    /** The final board, absent from servers before it existed, like the key cards of the other modes. */
+    board?: BoardMinion[] }
   | HistoryGameBase & { mode: 'standard' | 'wild'; playerClass: HearthstoneClass; opponentClass: HearthstoneClass; deckId: string;
     deckName: string | null; archetype: string | null; opponentArchetype: string | null; ranked: boolean; rankAfter: LadderRank | null;
     /** The rank the game shows: after it, else before it; null for Casual. An older server sends only `rankAfter`. */
-    rank?: LadderRank | null }
+    rank?: LadderRank | null; keyCards?: string[] }
   | HistoryGameBase & { mode: 'arena'; playerClass: HearthstoneClass; opponentClass: HearthstoneClass; runId: string; gameNumber: number;
-    underground: boolean };
+    underground: boolean; keyCards?: string[] };
+
+/** A day of the shown games, summed over the whole filtered history; `day` is `2026-12-28` in the viewer's time zone. */
+export type HistoryDay = { day: string; games: number; wins: number; losses: number; averagePlacement: number | null };
 
 export type GameHistoryPage = {
   games: HistoryGame[];
   pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
   truncated: boolean;
+  /** Absent from servers before it existed: the list then has no days. */
+  days?: HistoryDay[];
   cards: Record<string, string>;
+  cardMeta?: Record<string, BoardCardMeta>;
 };
 
 export type GameCardLists = {
@@ -115,6 +123,8 @@ export type OverviewConstructed = {
   series: Array<{ startedAt: number; value: number; rank: LadderRank }>;
 };
 
+export type OverviewDeck = ConstructedStats['decks'][number] & { format: 'standard' | 'wild' };
+
 export type StatsOverview = {
   period: StatsPeriod;
   battlegrounds: OverviewBattlegrounds;
@@ -123,12 +133,21 @@ export type StatsOverview = {
   wild: OverviewConstructed;
   arena: { runs: number; games: number; averageWins: number | null; gameWinrate: number | null; bestRun: ArenaStats['summary']['bestRun'] };
   latestGames: HistoryGame[];
+  /** The decks played last, over both formats. */
+  latestDecks?: OverviewDeck[];
+  /** The newest game of the whole history, whatever the period. */
+  lastGameAt?: number | null;
   cards: Record<string, string>;
+  cardMeta?: Record<string, BoardCardMeta>;
 };
+
+export type DeckListCard = { cardId: string; name: string; cost: number; legendary: boolean; count: number };
 
 /** The Battlegrounds answer limited to one hero; `hero` is null when it has no games in the filters. */
 export type HeroStatsAnswer = BattlegroundsStats & { hero: HeroStats | null };
 /** The constructed answer limited to one deck; `deck` is null when it has no games in the filters. */
-export type DeckStatsAnswer = ConstructedStats & { deck: ConstructedStats['decks'][number] | null };
+export type DeckStatsAnswer = ConstructedStats & { deck: ConstructedStats['decks'][number] | null;
+  /** The whole deck, cheapest card first; empty when its code does not read. */
+  cardList?: DeckListCard[] };
 
 export type { PlayerStatsMode };

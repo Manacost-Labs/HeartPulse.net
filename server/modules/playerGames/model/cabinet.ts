@@ -1,5 +1,7 @@
-import type { ArenaDetail, BattlegroundsDetail, ConstructedDetail, GameResult, HearthstoneClass, LadderRank, PlayerGameMode } from './game.js';
-import type { ArenaRun, StatsPeriod } from './stats.js';
+import type { BoardCardMeta } from '../../../shared/minionBoard.js';
+import type { ArenaDetail, BattlegroundsDetail, BoardMinion, ConstructedDetail, GameResult, HearthstoneClass, LadderRank, PlayerGameMode } from './game.js';
+import type { DeckListCard } from './deckCards.js';
+import type { ArenaRun, ConstructedStats, StatsPeriod } from './stats.js';
 
 /** Games of one page of `GET /account/games`. */
 export const HISTORY_PAGE_SIZE = 20;
@@ -7,6 +9,10 @@ export const HISTORY_PAGE_SIZE = 20;
 export const OVERVIEW_LATEST_GAMES = 10;
 /** Points per line in the overview: enough for a trend at a glance. */
 export const OVERVIEW_SERIES_POINTS = 100;
+/** «Последние колоды» of the overview. */
+export const OVERVIEW_LATEST_DECKS = 3;
+/** The longest text of the history's search. */
+export const MAX_SEARCH_LENGTH = 60;
 
 // The same three patterns as shared/playerCabinetIds.ts (the Next proxy) and the client's cabinetIds.ts: a module may
 // not import the top-level shared directory, so each runtime keeps a copy and tests/player-cabinet-ids.test.ts holds
@@ -18,7 +24,7 @@ export const DECK_ID_PATTERN = /^[A-Za-z0-9_-]{16}$/;
 /** A tracker event id (UUID), the id of a game. */
 export const GAME_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Filters of the game history; `null` means «any». `duos` applies to Battlegrounds only. */
+/** Filters of the game history; `null` means «any». `duos` applies to Battlegrounds only, `underground` to Arena. */
 export type GameHistoryFilters = {
   mode: PlayerGameMode | null;
   duos: boolean | null;
@@ -27,6 +33,12 @@ export type GameHistoryFilters = {
   opponentClass: HearthstoneClass | null;
   heroCardId: string | null;
   deckId: string | null;
+  underground: boolean | null;
+  result: 'win' | 'loss' | null;
+  /** Words looked for in the hero, deck, archetype and class names of a game. */
+  search: string | null;
+  /** The viewer's time zone, for the days of the list; UTC when absent. */
+  timeZone: string;
   page: number;
 };
 
@@ -40,24 +52,33 @@ type HistoryGameBase = {
   replayId: string | null;
 };
 
-/** One row of the history: what a list needs to show and filter a game, never its full detail. */
+/**
+ * One row of the history: what a list needs to show and filter a game, never its full detail. The final `board` and the
+ * deck's `keyCards` are read for the rows of an answer only; the cached rows keep them empty.
+ */
 export type HistoryGame =
   | HistoryGameBase & { mode: 'battlegrounds'; heroCardId: string; placement: number; duos: boolean; ratingAfter: number | null;
-    delta: number | null }
+    delta: number | null; tavernTier: number | null; board: BoardMinion[] }
   | HistoryGameBase & { mode: 'standard' | 'wild'; playerClass: HearthstoneClass; opponentClass: HearthstoneClass; deckId: string;
     deckName: string | null; archetype: string | null; opponentArchetype: string | null; ranked: boolean; rankAfter: LadderRank | null;
     /** The rank the game shows (`gameRank`): after it, else before it; null for Casual. */
-    rank: LadderRank | null }
+    rank: LadderRank | null; keyCards: string[] }
   | HistoryGameBase & { mode: 'arena'; playerClass: HearthstoneClass; opponentClass: HearthstoneClass; runId: string; gameNumber: number;
-    underground: boolean };
+    underground: boolean; keyCards: string[] };
+
+/** One day of the page's games over the whole filtered history, also when the page shows only a part of the day. */
+export type HistoryDay = { day: string; games: number; wins: number; losses: number; averagePlacement: number | null };
 
 export type GameHistoryPage = {
+  days: HistoryDay[];
   games: HistoryGame[];
   pagination: { page: number; pageSize: number; totalItems: number; totalPages: number };
   /** True when the newest 5 000 games were read: older games are not in `totalItems`. */
   truncated: boolean;
-  /** Names of the Battlegrounds heroes on this page (card id → name); missing names fall back to the art. */
+  /** Names of the heroes, minions and key cards on this page (card id → name); missing names fall back to the art. */
   cards: Record<string, string>;
+  /** What the boards of the page need to draw their minions. */
+  cardMeta?: Record<string, BoardCardMeta>;
 };
 
 /** The v1 card lists stored with the game: card ids only. */
@@ -102,5 +123,13 @@ export type StatsOverview = {
   arena: { runs: number; games: number; averageWins: number | null; gameWinrate: number | null; bestRun: ArenaRun | null };
   /** The newest games of every mode, newest first. */
   latestGames: HistoryGame[];
+  /** The decks played last, newest first, over both formats. */
+  latestDecks: Array<ConstructedStats['decks'][number] & { format: 'standard' | 'wild' }>;
+  /** The newest game of the whole history, whatever the period: tells whether the app still sends games. */
+  lastGameAt: number | null;
   cards: Record<string, string>;
+  cardMeta?: Record<string, BoardCardMeta>;
 };
+
+/** The constructed answer limited to one deck; `deck` is null when it has no games in the filters, `cardList` empty when its code does not read. */
+export type DeckAnswer = ConstructedStats & { deck: ConstructedStats['decks'][number] | null; cardList: DeckListCard[] };

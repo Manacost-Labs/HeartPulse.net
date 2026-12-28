@@ -7074,12 +7074,12 @@ const applicationAuth = registerApplicationAuth({
 });
 // The statistics read the tracker events through closures: the repository exists once the tracker is registered below.
 // One Russian card name map for the statistics and the web replays.
-const ruCardNames = createCardNameLookup({ url: HEARTHSTONE_RU_CARDS_URL });
+const ruCardNames = createCardNameLookup({ url: HEARTHSTONE_RU_CARDS_URL }); if (BACKGROUND_JOBS_ENABLED) void ruCardNames([]);
 const playerStats = registerPlayerGames({ app, userAuth, setPrivateNoStore,
   resolvePublicStatsOwner: publicProfileId => findPublicStatsOwner(db(), publicProfileId), loadArchetypeNames: async () => { const { map } = await getStandardArchetypeTranslations(); return names => distinctArchetypeLabels(names, name => archetypeLabel(name, map)); },
   loadEvents: (userId, query) => trackerEvents.listEvents(userId, query), loadEvent: (userId, eventId) => trackerEvents.getEvent(userId, eventId),
   countEventsByField: (userId, type, minSchemaVersion, field, until) => trackerEvents.countEventsByField(userId, type, minSchemaVersion, field, until),
-  hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, resolveCardIds: ruCardNames.cardIdsByDbf,
+  hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, resolveCardIds: ruCardNames.cardIdsByDbf, resolveDeckCards: ruCardNames.deckCards,
   replaysOfGames: (userId, gameIds) => replayShares.replaysOfGames(userId, gameIds, Date.now()),
   global: createPlayerGamesGlobalSources({
     loadConstructedMeta: format => loadStandardMeta(format, 'all', 'past_week', 'any_player', 100) }) });

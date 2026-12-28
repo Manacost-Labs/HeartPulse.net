@@ -1,5 +1,5 @@
-import type { BoardCardMeta } from '../../../shared/minionBoard.js';
 import type { ArenaRunRecord, PlayerGame, PlayerGameMode } from '../model/game.js';
+import type { ReadDeckCards, ResolveDeckCards } from '../model/deckCards.js';
 import type { CountStatisticsEventsByField, GameEventType, LoadStatisticsEvents } from '../model/events.js';
 import type { GlobalBattlegroundsHero, GlobalStatisticsSources } from '../model/globalSources.js';
 import {
@@ -15,9 +15,11 @@ import { statisticsFromEvent } from '../schema/gameSchema.js';
 import { NO_ARCHETYPES, archetypesOf, createArchetypeDictionary, type ArchetypeDictionary, type LoadArchetypeNames } from './archetypeNames.js';
 import { buildArenaStats } from './arenaStats.js';
 import { countModes } from './availableModes.js';
+import { cardMeta, cardNames, withBattlegroundsCards, type CardReaders } from './battlegroundsCards.js';
 import { buildBattlegroundsStats, ratingMoves, type BattlegroundsGlobal } from './battlegroundsStats.js';
 import { buildConstructedStats } from './constructedStats.js';
 import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
+import { createDeckCards, withDeckKeyCards, withRunKeyCards } from './deckCards.js';
 import { createResultCache, createTtlCache } from './statsCaches.js';
 
 const GLOBAL_COMBAT_HEROES = 8;
@@ -29,18 +31,17 @@ export const EVENT_TYPES: Record<PlayerGameMode, GameEventType[]> = {
 };
 
 export type PlayerStatsQuery = { mode: PlayerGameMode; period: StatsPeriod; duos: boolean; mmr: GlobalMmrFilter };
-/** Limits an answer to one Battlegrounds hero or one constructed deck (`deckIdOf`), for the cabinet's detail pages. */
-export type PlayerStatsScope = { heroCardId?: string; deckId?: string } | null;
+/** Limits an answer to one Battlegrounds hero, one constructed deck (`deckIdOf`) or one of the two Arenas, for the cabinet. */
+export type PlayerStatsScope = { heroCardId?: string; deckId?: string; underground?: boolean } | null;
 
-export type PlayerStatsDependencies = {
+export type PlayerStatsDependencies = CardReaders & {
   /** The account's tracker events, newest first (the tracker ingestion repository). */
   loadEvents: LoadStatisticsEvents;
   countEventsByField: CountStatisticsEventsByField;
   global: GlobalStatisticsSources;
-  /** Localized names for card ids; missing names fall back to the id on the page. */
-  resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
-  /** Printed base stats, rarity and mechanics for Battlegrounds board tokens. */
-  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
+  /** Both together give the decks and the Arena runs their key cards. */
+  readDeckCards?: ReadDeckCards;
+  resolveDeckCards?: ResolveDeckCards;
   /** The account's web replays of these games (game event id → replay id); read on every answer, never cached. */
   replaysOfGames?: (userId: string, gameIds: string[]) => Record<string, string>;
   /** The site's archetype names; without them the names stay as the app sent them. */
@@ -91,25 +92,6 @@ async function attempt<T>(load: (() => Promise<T>) | undefined): Promise<T | nul
   try { return await load(); } catch { return null; }
 }
 
-function collectBgIds(stats: PlayerStats, boardOnly: boolean): string[] {
-  if (stats.mode !== 'battlegrounds') return [];
-  const ids = new Set<string>();
-  if (!boardOnly) {
-    for (const hero of stats.heroes) ids.add(hero.heroCardId);
-    for (const game of stats.recentGames) ids.add(game.heroCardId);
-  }
-  for (const point of stats.ratingSeries) {
-    if (!boardOnly) { ids.add(point.heroCardId); if (point.anomalyCardId) ids.add(point.anomalyCardId); }
-    for (const minion of point.board) ids.add(minion.cardId);
-  }
-  return [...ids];
-}
-
-async function battlegroundsNames(resolve: PlayerStatsDependencies['resolveCardNames'], stats: PlayerStats): Promise<Record<string, string>> {
-  const ids = collectBgIds(stats, false);
-  return resolve && ids.length ? await attempt(() => resolve(ids)) ?? {} : {};
-}
-
 /**
  * Reads the account's newest tracker events of one mode and period, as games,
  * and aggregates them. Events without the statistics fields are skipped.
@@ -120,8 +102,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   const now = dependencies.now ?? Date.now;
   const cached = createTtlCache(now);
   const { battlegroundsHeroes, battlegroundsHeroCombat, constructedArchetypes } = dependencies.global;
-  const resolveCardNames = dependencies.resolveCardNames;
-  const resolveCardMeta = dependencies.resolveCardMeta;
+  const deckCards = createDeckCards(dependencies.readDeckCards, dependencies.resolveDeckCards);
 
   async function battlegroundsGlobal(query: PlayerStatsQuery, heroCardIds: string[]): Promise<BattlegroundsGlobal | null> {
     const heroes = await attempt(battlegroundsHeroes && (() => cached(`bg:${query.duos}:${query.mmr}`,
@@ -137,14 +118,6 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       if (rounds?.length) combat.set(cardId, rounds);
     }));
     return { heroes: byCard, combat };
-  }
-
-  async function boardMeta(stats: PlayerStats): Promise<Record<string, BoardCardMeta> | undefined> {
-    if (!resolveCardMeta) return undefined;
-    const ids = collectBgIds(stats, true);
-    if (!ids.length) return undefined;
-    const resolved = await attempt(() => resolveCardMeta(ids));
-    return resolved && Object.keys(resolved).length ? resolved : undefined;
   }
 
   const results = createResultCache(now);
@@ -168,7 +141,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
      */
     async load(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null,
       scope: PlayerStatsScope = null): Promise<PlayerStats> {
-      const scopeKey = scope ? `:hero=${scope.heroCardId ?? ''}:deck=${scope.deckId ?? ''}` : '';
+      const scopeKey = scope ? `:hero=${scope.heroCardId ?? ''}:deck=${scope.deckId ?? ''}:underground=${scope.underground ?? ''}` : '';
       const key = `${userId}|${query.mode}:${query.period}:${query.duos}:${query.mmr}:${globalAllowed}:${until}${scopeKey}`;
       let value = results.stats(key);
       if (!value) {
@@ -186,11 +159,13 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
     dictionary,
 
     /** Localized card names, or none when the lookup is missing or fails. */
-    cardNames: (cardIds: string[]) => attempt(resolveCardNames && (() => resolveCardNames(cardIds))).then(found => found ?? {}),
+    cardNames: (cardIds: string[]) => cardNames(dependencies, cardIds),
 
     /** Board card metadata, or undefined when the lookup is missing or fails. */
-    cardMeta: (cardIds: string[]) => attempt(resolveCardMeta && (() => resolveCardMeta(cardIds)))
-      .then(found => (found && Object.keys(found).length ? found : undefined)),
+    cardMeta: (cardIds: string[]) => cardMeta(dependencies, cardIds),
+
+    /** Deck codes as lists and key cards. */
+    deckCards,
 
     /** The account's web replays of these games (game id → replay id); read live, never cached. */
     replaysOf: (userId: string, gameIds: string[]): Record<string, string> =>
@@ -211,17 +186,12 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
         for (const game of bgGames) counts.set(game.battlegrounds.heroCardId, (counts.get(game.battlegrounds.heroCardId) ?? 0) + 1);
         const heroOrder = [...counts.keys()].sort((left, right) => (counts.get(right) ?? 0) - (counts.get(left) ?? 0));
         const globalData = globalAllowed && bgGames.length ? await battlegroundsGlobal(query, heroOrder) : null;
-        const stats = buildBattlegroundsStats(bgGames, { period: query.period, duos: query.duos,
-          global: { availability: availability(globalAllowed, Boolean(globalData)), mmr: query.mmr } }, globalData, ratingMoves(queueGames));
-        const [cards, cardMeta] = await Promise.all([
-          battlegroundsNames(resolveCardNames, { ...stats, cards: {} }),
-          boardMeta({ ...stats, cards: {} }),
-        ]);
-        return { ...stats, cards, ...(cardMeta ? { cardMeta } : {}) };
+        return withBattlegroundsCards(dependencies, buildBattlegroundsStats(bgGames, { period: query.period, duos: query.duos,
+          global: { availability: availability(globalAllowed, Boolean(globalData)), mmr: query.mmr } }, globalData, ratingMoves(queueGames)));
       }
       if (query.mode === 'arena') {
         const arenaGames = games.filter((game): game is Extract<PlayerGame, { mode: 'arena' }> => game.mode === 'arena');
-        return buildArenaStats(arenaGames, runs, { period: query.period, global: { availability: 'none' } });
+        return withRunKeyCards(buildArenaStats(arenaGames, runs, { period: query.period, global: { availability: 'none' } }, scope?.underground), deckCards);
       }
       const format = query.mode;
       const constructedGames = games.filter((game): game is Extract<PlayerGame, { mode: 'standard' | 'wild' }> =>
@@ -229,9 +199,9 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       const globalData = globalAllowed && constructedGames.length
         ? await attempt(constructedArchetypes && (() => cached(`meta:${format}`, () => constructedArchetypes(format))))
         : null;
-      return buildConstructedStats(constructedGames, { mode: format, period: query.period,
+      return withDeckKeyCards(buildConstructedStats(constructedGames, { mode: format, period: query.period,
         global: { availability: availability(globalAllowed, Boolean(globalData?.length)) } },
-        globalData, archetypes.naming(archetypesOf(constructedGames)));
+        globalData, archetypes.naming(archetypesOf(constructedGames))), deckCards);
   }
 }
 

@@ -118,8 +118,9 @@ Owner's request of 2026-12-28: sections, periods and modes switch at once.
   the player comes back to the tab. Every read and every answer compares the
   session tag with the one the cache was filled under: after a sign-out or a
   sign-in in another tab the cache is emptied, an answer on its way is refused
-  and the section hides its page and checks the session again. A 401 or a 404
-  removes the kept answer too.
+  and the section hides its page and checks the session again. A 401 empties
+  the cache and asks for the same check, once per session, since the server may
+  end a session whose tag the browser still has. A 404 removes the kept answer.
 - **Early start.** With a session tag present the mode counts and the opened
   page's requests start together with the session check, not after it. Nothing
   is shown before the session is confirmed.
@@ -151,6 +152,9 @@ invalid values are ignored (the default applies), never an error page.
 | `class`, `opponentClass` | class keys (`MAGE`, …) | any | История |
 | `hero` | hero card id | any | История |
 | `deck` | deck id | any | История |
+| `underground` | `1` (Underground), `0` (the regular Arena) | both | Арена, История (implies `mode=arena`) |
+| `result` | `win`, `loss` | any | История |
+| `search` | up to 60 characters | none | История |
 | `page` | 2, 3, … | 1 | История |
 <!-- markdownlint-enable MD013 -->
 
@@ -216,6 +220,12 @@ sections stand on the ground, numbers and charts sit on plates.
 Data: `GET /api/account/game-stats/overview?period=` (one request).
 
 - Filters: period.
+- When the newest game of the whole history is older than two weeks, a line
+  names its day and asks to check in the app that the player is signed in to
+  this account (`gamesAreStale`): the app without a sign-in sends nothing.
+- «Последняя игра»: the large plate of the page (`CabinetStage`) with the
+  result or place, the hero or deck, rank or rating, length and the final
+  board or the deck's key cards, and a link to the game.
 - «Режимы»: one card per mode, in the navigation's order, each a link to the
   mode page: Поля сражений (Solo; Duos as a second line when played) — games,
   average place, top-4 share, current rating and its change (a player of Duos
@@ -234,6 +244,8 @@ Data: `GET /api/account/game-stats/overview?period=` (one request).
   goes on there: ranks up to «Легенда», the places above it on the upper half of
   the axis; a rank is labelled only where its label has room
   (`model/rankLine.ts`; the same line on the format page and in the profile).
+- «Последние колоды»: the three decks played last over both formats, each with
+  its key cards, win rate and record, a link to its page.
 - «Последние игры»: the newest ten games of every mode, each a row linking to
   `/me/games/<id>/` (mode icon, class or hero, opponent, result or place, rank
   or rating after, date, «Повтор» when a web replay exists), and «Вся история»
@@ -246,14 +258,21 @@ Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
 - Filters: period, Solo/Duos, and the global bracket only while the answer
   carries the comparison (`global.availability: "available"`); the bracket
   changes nothing else.
+- «Самый сильный стол»: the final board with the most attack and health of
+  the period, with its place, hero, day, tavern tier and rating, and a link to
+  the game; left out when no game has a board.
 - «Итоги»: games, average place, top-4 share (Duos: top 2), first places,
   current rating, its change and the best rating (each only when known), time
   played.
-- «Распределение мест» (`PlacementBars` with the average marker) and «Рейтинг
+- «Распределение мест» (`CabinetPlaceLanes`: a lane per place with the
+  portraits of its latest games, each opening the game, the share and the
+  count; `PlacementBars` with the average marker for an answer without
+  `placeGames`) and «Рейтинг
   по играм» (`RatingTimeline`, at least two points) side by side from 1180 px.
 - «Ваши герои»: a table of every hero of the answer — games, average place,
   top-4 (top-2) share, net rating (no such column while no game has a rating),
-  pick rate (only from games whose client
+  «Победы в боях» (won combats over every turn), pick rate (only from games
+  whose client
   reported the offered heroes); combat win rate by turn is on the hero page. Any
   number column sorts by a click on its header (`aria-sort`; the first click
   puts the best first, the next flips; a hero without the value stays last); the
@@ -265,7 +284,10 @@ Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
   failing source says the comparisons are hidden. Below 768 px the table
   scrolls inside its own labelled region; below 600 px it shows the hero,
   games, average place and rating at once and leaves the rest to the hero page.
-- «Последние игры»: the newest ten of `recentGames` as history rows
+- «Все герои / От 3 / От 5 / От 10 игр» above the table leaves the heroes with
+  enough games; only the limits some hero reaches are offered.
+- «Последние игры»: the newest ten of `recentGames` as history rows with
+  their final boards
   (`CabinetGameRow`, linking to `/me/games/<id>/`), «Вся история» to
   `/me/games/?mode=battlegrounds&duos=0|1[&period=…]` (the history's bare
   address means both, so Solo is named).
@@ -307,11 +329,16 @@ games, `GET /api/account/games?mode=<format>&period` (page 1). One
 implementation serves both formats (`CabinetConstructedPage`, composed by
 `apps/public-web/ui/PlayerCabinetBody.tsx`). Filters: period.
 
+- «Самая частая колода»: the deck with the most games of the period on the
+  large plate, with its key cards and a link to its page; left out when its
+  code does not read.
 - «Итоги»: win rate (wins–losses[–ties]), games (ranked ones when fewer),
   «Последний ранг» with the best one, going first and with the coin (only when
-  the tracker sent the turn order), average game and turns, time played.
+  the tracker sent the turn order), «Серия сейчас» (two or more equal results
+  up to the newest game, ties skipped), average game and turns, time played.
 - «Прогресс по рангу»: `RankTimeline` of `rankSeries`, from two points.
-- «Мои колоды»: one row per deck (class icon, name, class · archetype, games,
+- «Мои колоды»: one row per deck (class icon, name, class · archetype, up to
+  six key cards, games,
   win rate with the record, last game; the deck's win rate line is on its
   own page), sortable by name, games, win rate and last game
   (buttons with `aria-pressed`; a second press turns the order; a deck without
@@ -322,9 +349,12 @@ implementation serves both formats (`CabinetConstructedPage`, composed by
   rate); with `subscription` one line says the Standard subscription opens it.
 - «Матчапы»: the heat grid of the account statistics (`MatchupHeatmap` of
   `src/features/playerStats`, passed in by the page composition).
-- «Архетипы соперников»: the answer's `opponentArchetypes`, every game of
-  the period whose opponent archetype the tracker recognised, by class and
-  archetype; hidden when there is none.
+- «Подробнее» (`CabinetBreakdown`): the win rate split one way at a time:
+  «Мои классы», «Классы соперников», «Мои архетипы», «Архетипы соперников»
+  (every game of the period whose opponent archetype the tracker recognised)
+  and «Длина игры» (1–5, 6–7, 8–9, 10–11, 12 and more turns). A split without
+  games is not offered. Rows stand by games or by win rate, fewer than five
+  games after the rest; a class row opens its games in the history.
 - «Последние игры»: the newest ten history rows (`CabinetGameRow`) and «Вся
   история» to `/me/games/?mode=<format>[&period]`.
 
@@ -344,13 +374,16 @@ class), with «Скопировать код» and «Все колоды» back 
 
 - «Итоги»: as the format page without the rank (it belongs to the account),
   plus «Архетип в среднем» when the comparison is available.
+- «Состав колоды»: every card of the deck code by cost with its count (★ for a
+  legendary); pointing at a card, focusing or pressing it shows the whole
+  card. Left out when the code does not read.
 - «Винрейт колоды»: the deck's win rate in the period after each of its
   latest games (at most 50, from the deck's fifth game); earlier games enter
   as their total, so each point is the real period rate, not a rate of the
   window.
 - «Против классов»: every opponent class with a bar from 50%; each row opens
   `/me/games/?mode=<format>&deck=<id>&opponentClass=<class>[&period]`.
-- «Против архетипов»: as «Архетипы соперников», over every game of the deck
+- «Против архетипов»: opponent archetypes over every game of the deck
   in the period.
 - «Игры колоды»: ten rows and «Все N игр» to the history with `deck`. The
   rows name the opponent («Против: Spell Mage», its class icon, ranked or
@@ -361,9 +394,13 @@ class), with «Скопировать код» and «Все колоды» back 
 
 ### Арена `/me/arena/` (P4)
 
-Data: `GET /api/account/game-stats?mode=arena&period` and the first page of
-`GET /api/account/games?mode=arena&period` for the latest games. Filters:
-period. No global comparison.
+Data: `GET /api/account/game-stats?mode=arena&period&underground` and the
+first page of `GET /api/account/games?mode=arena&period&underground` for the
+latest games. Filters: period and, for a player of both, «Обе Арены / Арена /
+Подпольная». No global comparison.
+
+- «Лучший забег»: the best run on the large plate with the key cards of its
+  deck; left out when the app sent no deck code.
 
 - «Итоги»: runs (with those still going), average wins of the finished runs,
   best run with its class, «Полных забегов» (5 wins in the Arena, 12 in
@@ -373,7 +410,8 @@ period. No global comparison.
   point the average of all runs so far, so the last point is the summary's
   average; `model/cabinetGames.ts`), shown from two runs; its keyboard hint
   and label speak of runs («забег»), not games.
-- «Забеги»: every run with its class, score, games and last day; Underground
+- «Забеги»: every run with its class, key cards, score, games and last day;
+  Underground
   runs and unfinished ones carry a tag. «Последние» / «Лучшие» order, the
   first 10 and «Показать все забеги (N)».
 - «Классы»: a table (runs, average wins, games, game win rate) in a labelled
@@ -393,10 +431,18 @@ listed.
 
 - Controls: period, mode (all, Поля сражений, Стандарт, Вольный, Арена); in
   Battlegrounds «Соло и дуо» / «Соло» / «Дуо» (no `duos`, `duos=0`, `duos=1`),
-  otherwise «Мой класс» and «Класс соперника» selects. A hero (`hero`) or a deck
+  otherwise «Мой класс» and «Класс соперника» selects; in Arena one of the
+  two Arenas. «Победы» / «Поражения» (Battlegrounds counts the top half as a
+  win, as its result does) and a search over the names of the hero, or of the
+  deck, archetypes and classes, sent 350 ms after typing stops. A hero
+  (`hero`) or a deck
   (`deck`) comes from the hero and deck pages and from a game page («Все игры
   этим героем / этой колодой») and shows as a removable chip; the history has no
   list of them of its own.
+- The rows stand under their day in the viewer's time zone, with the games,
+  wins–losses and average place of the whole day, also when the day goes on on
+  another page. A row shows the final board or the deck's key cards, turns,
+  tavern tier and length.
 - A value the mode cannot filter by (a class in Battlegrounds, a hero outside
   it, a deck in Arena) is dropped before the request instead of an API 400;
   a hero, Solo or Duos without `mode` means Battlegrounds.
@@ -439,7 +485,7 @@ Exported from `src/modules/playerStats/public.ts`:
 | --- | --- |
 | `CabinetLayout` | `{ state, loginHref, onRetry, children }`: the access states above; renders `children` only in the ready state with games. Mounted once by `app/me/layout.tsx` (`PlayerCabinetLayoutClient`); pages never render it |
 | `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes, queues }`, the `/modes` event counts and the Battlegrounds games per queue (use only as «played at all», not as game counts) |
-| `CabinetGameRow` | `{ game: HistoryGame, names, opponentFirst? }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId`; `opponentFirst` (one deck's games) names the opponent instead of the deck. Its columns follow the width of its list (`.player-cabinet-games` is a size container), not the window: from 760 px of list one line, below that two; under 480 px the name and opponent take the whole width and wrap, the result and rank go below |
+| `CabinetGameRow` | `{ game: HistoryGame, names, cardMeta?, opponentFirst?, art?, timeOnly? }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId`; `art` adds the board or key cards and the length, `timeOnly` leaves the day to the heading above; `opponentFirst` (one deck's games) names the opponent instead of the deck. Its columns follow the width of its list (`.player-cabinet-games` is a size container), not the window: from 760 px of list one line, below that two; under 480 px the name and opponent take the whole width and wrap, the result and rank go below |
 | `CabinetSkeleton` | `{ blocks? }`: the loading body |
 | `CabinetOverviewPage` | the Обзор page body |
 | `CabinetPageHeader` | `{ back?, title, description?, actions? }`: the page `h1` block; `back` is `{ href, label }` |
@@ -498,6 +544,11 @@ each game kind, «Игра не найдена», phone variants).
 - What the app really sends: `tests/player-stats-app-data.test.tsx` (only the
   rank before a game, a missing rating, both Arenas with their limits, ties, a
   player of Duos only, a line wholly in Legend).
+- What the app shows and the site repeats:
+  `tests/player-cabinet-app-functions.test.tsx` (boards, key cards, days,
+  search, splits, the best run, the deck list, answers of an older server).
+- Switching: `tests/next-cabinet-switching-browser.test.mjs` (no request to
+  Next inside the section; an ended or replaced session hides the numbers).
 - Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
   `#stats` redirect, the played-decks link).
 - Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,

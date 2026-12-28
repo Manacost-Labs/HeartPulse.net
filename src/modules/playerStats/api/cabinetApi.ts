@@ -8,7 +8,7 @@ import type {
 } from '../model/cabinet';
 import { cabinetQuery, type CabinetFilters } from '../model/cabinetRoutes';
 import type { BattlegroundsQueues, PlayerStatsMode, StatsPeriod } from '../model/stats';
-import { answerIsFresh, keptAnswer, loadAnswer } from './cabinetCache';
+import { answerIsFresh, dropAnswer, forgetAnswers, keptAnswer, loadAnswer } from './cabinetCache';
 import { GameStatsSignedOutError, gameStatsFromPayload, queuesFromPayload } from './gameStatsApi';
 
 const MODES: PlayerStatsMode[] = ['battlegrounds', 'standard', 'wild', 'arena'];
@@ -60,6 +60,9 @@ class NoModes extends Error {
 export function loadCabinetModes(): Promise<CabinetModes> {
   return loadAnswer<CabinetModes>(MODES_KEY, async () => {
     const state = await fetchCabinetModes();
+    // The server ended the session or switched the statistics off: the counts kept before must not bring the pages back.
+    if (state.status === 'signed-out') forgetAnswers();
+    if (state.status === 'off') dropAnswer(MODES_KEY);
     if (state.status !== 'ready') throw new NoModes(state);
     return state;
   }).catch((error: unknown) => (error instanceof NoModes ? error.state : { status: 'error' }));
@@ -68,7 +71,12 @@ export const keptCabinetModes = () => keptAnswer<CabinetModes>(MODES_KEY);
 export const cabinetModesAreFresh = () => answerIsFresh(MODES_KEY);
 
 export const overviewUrl = (period: StatsPeriod) => `/api/account/game-stats/overview${cabinetQuery({ period })}`;
-export const historyUrl = (filters: Partial<CabinetFilters>) => `/api/account/games${cabinetQuery({ ...filters, mmr: 'TOP_50_PERCENT' })}`;
+/** The server adds the days of the list up in the viewer's time zone. */
+export function historyUrl(filters: Partial<CabinetFilters>): string {
+  const query = cabinetQuery({ ...filters, mmr: 'TOP_50_PERCENT' });
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return `/api/account/games${query}${timeZone && timeZone !== 'UTC' ? `${query ? '&' : '?'}tz=${encodeURIComponent(timeZone)}` : ''}`;
+}
 export const gameUrl = (gameId: string) => `/api/account/games/${encodeURIComponent(gameId)}`;
 export const heroStatsUrl = (heroCardId: string, filters: Pick<CabinetFilters, 'period' | 'duos' | 'mmr'>) =>
   `/api/account/game-stats/battlegrounds/heroes/${encodeURIComponent(heroCardId)}${cabinetQuery(filters)}`;

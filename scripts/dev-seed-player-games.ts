@@ -106,11 +106,14 @@ function battlegroundsGames(heroes: string[], minions: Card[], { duos = false, c
   });
 }
 
+// Codes the site can read, so the decks show their cards.
 const DECKS = [
-  { playerClass: 'DEATHKNIGHT', archetype: 'Blood Death Knight', deckName: 'Кровь и лёд', deckCode: 'AAECAfHhBAKH9gWV8gUOh+MEq+8E' },
-  { playerClass: 'PRIEST', archetype: 'Dragon Priest', deckName: 'Драконы', deckCode: 'AAECAa0GBPDtBIGlBuqmBomyBg2t' },
-  { playerClass: 'SHAMAN', archetype: 'Elemental Shaman', deckName: 'Элементали', deckCode: 'AAECAaoICPqwBs/OBqf7BcHQBg6E' },
+  { playerClass: 'HUNTER', archetype: 'Aggro Hunter', deckName: 'Быстрый охотник', deckCode: 'AAECAR8GmacHmqcHm6cHhesHn/YHqYcIDKmfBM6bB7TAB9faB9vaB8XwB4D2B5z2B532B572B6SBCNGICAAA' },
+  { playerClass: 'PRIEST', archetype: 'Dragon Priest', deckName: 'Драконы', deckCode: 'AAECAa0GBvCfBJegBKjfB+L6B9z7B/OJCAyg+waFhgeyxQevyQew3wf04Afo8Qfh+gfk+gf7iQj8iQjBjAgAAA==' },
+  { playerClass: 'DRUID', archetype: 'Ramp Druid', deckName: 'Разгон', deckCode: 'AAECAZICBqqBB+KBB5KDB/KDB6+HB6yIBwyHnwSunwSB1ASiswbDugbW+gbggQf3gQeIgwewhwfAhwekiQcAAA==' },
 ];
+/** An Arena deck of a class above; the other classes send none. */
+const arenaDeck = (playerClass: string) => DECKS.find(deck => deck.playerClass === playerClass)?.deckCode;
 const CLASSES = ['DEATHKNIGHT', 'DEMONHUNTER', 'DRUID', 'HUNTER', 'MAGE', 'PALADIN', 'PRIEST', 'ROGUE', 'SHAMAN', 'WARLOCK', 'WARRIOR'];
 /** Opponent archetypes the tracker would recognise; a class missing here and every fifth game stay unrecognised. */
 const OPPONENT_ARCHETYPES: Record<string, readonly string[]> = {
@@ -148,7 +151,7 @@ function constructedGames(mode: 'standard' | 'wild', count: number) {
 function arenaGames() {
   const games: unknown[] = [];
   for (let run = 0; run < 18; run += 1) {
-    const playerClass = pick(['PALADIN', 'MAGE', 'ROGUE', 'WARLOCK', 'HUNTER', 'DEMONHUNTER']);
+    const playerClass = pick(['HUNTER', 'PRIEST', 'DRUID', 'MAGE', 'HUNTER', 'PRIEST']);
     const runId = `seed-run-${run.toString().padStart(4, '0')}`;
     const skill = 0.48 + random() * 0.2;
     let wins = 0;
@@ -162,7 +165,7 @@ function arenaGames() {
         id: `${runId}-g${(wins + losses + 1).toString().padStart(2, '0')}`, mode: 'arena',
         startedAt: new Date(startedAt + (wins + losses) * 1_200_000).toISOString(), durationSeconds: between(420, 900),
         result: win ? 'win' : 'loss', turns: between(7, 13),
-        arena: { runId, playerClass, opponentClass: pick(CLASSES), gameNumber: wins + losses + 1, winsBefore: wins,
+        arena: { runId, playerClass, deckCode: arenaDeck(playerClass), opponentClass: pick(CLASSES), gameNumber: wins + losses + 1, winsBefore: wins,
           lossesBefore: losses, underground, wentFirst: random() < 0.5 },
       });
       if (win) wins += 1; else losses += 1;

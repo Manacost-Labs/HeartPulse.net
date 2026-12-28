@@ -11,6 +11,7 @@ import { CLASS_LABELS, classIconUrl, formatDuration, formatNumber, formatPercent
 import type { ArenaRun, ArenaStats } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
+import { CabinetCardRow, CabinetStage } from './CabinetStage';
 import { useCabinet } from './CabinetContext';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetKpis, CabinetSegmented, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 import './CabinetGames.css';
@@ -72,7 +73,7 @@ function RunTags({ run }: { run: ArenaRun }) {
 type RunOrder = 'recent' | 'best';
 const RUN_ORDER: ReadonlyArray<{ value: RunOrder; label: string }> = [{ value: 'recent', label: 'Последние' }, { value: 'best', label: 'Лучшие' }];
 
-function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
+function ArenaRuns({ runs, names }: { runs: readonly ArenaRun[]; names: Record<string, string> }) {
   const [order, setOrder] = useState<RunOrder>('recent');
   const [all, setAll] = useState(false);
   const sorted = useMemo(() => [...runs].sort(order === 'best'
@@ -90,6 +91,7 @@ function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
               <strong>{CLASS_LABELS[run.playerClass]}</strong>
               <RunTags run={run} />
             </span>
+            <CabinetCardRow cards={run.keyCards} names={names} />
             <span className="player-cabinet-run__score" data-tone={arenaRunIsGood(run) ? 'better' : undefined}
               aria-label={`${run.wins} ${pluralRu(run.wins, 'победа', 'победы', 'побед')}, ${run.losses} ${pluralRu(run.losses, 'поражение', 'поражения', 'поражений')}`}>{score(run)}</span>
             <small className="player-cabinet-run__games">{pluralGames(run.games)}</small>
@@ -140,28 +142,47 @@ function ArenaClasses({ classes }: { classes: ArenaStats['classes'] }) {
   );
 }
 
-/** The Арена page body for one answer: summary with the average-wins line, runs, classes and the latest games. */
+const ARENAS = [{ value: 'any', label: 'Обе Арены' }, { value: 'regular', label: 'Арена' }, { value: 'underground', label: 'Подпольная' }] as const;
+
+/** One Arena or both; offered to a player who has played both, or who has already chosen one. */
+function ArenaSwitch({ stats, value, onChange }: { stats: ArenaStats | null; value: boolean | null; onChange: (value: boolean | null) => void }) {
+  const { regular, underground } = stats?.summary.byArena ?? {};
+  if (value === null && !(regular?.runs && underground?.runs)) return null;
+  return <CabinetSegmented label="Какая Арена" value={value === null ? 'any' : value ? 'underground' : 'regular'} options={ARENAS}
+    onChange={next => onChange(next === 'any' ? null : next === 'underground')} />;
+}
+
+function BestRun({ stats }: { stats: ArenaStats }) {
+  const best = stats.summary.bestRun;
+  if (!best?.keyCards?.length) return null;
+  return <CabinetStage id="cabinet-arena-best" title="Лучший забег" figure={score(best)} tone={arenaRunIsGood(best) ? 'better' : undefined}
+    name={CLASS_LABELS[best.playerClass]} playerClass={best.playerClass} facts={[best.underground ? 'Подпольная арена' : 'Арена', formatPlayedDay(best.lastPlayedAt)]}
+    visual={{ cards: best.keyCards, names: stats.cards ?? {} }} />;
+}
+
+/** The Арена page body for one answer: the best run, summary with the average-wins line, runs, classes and the latest games. */
 export function CabinetArenaBody({ stats, latest, filters }: { stats: ArenaStats; latest: GameHistoryPage | null; filters: Filters }) {
   if (stats.games === 0 && stats.summary.runs === 0) {
-    return <CabinetEmpty title="За выбранный период игр нет" resetHref={filters.period === 'all' ? undefined : cabinetHref({ section: 'arena' })} />;
+    return <CabinetEmpty title="За выбранный период игр нет" resetHref={filters.period === 'all' && filters.underground === null ? undefined : cabinetHref({ section: 'arena' })} />;
   }
   return (
     <>
+      <BestRun stats={stats} />
       <CabinetSection id="cabinet-arena-summary" title="Результаты" lead>
         <ArenaSummary stats={stats} />
         <AverageWinsTrend runs={stats.runs} summary={stats.summary} />
       </CabinetSection>
-      {stats.runs.length ? <ArenaRuns runs={stats.runs} /> : null}
+      {stats.runs.length ? <ArenaRuns runs={stats.runs} names={stats.cards ?? {}} /> : null}
       {stats.classes.length ? <ArenaClasses classes={stats.classes} /> : null}
       {latest?.games.length ? (
         <CabinetSection id="cabinet-arena-latest" title="Последние игры"
           actions={(
-            <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: 'arena', period: filters.period })}>
+            <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: 'arena', period: filters.period, underground: filters.underground })}>
               Вся история<ArrowRight size={15} aria-hidden="true" />
             </a>
           )}>
           <ul className="player-cabinet-games">
-            {latest.games.slice(0, LATEST_SHOWN).map(game => <CabinetGameRow key={game.id} game={game} names={latest.cards} />)}
+            {latest.games.slice(0, LATEST_SHOWN).map(game => <CabinetGameRow key={game.id} game={game} names={latest.cards} art />)}
           </ul>
         </CabinetSection>
       ) : null}
@@ -176,13 +197,18 @@ export function CabinetArenaPage() {
   const played = modes.arena > 0;
   const asked = played ? filters : null;
   const stats = useArenaStats(asked);
-  const latest = useGameHistory(asked && latestFilters({ mode: 'arena', period: asked.period }));
+  const latest = useGameHistory(asked && latestFilters({ mode: 'arena', period: asked.period, underground: asked.underground }));
   return (
     <>
       <CabinetPageHeader title="Арена" />
       {!played ? <CabinetEmpty title="В этом режиме пока нет игр" text="Сыграйте забег на Арене с запущенным Hearthpulse — он появится здесь." /> : (
         <>
-          {filters ? <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} /> : null}
+          {filters ? (
+            <div className="player-cabinet-filters">
+              <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} />
+              <ArenaSwitch stats={stats.data} value={filters.underground} onChange={underground => setFilters({ underground })} />
+            </div>
+          ) : null}
           <div className="player-cabinet-stack" aria-busy={stats.status === 'loading' || undefined}>
             {stats.status === 'error' ? <CabinetError message={stats.message} onRetry={stats.retry} /> : null}
             {stats.data && filters ? <CabinetArenaBody stats={stats.data} latest={latest.data} filters={filters} />

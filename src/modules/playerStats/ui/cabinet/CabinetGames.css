@@ -5,7 +5,7 @@
 .player-cabinet-run {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
-  grid-template-areas: 'art what score' 'art date games';
+  grid-template-areas: 'art what score' 'art date games' '. cards cards';
   align-items: center;
   gap: 2px 14px;
   min-height: 60px;
@@ -13,15 +13,18 @@
   border-bottom: 1px solid var(--g-line);
   font-variant-numeric: tabular-nums;
 }
-.player-cabinet-run img { grid-area: art; width: 40px; height: 40px; }
+.player-cabinet-run > img { grid-area: art; width: 40px; height: 40px; }
 .player-cabinet-run__what { display: flex; grid-area: what; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
 .player-cabinet-run__what strong { font-weight: 500; }
 .player-cabinet-run__score { grid-area: score; font: 600 20px/1.2 var(--g-heading); text-align: right; }
 .player-cabinet-run__games { grid-area: games; color: var(--g-soft); font-size: 14px; text-align: right; }
 .player-cabinet-run__date { grid-area: date; color: var(--g-soft); font-size: 14px; }
 @media (min-width: 720px) {
-  .player-cabinet-run { grid-template-columns: 40px minmax(0, 1fr) 5rem 7rem 7rem; grid-template-areas: 'art what score games date'; }
+  .player-cabinet-run { grid-template-columns: 40px minmax(0, 1fr) 5rem 7rem 7rem; grid-template-areas: 'art what score games date' '. cards cards cards cards'; }
   .player-cabinet-run__date { text-align: right; }
+}
+@media (min-width: 1000px) {
+  .player-cabinet-run { grid-template-columns: 40px minmax(0, 1fr) 262px 5rem 7rem 7rem; grid-template-areas: 'art what cards score games date'; }
 }
 .player-cabinet-tags { display: inline-flex; gap: 8px; }
 .player-cabinet-tag { color: var(--g-soft); font-size: 14px; }
@@ -141,3 +144,16 @@ table.player-cabinet-table { width: 100%; min-width: 34rem; border-collapse: col
 .player-cabinet-cardlist li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--g-line); font-size: 15px; }
 .player-cabinet-cardlist small { color: var(--g-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
 @media (max-width: 379px) { .player-cabinet-table-wrap .player-cabinet-table :is(th, td) { padding-inline: 2px; } }
+
+/* ---- The search and the days of the history ---- */
+.player-cabinet-search { position: relative; display: inline-flex; align-items: center; min-width: min(100%, 250px); }
+.player-cabinet-search svg { position: absolute; left: 14px; color: var(--g-soft); pointer-events: none; }
+.player-cabinet-search input { width: 100%; min-height: 44px; padding: 0 14px 0 38px; border: 1px solid var(--g-line); border-radius: 6px; background: var(--g-surface); color: var(--g-text); font: 400 16px/1.2 var(--font-body); }
+.player-cabinet-search input::placeholder { color: var(--g-soft); opacity: 1; }
+.player-cabinet-search input:hover { border-color: var(--g-outline); }
+.player-cabinet-day { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.player-cabinet-day + .player-cabinet-day { margin-top: 14px; }
+.player-cabinet-day header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 20px; }
+.player-cabinet-day h3 { margin: 0; font: 600 17px/1.35 var(--g-heading); }
+.player-cabinet-day h3::first-letter { text-transform: uppercase; }
+.player-cabinet-day p { margin: 0; color: var(--g-soft); font-size: 15px; font-variant-numeric: tabular-nums; }

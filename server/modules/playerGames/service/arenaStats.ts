@@ -7,6 +7,12 @@ const MAX_WINS = 12;
 const MAX_LOSSES = 3;
 const MAX_RUNS = 100;
 
+/** The deck of the run's newest game: the draft may have changed on the way. */
+function deckOf(games: readonly ArenaGame[]): Pick<ArenaRun, 'deckCode' | 'keyCards'> {
+  const newest = games.reduce<ArenaGame | null>((last, game) => (game.arena.deckCode && (!last || game.startedAt > last.startedAt) ? game : last), null);
+  return { deckCode: newest?.arena.deckCode ?? null, keyCards: [] };
+}
+
 /** A run with an `arena_run` record: the record's score, the games only for dates. */
 function runFromRecord(record: ArenaRunRecord, games: ArenaGame[]): ArenaRun {
   const times = games.map(game => game.startedAt);
@@ -21,6 +27,7 @@ function runFromRecord(record: ArenaRunRecord, games: ArenaGame[]): ArenaRun {
     // The client's «complete» is trusted only when it says yes: it may still count by the rules of the longer Arena.
     complete: record.complete === true || arenaRunIsOver(record),
     underground: record.underground,
+    ...deckOf(games),
   };
 }
 
@@ -51,6 +58,7 @@ function buildRun(games: ArenaGame[]): ArenaRun {
     lastPlayedAt: Math.max(...ordered.map(game => game.startedAt)),
     complete: arenaRunIsOver({ wins, losses, underground: last.arena.underground }),
     underground: last.arena.underground,
+    ...deckOf(ordered),
   };
 }
 
@@ -82,14 +90,16 @@ function kindTotals(runs: readonly ArenaRun[], underground: boolean): ArenaKindT
 /**
  * Aggregates Arena games (newest first) into runs, classes and totals. An
  * `arena_run` record is the run's authoritative score; its newest record wins.
+ * `underground` limits the answer to one Arena; `byArena` always tells both.
  */
 export function buildArenaStats(
-  games: readonly ArenaGame[],
+  allGames: readonly ArenaGame[],
   records: readonly ArenaRunRecord[],
   options: Pick<ArenaStats, 'period' | 'global'>,
+  underground?: boolean,
 ): ArenaStats {
   const byRun = new Map<string, ArenaGame[]>();
-  for (const game of games) {
+  for (const game of allGames) {
     const run = byRun.get(game.arena.runId);
     if (run) run.push(game);
     else byRun.set(game.arena.runId, [game]);
@@ -100,11 +110,13 @@ export function buildArenaStats(
     if (!known || record.occurredAt > known.occurredAt) latestRecord.set(record.runId, record);
   }
   const runIds = new Set([...byRun.keys(), ...latestRecord.keys()]);
-  const runs = closeOlderRuns([...runIds].map(runId => {
+  const allRuns = closeOlderRuns([...runIds].map(runId => {
     const record = latestRecord.get(runId);
     const runGames = byRun.get(runId) ?? [];
     return record ? runFromRecord(record, runGames) : buildRun(runGames);
   }).sort((left, right) => right.lastPlayedAt - left.lastPlayedAt));
+  const runs = underground === undefined ? allRuns : allRuns.filter(run => run.underground === underground);
+  const games = underground === undefined ? allGames : allGames.filter(game => game.arena.underground === underground);
   const classes = new Map<HearthstoneClass, ArenaStats['classes'][number]>();
   for (const run of runs) {
     const entry = classes.get(run.playerClass) ?? { playerClass: run.playerClass, runs: 0, averageWins: null, games: 0, wins: 0 };
@@ -131,7 +143,7 @@ export function buildArenaStats(
       bestRun,
       twelveWinRuns: runs.filter(run => run.wins >= MAX_WINS).length,
       fullRuns: runs.filter(arenaRunIsFull).length,
-      byArena: { regular: kindTotals(runs, false), underground: kindTotals(runs, true) },
+      byArena: { regular: kindTotals(allRuns, false), underground: kindTotals(allRuns, true) },
       wins,
       losses,
       gameWinrate: rate(wins, games.length),
@@ -143,5 +155,6 @@ export function buildArenaStats(
       .sort((left, right) => right.runs - left.runs || (right.averageWins ?? 0) - (left.averageWins ?? 0)),
     recentGames: recentArenaGames(games),
     global: options.global,
+    cards: {},
   };
 }

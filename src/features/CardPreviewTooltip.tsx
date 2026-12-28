@@ -1,4 +1,5 @@
 import { AnchoredImagePreview } from '../shared/ui/AnchoredImagePreview';
+import { cardRenderUrl } from '../shared/ui/cardRenderUrl';
 import { publicResourceUrl } from '../publicResourceUrl';
 import { withCardImageRepairVersion } from '../../shared/cardImageRepairs';
 import { cardImageDeliveryUrl, cardImageOriginUrl } from '../config/publicAssetDelivery';
@@ -11,10 +12,6 @@ export type CardPreviewTarget = {
   imageUrl?: string | null;
   rect: DOMRect;
 };
-
-export function fallbackCardRender(id: string): string {
-  return `/api/public-resource/hsjson/v1/render/latest/ruRU/512x/${encodeURIComponent(id)}.png`;
-}
 
 function cardImagePath(id: string): string | null {
   if (!/^[A-Za-z0-9_]{1,80}$/.test(id)) return null;
@@ -29,7 +26,7 @@ function cardImagePath(id: string): string | null {
  * preview must never show a card's old text.
  */
 export function cardPreviewSources(id: string, imageUrl?: string | null): string[] {
-  const render = fallbackCardRender(id);
+  const render = cardRenderUrl(id);
   const path = cardImagePath(id);
   const own = publicResourceUrl(imageUrl);
   return [...new Set([
