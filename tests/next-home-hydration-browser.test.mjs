@@ -160,9 +160,16 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
 
     // Changing the language in the bar keeps the reader where they are.
     const place = await page.evaluate(() => scrollY);
+    // The bar slides in; a click before it stops would miss it.
+    const settled = bar => page.waitForFunction(selector => {
+      const header = document.querySelector(selector);
+      return header.getBoundingClientRect().top >= 0 && header.getAnimations().length === 0;
+    }, {}, bar);
+    await settled(HEADER);
     await page.click(`${HEADER}__lang`);
     await page.waitForSelector('#tracker-en', { visible: true });
     assert.ok(await page.evaluate(() => scrollY) > place / 2, 'the language switch does not lead to the top');
+    await settled('#tracker-en .tl-header');
     await page.click('#tracker-en .tl-header__lang');
     await page.waitForSelector('#tracker-ru', { visible: true });
 

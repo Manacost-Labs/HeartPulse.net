@@ -117,11 +117,22 @@ export function TrackerHeader({ lang, copy }: { lang: LandingLang; copy: MenuCop
       const down = scrollY > last && scrollY > height * 2;
       last = scrollY;
       setHidden(down);
-      if (down && !matchMedia(COMPACT).matches) menuRef.current?.hidePopover?.();
+      if (!down || matchMedia(COMPACT).matches) return;
+      menuRef.current?.hidePopover?.();
+      setOpen(false);
     };
     follow();
     addEventListener('scroll', follow, { passive: true });
-    return () => removeEventListener('scroll', follow);
+    // The bar of the other language appears in the middle of the page: that is not a scroll down.
+    const appear = () => {
+      last = scrollY;
+      follow();
+    };
+    document.addEventListener('change', appear);
+    return () => {
+      removeEventListener('scroll', follow);
+      document.removeEventListener('change', appear);
+    };
   }, [lang]);
 
   // The full-screen menu hides the page, so the keyboard stays between the bar and the menu.
