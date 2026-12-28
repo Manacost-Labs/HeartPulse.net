@@ -4,14 +4,14 @@ import { SceneWorld } from './SceneWorld';
 import { TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, TrackerStart, preloadBoard } from './TrackerParts';
 import { TrackerPlatforms } from './TrackerPlatforms';
 import { COMPUTERS_COPY } from './trackerComputersCopy';
-import { filmScenes, type LandingLang } from './trackerScenes';
+import { computersPhone, computersScene, sceneFile, type LandingLang } from './trackerScenes';
 
 /** The tracker on a Mac and on Linux (`/tracker/mac-linux/`): what each system needs and what it lacks. */
 export function TrackerComputers({ lang }: { lang: LandingLang }) {
   const copy = COMPUTERS_COPY[lang];
-  // The camera of the home film that has the deck list and the opponent's likely deck in view.
-  const table = filmScenes('home', lang).scenes.find(({ id }) => id === 'match')?.data;
-  preloadBoard('match', lang);
+  const { data, stop } = computersScene(lang);
+  const phone = sceneFile(computersPhone(lang, 'avif'));
+  preloadBoard('match', lang, phone);
   return (
     <TrackerFrame lang={lang} page="mac-linux">
       <section className="tl-band tl-band--computers">
@@ -21,7 +21,15 @@ export function TrackerComputers({ lang }: { lang: LandingLang }) {
             <p className="tl-lead">{copy.lead}</p>
             <TrackerStart lang={lang} />
           </div>
-          <div className="tc-screen">{table && <SceneWorld first data={table} lang={lang} stop="likely" alt={copy.alt} />}</div>
+          {/* The camera stands still here, so a phone gets its part of the table as one picture. Each width shows one
+              of the two and, as both are lazy, loads only that one; the hints above fetch it early. */}
+          <div className="tc-screen">
+            <SceneWorld still data={data} lang={lang} stop={stop.id} alt={copy.alt} />
+            <picture className="tc-phone">
+              <source type="image/avif" srcSet={phone} />
+              <img src={sceneFile(computersPhone(lang, 'webp'))} width={853} height={853} alt={copy.alt} loading="lazy" fetchPriority="high" decoding="async" />
+            </picture>
+          </div>
         </div>
       </section>
 

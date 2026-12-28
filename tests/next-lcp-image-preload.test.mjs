@@ -101,3 +101,34 @@ test('the tracker landing loads only its first table eagerly, in the language of
     assert.doesNotMatch(html, /home-latest-article|<iframe/);
   }
 });
+
+test('a phone fetches only its own small first table on every tracker page', async () => {
+  const PHONE = /media="\(max-width: 767px\)"/;
+  const WIDE = /media="\(min-width: 768px\)"/;
+  for (const [path, phone, wide] of [
+    ['/', 'mulligan-ru-1080', 'mulligan-ru'], ['/en/', 'mulligan-en-1080', 'mulligan-en'],
+    ['/tracker/battlegrounds/', 'fight-ru-1080', 'fight-ru'], ['/tracker/mulligan/', 'mulligan-ru-1080', 'mulligan-ru'],
+    ['/tracker/mac-linux/', 'computers-ru-phone', 'match-ru'], ['/en/tracker/mac-linux/', 'computers-en-phone', 'match-en'],
+  ]) {
+    const { html, hints } = await imageHints(runtime.origin, path);
+    const tables = hints.filter(hint => hint.text.includes('/app/scenes/'));
+    const phones = tables.filter(hint => PHONE.test(hint.text));
+    assert.ok(phones.length >= 1, `${path} preloads a table for phones`);
+    for (const hint of phones) {
+      assert.ok(isHigh(hint) && hint.href.includes(`/${phone}.avif`), `${path}: ${hint.text}`);
+      assert.doesNotMatch(hint.text, /imagesrcset/i, `${path}: a phone has one file, whatever its density`);
+    }
+    for (const hint of tables.filter(item => !phones.includes(item))) {
+      assert.match(hint.text, WIDE, `${path}: the large table is for wide screens`);
+      assert.ok(hint.text.includes(`/${wide}-2`) || hint.text.includes(`/${wide}-1920.avif`), `${path}: ${hint.text}`);
+    }
+    // The film shows the title over one table: what the later shots need is not in the page yet.
+    const film = html.match(/<div class="ts-stage tf-stage">.*?<div class="tf-words">/s)?.[0];
+    if (!film) { assert.equal(path.endsWith('/mac-linux/'), true, path); continue; }
+    assert.equal((film.match(/data-board=/g) ?? []).length, 1, `${path}: one table until the page has loaded`);
+    assert.ok(!/data-piece="[^"]+"[^>]*data-shown="false"/.test(film), `${path}: no hidden overlay pieces`);
+    // An asynchronous decode painted the table black while the sharp file replaced the small one.
+    assert.match(film, /<img [^>]*-1920\.webp[^>]*decoding="sync"/, `${path}: the swap of the files must not flash`);
+    assert.match(film, /<source media="\(max-width: 767px\)" type="image\/avif" srcSet="[^"]+-1080\.avif/i, path);
+  }
+});

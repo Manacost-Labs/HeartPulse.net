@@ -27,7 +27,7 @@ export function TrackerBattlegrounds({ lang }: { lang: LandingLang }) {
         <TrackerHead title={copy.odds.title} lead={copy.odds.lead} />
         <ModeStory points={copy.odds.points} picture={(
           <div className="tm-odds">
-            <SceneWorld data={sceneData('battlegrounds', lang)} lang={lang} stop="odds" alt={copy.odds.alt} sizes="(max-width: 1023px) 225vw, 130vw" />
+            <SceneWorld still data={sceneData('battlegrounds', lang)} lang={lang} stop="odds" alt={copy.odds.alt} sizes="(max-width: 1023px) 225vw, 130vw" />
           </div>
         )} />
       </section>

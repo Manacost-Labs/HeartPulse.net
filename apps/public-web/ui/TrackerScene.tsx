@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { SceneWorld } from './SceneWorld';
-import { SHOW_STOP_EVENT, TOUR_SIZES, sceneAnchor, sceneData, type LandingLang, type SceneId, type ShowStop } from './trackerScenes';
+import { PHONE, SHOW_STOP_EVENT, TOUR_SIZES, sceneAnchor, sceneData, type LandingLang, type SceneId, type ShowStop } from './trackerScenes';
 
 export type SceneStopCopy = { title: string; text: string };
 export type SceneCopy = { alt: string; pause: string; play: string };
@@ -12,7 +12,6 @@ export type SceneCopy = { alt: string; pause: string; play: string };
 export const TOUR_STEP_MS = 4600;
 /** How much of a scene must be on the screen before its overlay switches on and the tour starts. */
 const SEEN_SHARE = 0.55;
-const PHONE = '(max-width: 767px)';
 
 type Props = {
   scene: SceneId;

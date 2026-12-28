@@ -61,7 +61,7 @@ export function TrackerMulligan({ lang }: { lang: LandingLang }) {
       <section id={`tracker-counts-${lang}`} className="tl-band tl-band--match">
         <TrackerHead title={copy.counts.title} lead={copy.counts.lead} />
         <ModeStory points={copy.counts.points} picture={table && (
-          <div className="tm-odds"><SceneWorld data={table} lang={lang} stop="hand" alt={copy.counts.alt} sizes="(max-width: 1023px) 225vw, 110vw" /></div>
+          <div className="tm-odds"><SceneWorld still data={table} lang={lang} stop="hand" alt={copy.counts.alt} sizes="(max-width: 1023px) 225vw, 110vw" /></div>
         )}>
           <p className="tm-note">{copy.counts.note}</p>
         </ModeStory>

@@ -59,7 +59,7 @@ export function TrackerFilm({ film, lang, copy, title, children }: {
   const opening = scenes[0].id;
   const sceneId = current?.scene ?? opening;
 
-  // The other tables wait until the page has loaded: they must not slow the first screen down.
+  // The other tables and everything the title does not show wait until the page has loaded: they must not slow the first screen down.
   useEffect(() => {
     const timer = setInterval(() => {
       if (document.readyState !== 'complete') return;
@@ -147,7 +147,7 @@ export function TrackerFilm({ film, lang, copy, title, children }: {
         {scenes.map(({ id, data }, index) => (index === 0 || loaded) && (
           <div key={id} className="tf-layer" data-scene={id} data-shown={id === sceneId}>
             <SceneWorld data={data} lang={lang} stop={id === sceneId ? current?.id : undefined} alt={index === 0 ? copy.alt : ''}
-              first={index === 0} overlay={overlay && answered && id === sceneId}
+              first={index === 0} still={!loaded} overlay={overlay && answered && id === sceneId}
               sizes={index === 0 ? BOARD_SIZES : TOUR_SIZES} />
           </div>
         ))}
