@@ -122,8 +122,9 @@ Owner's request of 2026-12-28: sections, periods and modes switch at once.
   is shown before the session is confirmed.
 - **Prepared neighbours.** Pointing at a link loads that page's answers. Once a
   page is open, the other sections with games and then the other periods load
-  one after another, only on a visible tab and never with Save-Data or a slow
-  connection; the first refusal (for example the rate limit) stops them.
+  one after another when the tab does not have them, only on a visible tab and
+  never with Save-Data or a slow connection; the first refusal (for example
+  the rate limit) stops them.
 - **Period.** The section links carry the period chosen on the current page.
 
 On the server the global comparison is kept for an hour and an older value

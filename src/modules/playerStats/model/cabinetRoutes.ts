@@ -4,31 +4,11 @@
  * here, so the section's URLs exist in one place.
  */
 import { DECK_ID_PATTERN as DECK_ID, GAME_ID_PATTERN as GAME_ID, HERO_CARD_ID_PATTERN as HERO_CARD_ID } from './cabinetIds';
+import { cabinetPath, type CabinetPage, type CabinetSection } from './cabinetSections';
 import { CLASS_LABELS } from './format';
 import type { GlobalMmrFilter, HearthstoneClass, PlayerStatsMode, StatsPeriod } from './stats';
 
-export type CabinetSection = 'overview' | 'battlegrounds' | 'standard' | 'wild' | 'arena' | 'games';
-
-/** One address of the section; sub-pages name their parent's section. */
-export type CabinetPage =
-  | { section: 'overview' }
-  | { section: 'battlegrounds' }
-  | { section: 'battlegrounds'; heroCardId: string }
-  | { section: 'standard' | 'wild' }
-  | { section: 'standard' | 'wild'; deckId: string }
-  | { section: 'arena' }
-  | { section: 'games' }
-  | { section: 'games'; gameId: string };
-
-export const CABINET_NAV: ReadonlyArray<{ section: CabinetSection; label: string }> = [
-  { section: 'overview', label: 'Обзор' },
-  { section: 'battlegrounds', label: 'Поля сражений' },
-  { section: 'standard', label: 'Стандарт' },
-  { section: 'wild', label: 'Вольный' },
-  { section: 'arena', label: 'Арена' },
-  { section: 'games', label: 'История игр' },
-];
-
+export { CABINET_NAV, cabinetPath, cabinetSectionOfPath, periodQuery, type CabinetPage, type CabinetSection } from './cabinetSections';
 
 export type CabinetFilters = {
   period: StatsPeriod;
@@ -100,17 +80,6 @@ export function cabinetQuery(filters: Partial<CabinetFilters>): string {
   return query ? `?${query}` : '';
 }
 
-export function cabinetPath(page: CabinetPage | { section: CabinetSection }): string {
-  switch (page.section) {
-    case 'overview': return '/me/';
-    case 'battlegrounds': return 'heroCardId' in page ? `/me/battlegrounds/heroes/${encodeURIComponent(page.heroCardId)}/` : '/me/battlegrounds/';
-    case 'standard':
-    case 'wild': return 'deckId' in page ? `/me/${page.section}/decks/${encodeURIComponent(page.deckId)}/` : `/me/${page.section}/`;
-    case 'arena': return '/me/arena/';
-    default: return 'gameId' in page ? `/me/games/${encodeURIComponent(page.gameId)}/` : '/me/games/';
-  }
-}
-
 /** The page of a `/me/` address, the reverse of `cabinetPath`; null for an address the section does not have. */
 export function parseCabinetPath(pathname: string): CabinetPage | null {
   const [root, section, list, id, ...rest] = pathname.split('/').filter(Boolean);
@@ -127,14 +96,6 @@ export function parseCabinetPath(pathname: string): CabinetPage | null {
 /** A page with its filters, e.g. `cabinetHref({ section: 'games' }, { mode: 'battlegrounds', duos: true })`. */
 export function cabinetHref(page: CabinetPage | { section: CabinetSection }, filters: Partial<CabinetFilters> = {}): string {
   return `${cabinetPath(page)}${cabinetQuery(filters)}`;
-}
-
-/** The section an address belongs to (sub-pages included), or null outside `/me/`. */
-export function cabinetSectionOfPath(pathname: string): CabinetSection | null {
-  const match = /^\/me(?:\/([a-z]+))?(?:\/|$)/.exec(pathname);
-  if (!match) return null;
-  if (!match[1]) return 'overview';
-  return CABINET_NAV.find(item => item.section !== 'overview' && item.section === match[1])?.section ?? null;
 }
 
 /** The page a game row opens. */

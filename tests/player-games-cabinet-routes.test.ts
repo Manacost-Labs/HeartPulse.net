@@ -196,9 +196,9 @@ try {
   assert.equal((await json('/account/games?mode=battlegrounds')).pagination.totalItems, 4);
   assert.equal((await json('/account/game-stats/overview')).battlegrounds.games, 3);
 
-  // Same limit as the statistics: 60 requests a minute per address.
+  // Same limit as the statistics: 120 requests a minute per address.
   let limited = 0;
-  for (let index = 0; index < 61; index += 1) if ((await get('/account/games?mode=wild')).status === 429) limited += 1;
+  for (let index = 0; index < 121; index += 1) if ((await get('/account/games?mode=wild')).status === 429) limited += 1;
   assert.ok(limited >= 1, 'the history is rate limited');
 } finally {
   server.close();

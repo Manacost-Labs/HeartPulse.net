@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useCabinetFilters } from '../../hooks/useCabinetFilters';
-import { CABINET_NAV, cabinetHref, type CabinetSection } from '../../model/cabinetRoutes';
+import { useLocationSearch } from '../../../../shared/navigation/locationSearch';
+import { CABINET_NAV, cabinetPath, periodQuery, type CabinetSection } from '../../model/cabinetSections';
 
 /**
  * The sections of the statistics, shown in the bar of the player's pages (src/app/shell/AccountBar.tsx, which
@@ -12,8 +12,8 @@ import { CABINET_NAV, cabinetHref, type CabinetSection } from '../../model/cabin
  */
 export function CabinetNav({ current }: { current: CabinetSection | null }) {
   const list = useRef<HTMLUListElement>(null);
-  const { filters } = useCabinetFilters();
-  const kept = current && filters ? { period: filters.period } : {};
+  const search = useLocationSearch();
+  const period = current ? periodQuery(search) : '';
   // On a phone the row scrolls sideways: bring the current section into view by
   // scrolling the row itself, never the page.
   useLayoutEffect(() => {
@@ -27,7 +27,7 @@ export function CabinetNav({ current }: { current: CabinetSection | null }) {
       <ul ref={list}>
         {CABINET_NAV.map(item => (
           <li key={item.section}>
-            <a href={cabinetHref({ section: item.section }, kept)} aria-current={item.section === current ? 'page' : undefined}>{item.label}</a>
+            <a href={`${cabinetPath({ section: item.section })}${period}`} aria-current={item.section === current ? 'page' : undefined}>{item.label}</a>
           </li>
         ))}
       </ul>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { answerIsFresh, bindCabinetCache, keptAnswer, loadAnswer } from '../src/modules/playerStats/api/cabinetCache';
 import { cabinetNeighbours, cabinetPageRequests, latestFilters, prepareAnswers } from '../src/modules/playerStats/api/cabinetRequests';
-import { cabinetPath, parseCabinetPath, type CabinetPage } from '../src/modules/playerStats/model/cabinetRoutes';
+import { cabinetPath, cabinetQuery, parseCabinetPath, periodQuery, type CabinetPage } from '../src/modules/playerStats/model/cabinetRoutes';
 
 const GAME_ID = '0b1c2d3e-4f50-4a61-8b72-9c83ad94be05';
 const PAGES: CabinetPage[] = [
@@ -18,6 +18,14 @@ test('an address is read back as the page that wrote it; anything else is not a 
     '/me/standard/decks/', '/me/standard/heroes/AbCdEf0123456789/', '/me/battlegrounds/decks/BG31_HERO_006/']) {
     assert.equal(parseCabinetPath(path), null, path);
   }
+});
+
+test('only the period goes along to another section', () => {
+  for (const period of ['7', '30', '90', 'season', 'all'] as const) {
+    assert.equal(periodQuery(cabinetQuery({ period, mode: 'arena', page: 2 })), cabinetQuery({ period }));
+  }
+  assert.equal(periodQuery('?period=31'), '');
+  assert.equal(periodQuery(null), '');
 });
 
 test('a page is prepared through the addresses it loads', () => {
@@ -59,7 +67,7 @@ test('another session sees nothing of the previous one, not even an answer that 
   assert.equal(keptAnswer('key'), null);
 });
 
-test('preparation skips fresh answers and stops at the first failure', async context => {
+test('preparation skips kept answers and stops at the first failure', async context => {
   bindCabinetCache('third');
   const asked: string[] = [];
   context.mock.method(globalThis, 'fetch', async (url: string) => {

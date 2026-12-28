@@ -5,7 +5,7 @@
 import { CABINET_NAV, DEFAULT_CABINET_FILTERS, type CabinetFilters, type CabinetPage, type CabinetSection } from '../model/cabinetRoutes';
 import { historyFilters } from '../model/cabinetGames';
 import type { ArenaStats, BattlegroundsStats, ConstructedStats, PlayerStatsMode, StatsPeriod } from '../model/stats';
-import { answerIsFresh, loadAnswer } from './cabinetCache';
+import { keptAnswer, loadAnswer } from './cabinetCache';
 import {
   deckStatsFromPayload,
   deckStatsUrl,
@@ -80,11 +80,11 @@ export function cabinetNeighbours(page: CabinetPage, filters: CabinetFilters, mo
   ];
 }
 
-/** Loads what the tab does not have yet, one request at a time; stops at the first failure or once `stopped` says so. */
+/** Loads what the tab does not have yet (an older answer is refreshed by the page that shows it), one request at a time; stops at the first failure or once `stopped` says so. */
 export async function prepareAnswers(requests: readonly CabinetRequest[], stopped: () => boolean = () => false): Promise<void> {
   for (const { url, parse } of requests) {
     if (stopped()) return;
-    if (answerIsFresh(url)) continue;
+    if (keptAnswer(url)) continue;
     try {
       await loadAnswer(url, () => fetchCabinetJson(url, parse));
     } catch {

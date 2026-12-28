@@ -313,7 +313,7 @@ switching on is adding the line there and restarting `hs-arena.service`.
 The site's own account session (the cookie the page sends; the site's
 session token as `Authorization: Bearer` works the same), never a tracker
 token, no CORS; 401 without a session, 400 for an unknown parameter value,
-60 requests per minute per address. Query: `mode` (required), `period` `all`
+120 requests per minute per address. Query: `mode` (required), `period` `all`
 (default), `7`, `30`, `90` days or `season` (since the first day of the
 current month, the Hearthstone ranked season, counted in UTC); for
 Battlegrounds `duos` `0`/`1` and `mmr`, the global bracket `TOP_50_PERCENT`
@@ -369,11 +369,13 @@ the deck's address on the statistics pages (`/me/<format>/decks/<id>/`).
 The section `/me/` ([player statistics pages](player-stats-pages.md)) reads
 these with the same session rule (cookie or the site token, never a tracker
 token, no CORS, `Cache-Control: no-store`, 401 without a session), the same
-switch (absent while `PLAYER_STATS_ENABLED` is not `1`), 60 requests per
-minute per address (`/api/account/game-stats` and `/api/account/games`) and
-the same bound of the newest 5 000 events. Every read is scoped to the
-session's account: no parameter names an account. Unknown query values and
-impossible combinations answer 400 `{ error }`; a failing read 503.
+switch (absent while `PLAYER_STATS_ENABLED` is not `1`), 120 requests per
+minute per address (`/api/account/game-stats` and `/api/account/games` each:
+the pages prepare their neighbours, about 45 answers when a player walks
+through everything) and the same bound of the newest 5 000 events. Every read
+is scoped to the session's account: no parameter names an account. Unknown
+query values and impossible combinations answer 400 `{ error }`; a failing
+read 503.
 
 - `GET /api/account/game-stats/overview?period=`: every mode in short from
   the cached mode answers (no paid comparison): `battlegrounds` and `duos`
