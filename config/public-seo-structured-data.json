@@ -183,6 +183,126 @@
         ]
       }
     ],
+    "/tracker/mulligan": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/tracker/mulligan/#page",
+        "name": "Муллиган в Hearthstone: оценка каждой карты — HearthPulse",
+        "description": "Муллиган в Хартстоуне с подсказками: оценка над каждой картой, расчёт всей руки, учёт монетки и класса соперника. Бесплатно, с января 2027 года.",
+        "url": "https://hearthpulse.net/tracker/mulligan/",
+        "inLanguage": "ru",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Муллиган",
+            "item": "https://hearthpulse.net/tracker/mulligan/"
+          }
+        ]
+      }
+    ],
+    "/en/tracker/mulligan": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/en/tracker/mulligan/#page",
+        "name": "Hearthstone mulligan guide and overlay — HearthPulse",
+        "description": "A free mulligan guide for Hearthstone: a grade over every card, a forecast for the whole hand, with the coin and the opponent’s class counted. January 2027.",
+        "url": "https://hearthpulse.net/en/tracker/mulligan/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/en/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Mulligan",
+            "item": "https://hearthpulse.net/en/tracker/mulligan/"
+          }
+        ]
+      }
+    ],
+    "/tracker/mac-linux": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/tracker/mac-linux/#page",
+        "name": "Дек-трекер Hearthstone для Mac и Linux — HearthPulse",
+        "description": "Дек-трекер Хартстоуна для macOS и Linux: оверлей в полном экране, муллиган, шансы на бой. Что нужно для установки и чем отличается от Windows.",
+        "url": "https://hearthpulse.net/tracker/mac-linux/",
+        "inLanguage": "ru",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Mac и Linux",
+            "item": "https://hearthpulse.net/tracker/mac-linux/"
+          }
+        ]
+      }
+    ],
+    "/en/tracker/mac-linux": [
+      {
+        "@type": "WebPage",
+        "@id": "https://hearthpulse.net/en/tracker/mac-linux/#page",
+        "name": "Hearthstone deck tracker for Mac and Linux — HearthPulse",
+        "description": "A free Hearthstone deck tracker for macOS and Linux: full-screen overlay, mulligan grades and fight odds. What you need and how it differs from Windows.",
+        "url": "https://hearthpulse.net/en/tracker/mac-linux/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://hearthpulse.net/#org"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "HearthPulse",
+            "item": "https://hearthpulse.net/en/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Mac and Linux",
+            "item": "https://hearthpulse.net/en/tracker/mac-linux/"
+          }
+        ]
+      }
+    ],
     "/faq": [
       {
         "@type": "BreadcrumbList",

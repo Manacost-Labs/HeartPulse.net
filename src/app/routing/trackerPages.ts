@@ -3,10 +3,10 @@
  * root, English under `/en/`. The pages paint their own bar, so the shell drops the site's navigation there.
  */
 export type TrackerLang = 'ru' | 'en';
-export type TrackerPage = 'home' | 'battlegrounds' | 'arena';
+export type TrackerPage = 'home' | 'battlegrounds' | 'arena' | 'mulligan' | 'mac-linux';
 
 const LANGS: readonly TrackerLang[] = ['ru', 'en'];
-const PAGES: readonly TrackerPage[] = ['home', 'battlegrounds', 'arena'];
+const PAGES: readonly TrackerPage[] = ['home', 'battlegrounds', 'arena', 'mulligan', 'mac-linux'];
 
 export const trackerPath = (page: TrackerPage, lang: TrackerLang): string =>
   `${lang === 'en' ? '/en/' : '/'}${page === 'home' ? '' : `tracker/${page}/`}`;

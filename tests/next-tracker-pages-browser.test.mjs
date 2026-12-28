@@ -8,7 +8,7 @@ import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const SITE = 'https://hearthpulse.net';
 /** Every page of the tracker in both languages. */
-const PAIRS = [['/', '/en/'], ['/tracker/battlegrounds/', '/en/tracker/battlegrounds/'], ['/tracker/arena/', '/en/tracker/arena/']];
+const PAIRS = ['', 'tracker/battlegrounds/', 'tracker/arena/', 'tracker/mulligan/', 'tracker/mac-linux/'].map(path => [`/${path}`, `/en/${path}`]);
 const PAGES = PAIRS.flat();
 const isEnglish = path => path.startsWith('/en/');
 
@@ -91,6 +91,28 @@ test('the pages of the tracker fit every screen, speak one language and lead onl
     assert.equal(new URL(page.url()).pathname, '/en/tracker/arena/');
     await page.goBack({ waitUntil: 'load' });
     await page.waitForFunction(() => document.documentElement.lang === 'ru');
+
+    // On its own page the menu item of the mulligan opens the first question of the film.
+    await page.goto(`${pilot.origin}/tracker/mulligan/`, { waitUntil: 'load' });
+    await page.click('.tl-header__features');
+    await page.waitForSelector('.tl-menu', { visible: true });
+    await page.click('.tl-menu a[href="#tracker-scene-mulligan-ru"]');
+    await page.waitForSelector('.tf:not([data-playing])[data-shot="1"]');
+    // The names over the scale stay apart on the narrowest phone, and every grade stands over its own letter.
+    await page.setViewport({ width: 320, height: 844 });
+    const scale = await page.evaluate(() => {
+      const box = node => node.getBoundingClientRect();
+      const names = [...document.querySelectorAll('.tg-cards span')].map(box);
+      return {
+        inside: names.every(name => name.left >= 0 && name.right <= innerWidth),
+        apart: names.every((name, index) => names.slice(index + 1).every(other => name.bottom <= other.top + 1 || other.bottom <= name.top + 1)),
+        letters: [...document.querySelectorAll('.tg-cards img')].map(image => {
+          const centre = box(image).left + box(image).width / 2;
+          return [...document.querySelectorAll('.tg-letters li')].find(item => box(item).left <= centre && centre <= box(item).right)?.querySelector('b').textContent;
+        }),
+      };
+    });
+    assert.deepEqual(scale, { inside: true, apart: true, letters: ['S', 'D', 'A'] });
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

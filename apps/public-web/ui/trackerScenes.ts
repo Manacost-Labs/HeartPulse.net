@@ -129,7 +129,7 @@ export function sceneData(id: SceneId, lang: LandingLang): SceneData {
   };
 }
 
-export type FilmId = 'home' | 'battlegrounds';
+export type FilmId = 'home' | 'battlegrounds' | 'mulligan';
 export type FilmShot = { scene: SceneId; id: string; board: BoardId };
 
 // The whole height of the table: a phone sees the average place of all four heroes.
@@ -154,6 +154,14 @@ const FILMS: Record<FilmId, { id: SceneId; rest: Shot; stops: SceneData['stops']
       ODDS,
       { id: 'table', shot: shot('fight', [0.5, 0.05, 1.6, 0.16], [0.5, 0.1, 1.6]) },
       { id: 'lobby', shot: shot('fight', [0.2, 0, 1.4], [0.245, 0.28, 2]) },
+    ] },
+  ],
+  mulligan: [
+    { id: 'mulligan', rest: shot('mulligan', [0.5, 0.19, 1.12, 0.05], [0.5, 0.42, 1.04]), stops: [
+      { id: 'keep', shot: shot('mulligan', [0.33, 0.18, 1.6, 0.1], [0.326, 0.38, 1.6]) },
+      { id: 'replace', shot: shot('mulligan', [0.503, 0.18, 1.6, 0.1], [0.503, 0.38, 1.6]) },
+      { id: 'hand', shot: shot('mulligan', [0.503, 0.65, 1.5, 0.52], [0.503, 0.6, 1.5]) },
+      { id: 'deck', shot: shot('mulligan', [1, 0.33, 1.4], [1, 0.2, 1.7]) },
     ] },
   ],
 };

@@ -635,7 +635,7 @@ async function inspectSharedMobileChrome(page) {
 
 function assertSharedMobileChrome(label, profileId, chrome) {
   const destinations = [
-    '/', '/tracker/battlegrounds/', '/tracker/arena/', '/?login', 'https://hs-manacost.ru/meta/', 'https://hs-manacost.ru/hearthstone-top-decks/',
+    '/', '/tracker/battlegrounds/', '/tracker/arena/', '/tracker/mulligan/', '/tracker/mac-linux/', '/?login', 'https://hs-manacost.ru/meta/', 'https://hs-manacost.ru/hearthstone-top-decks/',
     'https://t.me/manacost_ru', 'https://boosty.to/kolodahearthstone',
     '/developers/api/', '/api/v1/openapi.json', '/privacy/', '/terms/',
   ];

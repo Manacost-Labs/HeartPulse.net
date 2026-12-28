@@ -63,7 +63,8 @@ test('on a 390 px phone a guest opens the menu, keeps focus inside it, closes it
     assert.equal(await ariaState(page, role('button', 'Открыть меню'), 'aria-expanded'), 'false');
 
     await clickByRole(page, 'button', 'Открыть меню');
-    await page.click(inMenu('link', 'Главная'));
+    // The drawer slides in: the locator presses the link when it stands still, not on its way from the edge.
+    await page.locator(inMenu('link', 'Главная')).click();
     await page.waitForFunction(() => location.pathname === '/' && location.search === '');
     await findByRole(page, 'navigation', LANDING);
     await waitForRoleGone(page, 'navigation', MENU);

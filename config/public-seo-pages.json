@@ -47,6 +47,36 @@
       "translation": "/tracker/arena",
       "sitemap": true
     },
+    "/tracker/mulligan": {
+      "policyRouteId": "tracker-mulligan",
+      "title": "Муллиган в Hearthstone: оценка каждой карты — HearthPulse",
+      "description": "Муллиган в Хартстоуне с подсказками: оценка над каждой картой, расчёт всей руки, учёт монетки и класса соперника. Бесплатно, с января 2027 года.",
+      "translation": "/en/tracker/mulligan",
+      "sitemap": true
+    },
+    "/en/tracker/mulligan": {
+      "policyRouteId": "tracker-mulligan-en",
+      "title": "Hearthstone mulligan guide and overlay — HearthPulse",
+      "description": "A free mulligan guide for Hearthstone: a grade over every card, a forecast for the whole hand, with the coin and the opponent’s class counted. January 2027.",
+      "language": "en",
+      "translation": "/tracker/mulligan",
+      "sitemap": true
+    },
+    "/tracker/mac-linux": {
+      "policyRouteId": "tracker-mac-linux",
+      "title": "Дек-трекер Hearthstone для Mac и Linux — HearthPulse",
+      "description": "Дек-трекер Хартстоуна для macOS и Linux: оверлей в полном экране, муллиган, шансы на бой. Что нужно для установки и чем отличается от Windows.",
+      "translation": "/en/tracker/mac-linux",
+      "sitemap": true
+    },
+    "/en/tracker/mac-linux": {
+      "policyRouteId": "tracker-mac-linux-en",
+      "title": "Hearthstone deck tracker for Mac and Linux — HearthPulse",
+      "description": "A free Hearthstone deck tracker for macOS and Linux: full-screen overlay, mulligan grades and fight odds. What you need and how it differs from Windows.",
+      "language": "en",
+      "translation": "/tracker/mac-linux",
+      "sitemap": true
+    },
     "/faq": {
       "policyRouteId": "faq",
       "navigationRouteId": "faq",

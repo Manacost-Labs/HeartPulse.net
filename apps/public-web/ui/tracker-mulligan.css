@@ -1,0 +1,19 @@
+/* The mulligan page (TrackerMulligan.tsx): the grades of the three cards standing on one line of points. */
+.tl-band--scale { --ground: #1b0f2b; }
+.tg-scale { --row: 34px; --medal: 78px; }
+.tg-cards { position: relative; height: calc(3 * var(--row) + var(--medal)); margin: 0; padding: 0; list-style: none; }
+.tg-cards li { position: absolute; inset: 0; margin: 0; }
+/* The name stands at the top of its line, the grade at the bottom, on the point it means. */
+.tg-cards li::before { content: ''; position: absolute; top: calc(var(--n) * var(--row)); bottom: calc(var(--medal) - 4px); left: var(--at); width: 2px; background: var(--tl-line); transform: translateX(-50%); }
+.tg-cards img { position: absolute; bottom: 0; left: var(--at); width: auto; height: calc(var(--medal) - 10px); transform: translateX(-50%); }
+.tg-cards span { position: absolute; top: calc(var(--n) * var(--row)); left: var(--at); padding-left: 12px; color: var(--tl-ink); font: 600 clamp(15px, 1.4vw, 20px) / 1.2 var(--tl-heading); white-space: nowrap; }
+.tg-cards [data-side='left'] span { right: calc(100% - var(--at)); left: auto; padding: 0 12px 0 0; }
+.tg-letters { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.tg-letters li { margin: 0; padding: 12px 0 0 6px; border-top: 12px solid var(--grade); color: var(--tl-soft); font-size: 16px; line-height: 1.3; }
+.tg-letters small { font-size: inherit; }
+.tg-letters b { display: block; color: var(--tl-ink); font: 600 clamp(24px, 2.6vw, 36px) / 1.1 var(--tl-heading); }
+
+@media (max-width: 767px) {
+  .tg-scale { --medal: 62px; }
+  .tg-letters li { padding-left: 2px; font-size: 14px; }
+}

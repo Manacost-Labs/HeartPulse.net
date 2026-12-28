@@ -182,14 +182,11 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
       const header = document.querySelector(selector);
       return header.getBoundingClientRect().top >= 0 && header.getAnimations().length === 0;
     }, {}, bar);
-    // The mulligan is a shot of the film.
+    // The mulligan has a page of its own.
+    assert.equal(await page.$eval(`${MENU} .tl-menu__group:nth-child(1) li:nth-child(1) a`, link => link.getAttribute('href')), '/tracker/mulligan/');
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForSelector(`${HEADER}:not([data-hidden])`);
     await settled(HEADER);
-    await page.click(`${HEADER}__features`);
-    await page.waitForSelector(MENU, { visible: true });
-    await page.click(`${MENU} .tl-menu__group:nth-child(1) li:nth-child(1) a`);
-    await page.waitForSelector(`${film}:not([data-playing])[data-shot="1"]`);
     // The bar leaves while the reader goes down and comes back on the way up.
     // Each step waits for its own scroll event, or two steps would arrive as one.
     const scrollStep = top => page.evaluate(step => new Promise(resolve => {

@@ -52,7 +52,7 @@ export function publicDocumentHeaders() {
  * The prerendered pages of the tracker landing. A search or an ad brings most of
  * their readers from far away, so the edge may answer them from its copy.
  */
-export const TRACKER_DOCUMENT_SOURCES = ['/en/', '/tracker/:page(battlegrounds|arena)/', '/en/tracker/:page(battlegrounds|arena)/'];
+export const TRACKER_DOCUMENT_SOURCES = ['/en/', '/tracker/:page(battlegrounds|arena|mulligan|mac-linux)/', '/en/tracker/:page(battlegrounds|arena|mulligan|mac-linux)/'];
 
 /** `headers()` entries of the tracker pages; the English ones also name their language, as the document shell is Russian. */
 export function trackerDocumentHeaders() {

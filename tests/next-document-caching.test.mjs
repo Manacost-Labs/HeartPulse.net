@@ -32,8 +32,8 @@ test('the prerendered tracker pages allow the edge copy and leave the browser ca
   const tracker = trackerDocumentHeaders().map(rule => ({ ...rule, match: getPathMatch(rule.source, { strict: true, removeUnnamedParams: true }) }));
   const headers = path => tracker.filter(rule => rule.match(path) !== false).flatMap(rule => rule.headers);
   const edge = { key: 'X-HearthPulse-Edge-Cache', value: 'anonymous' };
-  for (const path of ['/tracker/battlegrounds/', '/tracker/arena/']) assert.deepEqual(headers(path), [edge], path);
-  for (const path of ['/en/', '/en/tracker/battlegrounds/', '/en/tracker/arena/']) {
+  for (const path of ['/tracker/battlegrounds/', '/tracker/arena/', '/tracker/mulligan/', '/tracker/mac-linux/']) assert.deepEqual(headers(path), [edge], path);
+  for (const path of ['/en/', '/en/tracker/battlegrounds/', '/en/tracker/arena/', '/en/tracker/mulligan/', '/en/tracker/mac-linux/']) {
     assert.deepEqual(headers(path), [edge, { key: 'Content-Language', value: 'en' }], path);
   }
   for (const path of ['/', '/en/me/', '/tracker/', '/tracker/other/', '/en/faq/', '/me/']) assert.deepEqual(headers(path), [], path);
