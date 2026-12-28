@@ -24,6 +24,8 @@ export {
   formatGameDay,
   formatNumber,
   formatPercent,
+  formatPlayedDay,
+  formatRecord,
   formatSigned,
   pluralGames,
   rankLabel,
@@ -38,6 +40,7 @@ export { PROFILE_STATS_TEXT, type ProfileStatsLang, type ProfileStatsText } from
 export {
   deckCards,
   matchupHeatmap,
+  openOnDuos,
   placementShares,
   summaryItems,
   transposeHeatmap,
@@ -103,3 +106,4 @@ export { CabinetDeckPage } from './ui/cabinet/constructed/CabinetDeckPage';
 export { CabinetArenaPage } from './ui/cabinet/CabinetArenaPage';
 export { CabinetHistoryPage } from './ui/cabinet/CabinetHistoryPage';
 export { CabinetGamePage } from './ui/cabinet/CabinetGamePage';
+export { arenaRunIsGood } from './model/cabinetGames';

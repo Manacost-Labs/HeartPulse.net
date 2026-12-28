@@ -108,7 +108,7 @@ test('the hero page shows its numbers, places, combats by turn and its games', (
   assert.match(html, /aria-label="Победы в боях на Гафф Рунический Тотем: ход 1: /);
   assert.match(html, /data-low="true"/, 'a turn with two combats is muted');
   assert.equal((html.match(/class="player-cabinet-game"/g) ?? []).length, HERO_GAMES_FIXTURE.games.length);
-  assert.doesNotMatch(html, /Все \d+ игр/, 'one page of games needs no link to the history');
+  assert.doesNotMatch(html, /Все игры \(/, 'one page of games needs no link to the history');
 });
 
 test('the hero page compares with the global values only when allowed', () => {
@@ -120,7 +120,7 @@ test('the hero page compares with the global values only when allowed', () => {
   const paged = renderToStaticMarkup(<CabinetHeroBody answer={HERO_STATS_FIXTURE} games={many} heroCardId="BG20_HERO_242"
     filters={parseCabinetFilters('?period=90')} />);
   assert.doesNotMatch(paged, /player-cabinet-turns__global/);
-  assert.match(paged, /href="\/me\/games\/\?mode=battlegrounds&amp;duos=0&amp;period=90&amp;hero=BG20_HERO_242"[^>]*>Все 31 игр/);
+  assert.match(paged, /href="\/me\/games\/\?mode=battlegrounds&amp;duos=0&amp;period=90&amp;hero=BG20_HERO_242"[^>]*>Все игры \(31\)/);
 });
 
 test('a hero without games in the filters shows the empty state, not a 404', () => {

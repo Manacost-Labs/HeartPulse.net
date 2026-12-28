@@ -59,10 +59,10 @@ export function CabinetHistoryFilters({ filters, names, setFilters }: {
         <CabinetSegmented label="Соло или дуо" value={filters.duos === null ? 'any' : filters.duos ? 'duos' : 'solo'} options={DUOS_OPTIONS}
           onChange={value => setFilters({ mode: 'battlegrounds', duos: value === 'any' ? null : value === 'duos' })} />
       ) : (
-        <>
+        <div className="player-cabinet-selects">
           <ClassSelect label="Мой класс" value={filters.playerClass} onChange={playerClass => setFilters({ playerClass })} />
           <ClassSelect label="Класс соперника" value={filters.opponentClass} onChange={opponentClass => setFilters({ opponentClass })} />
-        </>
+        </div>
       )}
       {filters.heroCardId ? <Chip label={`Герой: ${names.hero ?? filters.heroCardId}`} onRemove={() => setFilters({ heroCardId: null })} /> : null}
       {filters.deckId ? <Chip label={`Колода: ${names.deck ?? 'выбранная'}`} onRemove={() => setFilters({ deckId: null })} /> : null}

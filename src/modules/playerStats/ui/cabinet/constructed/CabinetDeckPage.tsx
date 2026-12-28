@@ -6,12 +6,11 @@ import { DEFAULT_CABINET_FILTERS, cabinetHref, type CabinetFilters as Filters } 
 import {
   deckGlobalRate,
   deckWinrateLine,
-  formatPlayedDay,
   opponentArchetypeRows,
   opponentClassRows,
   type DeckLinePoint,
 } from '../../../model/constructedCabinet';
-import { CLASS_LABELS, MODE_LABELS, formatGameDate, formatPercent, pluralGames } from '../../../model/format';
+import { CLASS_LABELS, MODE_LABELS, formatGameDate, formatPercent, formatPlayedDay, pluralGames } from '../../../model/format';
 import { GameTimeline } from '../../GameTimeline';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton } from '../CabinetParts';
 import { CabinetCompareNote, CabinetLatestGames, constructedMetrics } from './CabinetConstructedPage';

@@ -7,8 +7,8 @@ import type {
   StatsOverview,
 } from '../model/cabinet';
 import { cabinetQuery, type CabinetFilters } from '../model/cabinetRoutes';
-import type { PlayerStatsMode, StatsPeriod } from '../model/stats';
-import { GameStatsSignedOutError, gameStatsFromPayload } from './gameStatsApi';
+import type { BattlegroundsQueues, PlayerStatsMode, StatsPeriod } from '../model/stats';
+import { GameStatsSignedOutError, gameStatsFromPayload, queuesFromPayload } from './gameStatsApi';
 
 const MODES: PlayerStatsMode[] = ['battlegrounds', 'standard', 'wild', 'arena'];
 
@@ -29,7 +29,7 @@ const isList = Array.isArray;
  * none. `off` is the 404 of a deployment without `PLAYER_STATS_ENABLED=1`.
  */
 export type CabinetModes =
-  | { status: 'ready'; modes: Record<PlayerStatsMode, number> }
+  | { status: 'ready'; modes: Record<PlayerStatsMode, number>; queues?: BattlegroundsQueues | null }
   | { status: 'signed-out' }
   | { status: 'off' }
   | { status: 'error' };
@@ -43,7 +43,7 @@ export async function fetchCabinetModes(signal?: AbortSignal): Promise<CabinetMo
     const modes = isRecord(payload) && isRecord(payload.modes) ? payload.modes : null;
     if (!modes) return { status: 'error' };
     return { status: 'ready', modes: Object.fromEntries(MODES.map(mode =>
-      [mode, Number.isSafeInteger(modes[mode]) ? Number(modes[mode]) : 0])) as Record<PlayerStatsMode, number> };
+      [mode, Number.isSafeInteger(modes[mode]) ? Number(modes[mode]) : 0])) as Record<PlayerStatsMode, number>, queues: queuesFromPayload(payload) };
   } catch (error) {
     if (signal?.aborted) throw error;
     return { status: 'error' };

@@ -5,6 +5,12 @@ import { CLASS_LABELS, MODE_LABELS, cardImageUrl, classIconUrl, formatGameDate, 
 
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
 
+/** The rank of a ranked game; nothing for Casual or when the app did not read it. */
+function rankOf(game: Extract<HistoryGame, { mode: 'standard' | 'wild' }>): string | null {
+  const rank = game.ranked ? game.rank ?? game.rankAfter : null;
+  return rank ? rankLabel(rank) : null;
+}
+
 function describe(game: HistoryGame, names: Record<string, string>, opponentFirst: boolean) {
   if (game.mode === 'battlegrounds') {
     return {
@@ -28,17 +34,17 @@ function describe(game: HistoryGame, names: Record<string, string>, opponentFirs
       detail: `${MODE_LABELS[game.mode]}${game.ranked ? ', рейтинговая' : ', обычная'}`,
       outcome: RESULT[game.result],
       tone: game.result,
-      after: game.ranked ? rankLabel(game.rankAfter) : null,
+      after: rankOf(game),
     };
   }
   return {
     art: classIconUrl(game.playerClass),
     portrait: false,
     title,
-    detail: `${MODE_LABELS[game.mode]}${game.mode === 'arena' ? `, игра ${game.gameNumber}` : ''}, против: ${opponent}`,
+    detail: `${game.mode === 'arena' ? `${game.underground ? 'Подземелье' : MODE_LABELS.arena}, игра ${game.gameNumber}` : MODE_LABELS[game.mode]}, против: ${opponent}`,
     outcome: RESULT[game.result],
     tone: game.result,
-    after: game.mode === 'arena' || !game.ranked ? null : rankLabel(game.rankAfter),
+    after: game.mode === 'arena' ? null : rankOf(game),
   };
 }
 

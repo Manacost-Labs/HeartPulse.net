@@ -1,4 +1,4 @@
-import type { HearthstoneClass, PlayerGame } from '../model/game.js';
+import { knownRatings, type HearthstoneClass, type PlayerGame } from '../model/game.js';
 
 /** Cards and heroes the review lists; enough for one screen and one share image. */
 const TOP_CARDS = 5;
@@ -78,7 +78,7 @@ export function buildYearReview(games: readonly PlayerGame[], year: number, read
       add(heroes, detail.heroCardId);
       if (game.result === 'win') bgTop += 1;
       bgPlacements += detail.placement;
-      if (detail.ratingAfter !== null) bestRating = Math.max(bestRating ?? 0, detail.ratingAfter);
+      for (const rating of knownRatings(detail)) bestRating = Math.max(bestRating ?? 0, rating);
       continue;
     }
     const detail = game.mode === 'arena' ? game.arena : game.constructed;

@@ -5,7 +5,7 @@
  */
 import { CLASS_LABELS, winrate } from './format';
 import { deckCards, winrateTone, type DeckCard, type Tone } from './profileView';
-import type { ConstructedStats, HearthstoneClass, RecentConstructedGame } from './stats';
+import type { ConstructedStats, HearthstoneClass, RecentConstructedGame, WinLoss } from './stats';
 
 /** Same threshold as the deck cards and the heat grid: fewer games and a rate is muted. */
 const LOW_SAMPLE = 5;
@@ -41,12 +41,12 @@ export function sortDeckRows(rows: readonly CabinetDeckRow[], key: DeckSortKey, 
   });
 }
 
-export type WinrateRow = { key: string; label: string; playerClass: HearthstoneClass; games: number; wins: number; rate: number | null;
+export type WinrateRow = { key: string; label: string; playerClass: HearthstoneClass; games: number; wins: number; ties?: number; rate: number | null;
   tone: Tone; low: boolean };
 
-const row = (key: string, label: string, playerClass: HearthstoneClass, entry: { games: number; wins: number }): WinrateRow => {
+const row = (key: string, label: string, playerClass: HearthstoneClass, entry: WinLoss): WinrateRow => {
   const rate = winrate(entry);
-  return { key, label, playerClass, games: entry.games, wins: entry.wins, rate, tone: entry.games < LOW_SAMPLE ? 0 : winrateTone(rate),
+  return { key, label, playerClass, games: entry.games, wins: entry.wins, ties: entry.ties, rate, tone: entry.games < LOW_SAMPLE ? 0 : winrateTone(rate),
     low: entry.games < LOW_SAMPLE };
 };
 
@@ -66,7 +66,7 @@ export function opponentArchetypeRows(stats: Pick<ConstructedStats, 'opponentArc
     .sort((left, right) => right.games - left.games || (right.rate ?? 0) - (left.rate ?? 0));
 }
 
-export type SideSplit = Array<{ side: 'first' | 'coin'; label: string; games: number; wins: number; rate: number | null; tone: Tone }>;
+export type SideSplit = Array<{ side: 'first' | 'coin'; label: string; games: number; wins: number; ties?: number; rate: number | null; tone: Tone }>;
 
 /** Going first against the coin; empty when the tracker sent the turn order for no game. */
 export function firstCoinSplit(summary: ConstructedStats['summary']): SideSplit {
@@ -106,11 +106,4 @@ export function deckWinrateLine(deck: { games: number; wins: number }, recentGam
 export function deckGlobalRate(stats: ConstructedStats, deck: Pick<ConstructedStats['decks'][number], 'archetype' | 'playerClass'>): number | null {
   if (!deck.archetype) return null;
   return stats.archetypes.find(item => item.playerClass === deck.playerClass && item.archetype === deck.archetype)?.globalWinrate ?? null;
-}
-
-/** «3 дек.» in the viewer's time zone (own games only); another year adds it. */
-export function formatPlayedDay(timestamp: number, now = Date.now()): string {
-  const date = new Date(timestamp);
-  const year = date.getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' as const } : {};
-  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', ...year });
 }

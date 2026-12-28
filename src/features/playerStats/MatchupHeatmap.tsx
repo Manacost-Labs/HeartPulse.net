@@ -2,6 +2,7 @@ import {
   CLASS_LABELS,
   classIconUrl,
   formatPercent,
+  formatRecord,
   matchupHeatmap,
   transposeHeatmap,
   type ConstructedStats,
@@ -56,7 +57,7 @@ export function MatchupHeatmap({ stats, text }: { stats: ConstructedStats; text:
   const byOwn = transposeHeatmap(grid);
   const name = (key: HearthstoneClass | 'all') => (key === 'all' ? text.total : CLASS_LABELS[key]);
   const record = (own: HearthstoneClass | 'all', opponent: HearthstoneClass, cell: HeatCell) =>
-    `${name(own)} — ${CLASS_LABELS[opponent]}: ${cell.wins}–${cell.games - cell.wins}`;
+    `${name(own)} — ${CLASS_LABELS[opponent]}: ${formatRecord(cell)}`;
   return (
     <div className="profile-heat">
       <table className="profile-heat__wide">

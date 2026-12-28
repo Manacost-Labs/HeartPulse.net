@@ -30,9 +30,9 @@ const { CabinetGameBody, CabinetGameNotFound } = await import('../src/modules/pl
 
 const filters = (search: string) => historyFilters(parseCabinetFilters(search));
 
-test('the average-wins line ends at the summary average, oldest run first', () => {
-  const points = arenaAverageWinsTrend(ARENA_STATS_FIXTURE.runs);
-  assert.equal(points.length, ARENA_STATS_FIXTURE.runs.length);
+test('the average-wins line ends at the summary average, oldest finished run first', () => {
+  const points = arenaAverageWinsTrend(ARENA_STATS_FIXTURE.runs, ARENA_STATS_FIXTURE.summary);
+  assert.equal(points.length, ARENA_STATS_FIXTURE.runs.length - 1, 'the run still being played is left out, as in the summary');
   assert.ok(points.every((point, index) => index === 0 || point.startedAt >= points[index - 1].startedAt));
   assert.equal(points[0].value, points[0].run.wins);
   assert.equal(points.at(-1)?.value.toFixed(2), ARENA_STATS_FIXTURE.summary.averageWins?.toFixed(2));
@@ -73,9 +73,12 @@ test('Арена shows the summary, the average-wins line, runs with Underground
   const html = renderToStaticMarkup(<CabinetArenaBody stats={ARENA_STATS_FIXTURE} latest={ARENA_HISTORY_FIXTURE} filters={filters('?period=30')} />);
   assert.match(html, /Среднее побед после каждого забега/);
   // The line's points are runs, and its texts say so.
-  assert.match(html, /aria-label="Среднее побед после каждого из 12 забегов"/);
+  assert.match(html, /aria-label="Среднее побед после каждого из 11 забегов"/);
   assert.match(html, /Стрелки влево и вправо выбирают забег</);
-  assert.match(html, /12–1, Паладин/);
+  assert.match(html, /<dd>12–1<\/dd><dd class="player-cabinet-kpis__caption">Паладин</);
+  assert.match(html, /Арена 3,4, Подземелье 8,8/, 'the two Arenas end at different scores, so their averages stand apart');
+  assert.match(html, /<dt>Полных забегов<\/dt><dd>3<\/dd>/);
+  assert.match(html, /идёт 1</);
   assert.match(html, /Подземелье/);
   assert.match(html, /Показать все забеги \(12\)/);
   assert.match(html, /<table class="player-cabinet-table">/);

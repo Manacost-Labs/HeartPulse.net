@@ -33,10 +33,19 @@ table.player-cabinet-table { width: 100%; min-width: 34rem; border-collapse: col
 .player-cabinet-table-wrap .player-cabinet-table thead th { color: var(--g-soft); font-size: 14px; font-weight: 400; }
 .player-cabinet-table-wrap .player-cabinet-table th:first-child { padding-left: 8px; text-align: left; }
 .player-cabinet-table-wrap .player-cabinet-table tbody th { font-weight: 500; }
-.player-cabinet-class { display: inline-flex; align-items: center; gap: 12px; }
+.player-cabinet-class { display: flex; align-items: center; gap: 12px; }
 .player-cabinet-class img { width: 32px; height: 32px; }
 
+/* A phone shows every important number at once: the count of games is in the runs above. */
+@media (max-width: 599px) {
+  table.player-cabinet-table { min-width: 0; }
+  .player-cabinet-table-wrap .player-cabinet-table :is(th, td) { padding-inline: 5px; white-space: normal; }
+  .player-cabinet-table-wrap .player-cabinet-table :is(th, td):nth-child(4) { display: none; }
+  .player-cabinet-table-wrap .player-cabinet-table tbody th { font-size: 15px; }
+}
+
 /* ---- History filters ---- */
+.player-cabinet-selects { display: flex; flex-wrap: wrap; gap: 10px 18px; min-width: 0; }
 .player-cabinet-select { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; }
 .player-cabinet-select span { color: var(--g-soft); }
 .player-cabinet-select select {

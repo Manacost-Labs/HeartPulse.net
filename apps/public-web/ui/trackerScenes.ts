@@ -146,7 +146,8 @@ export function filmScenes(lang: LandingLang): { scenes: { id: SceneId; data: Sc
       { id: 'likely', shot: shot('match', [0.8, 0.2, 1.5], [0.788, 0.16, 1.9]) },
     ]),
     film('battlegrounds', shot('fight', [0.5, 0, 1], [0.5, 0, 1]), [
-      { id: 'hero', shot: shot('heroes', [0.5, 0.2, 1.05, 0.16], [0.385, 0.35, 1.02]) },
+      // The whole height of the table: a phone sees the average place of all four heroes.
+      { id: 'hero', shot: shot('heroes', [0.5, 0.2, 1.05, 0.16], [0.503, 0.35, 1]) },
       { id: 'odds', shot: shot('fight', [0.5, 0, 2.1], [0.5, 0, 1.9]) },
     ]),
   ];

@@ -9,6 +9,7 @@ import type { HeroStats } from '../../model/stats';
 import { PlacementBars } from '../PlacementBars';
 import { VsGlobal } from '../VsGlobal';
 import { CabinetGameRow } from './CabinetGameRow';
+import { useBattlegroundsQueue } from './CabinetContext';
 import { CabinetCombatTurns, CabinetGlobalNote, signTone } from './CabinetBattlegroundsParts';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetKpis, CabinetPageHeader, CabinetSection, CabinetSkeleton, type CabinetKpi } from './CabinetParts';
 
@@ -43,7 +44,7 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
   const withGlobal = answer.global.availability === 'available';
   const globalPlaces = withGlobal ? hero.global?.placementPercent ?? null : null;
   const globalCombat = withGlobal ? hero.global?.combat ?? null : null;
-  const allGames = cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId, period: filters.period, duos: filters.duos === true });
+  const allGames = cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId, period: filters.period, duos: answer.duos });
   return (
     <>
       <CabinetSection id="hero-summary" title="Результаты на герое" lead>
@@ -67,7 +68,7 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
       </div>
       <CabinetSection id="hero-games" title="Игры на герое"
         actions={games && games.pagination.totalPages > 1
-          ? <a className="player-cabinet-link" href={allGames}>Все {formatNumber(games.pagination.totalItems)} игр<ArrowRight size={15} aria-hidden="true" /></a>
+          ? <a className="player-cabinet-link" href={allGames}>Все игры ({formatNumber(games.pagination.totalItems)})<ArrowRight size={15} aria-hidden="true" /></a>
           : null}>
         {games ? (
           <ul className="player-cabinet-games">
@@ -82,20 +83,21 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
 /** `/me/battlegrounds/heroes/<heroCardId>/`: one hero's results, places, combats and games (docs/specs/player-stats-pages.md «Hero»). */
 export function CabinetHeroPage({ heroCardId }: { heroCardId: string }) {
   const { filters, setFilters } = useCabinetFilters();
-  const answer = useHeroStats(heroCardId, filters);
+  const { duos, setDuos } = useBattlegroundsQueue(filters, setFilters);
+  const answer = useHeroStats(heroCardId, filters && { ...filters, duos });
   // The history's absent `duos` means both, so Solo is asked for explicitly.
-  const history = useGameHistory(filters && { ...filters, mode: 'battlegrounds', heroCardId, duos: filters.duos === true, page: 1,
+  const history = useGameHistory(filters && { ...filters, mode: 'battlegrounds', heroCardId, duos, page: 1,
     playerClass: null, opponentClass: null, deckId: null });
   const withGlobal = answer.data?.global.availability === 'available';
   // The hero answer names its hero even when the filters leave none of its games.
   const name = answer.data?.cards[heroCardId] ?? history.data?.cards[heroCardId];
-  const back = cabinetHref({ section: 'battlegrounds' }, filters ? { period: filters.period, duos: filters.duos || null, mmr: filters.mmr } : {});
+  const back = cabinetHref({ section: 'battlegrounds' }, filters ? { period: filters.period, duos: filters.duos, mmr: filters.mmr } : {});
   return (
     <>
       <CabinetPageHeader back={{ href: back, label: 'Все герои' }} title={name ?? 'Герой'} />
       {filters ? (
         <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })}
-          duos={filters.duos === true} onDuos={duos => setFilters({ duos: duos || null })}
+          duos={duos} onDuos={setDuos}
           mmr={filters.mmr} onMmr={withGlobal ? mmr => setFilters({ mmr }) : undefined} />
       ) : null}
       <div className="player-cabinet-stack" aria-busy={answer.status === 'loading' || history.status === 'loading' || undefined}>

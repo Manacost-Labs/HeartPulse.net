@@ -86,7 +86,7 @@ test('Обзор shows every mode, the trends and the latest games linking to th
   }
   assert.match(html, /Дуо: 28 игр, среднее место 2,21/);
   assert.match(html, /Лучший ранг<\/dt><dd>Легенда №4[\s ]?210/);
-  assert.match(html, /Лучший забег<\/dt><dd>9–3, Паладин/);
+  assert.match(html, /Лучший забег<\/dt><dd>9–3</);
   assert.match(html, /Рейтинг Полей сражений/);
   assert.match(html, /Ранг в Стандарте/);
   assert.doesNotMatch(html, /Ранг в Вольном/, 'a line needs at least two points');
@@ -94,6 +94,15 @@ test('Обзор shows every mode, the trends and the latest games linking to th
   assert.match(html, /href="\/me\/games\/0199b2d2-7cc7-7d75-bcea-7d28b628ef01\/"/);
   assert.match(html, /href="\/replay\/Ab3dE5gH9k\/"/);
   assert.match(html, /href="\/me\/games\/\?period=30"[^>]*>Вся история/);
+});
+
+test('an Arena run whose games were not uploaded still counts on the Arena card', () => {
+  const html = renderToStaticMarkup(
+    <CabinetProvider value={{ modes: { battlegrounds: 0, standard: 0, wild: 0, arena: 1 } }}>
+      <CabinetOverviewBody overview={{ ...OVERVIEW_DUOS_ONLY_FIXTURE, arena: { ...OVERVIEW_FIXTURE.arena, games: 0, runs: 1 } }} filters={parseCabinetFilters('')} />
+    </CabinetProvider>,
+  );
+  assert.match(html, /data-mode="arena"[\s\S]*?Лучший забег/);
 });
 
 test('an account with only Duos games sees its Duos numbers and modes without games say so', () => {
@@ -106,7 +115,10 @@ test('an account with only Duos games sees its Duos numbers and modes without ga
   assert.match(html, /Среднее место<\/dt><dd>2,21/);
   assert.match(html, /data-mode="standard"[\s\S]*?Пока нет игр/);
   assert.match(html, /data-mode="wild"[\s\S]*?Нет игр за период/);
-  assert.doesNotMatch(html, /player-cabinet-trends/);
+  assert.match(html, /<dt>Топ-2<\/dt>/, 'a good Duos finish is the top two of four');
+  assert.match(html, /href="\/me\/battlegrounds\/\?duos=1"/, 'the card opens the Duos it shows');
+  assert.match(html, /<figcaption>Рейтинг в дуо<\/figcaption>/);
+  assert.doesNotMatch(html, /<figcaption>Рейтинг Полей сражений|Ранг в/);
 });
 
 test('a game row reads the same for every mode', () => {

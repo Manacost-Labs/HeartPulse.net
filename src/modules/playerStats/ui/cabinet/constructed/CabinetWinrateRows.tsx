@@ -1,6 +1,6 @@
 import { Info } from 'lucide-react';
 import type { WinrateRow } from '../../../model/constructedCabinet';
-import { CLASS_LABELS, classIconUrl, formatPercent, pluralGames } from '../../../model/format';
+import { CLASS_LABELS, classIconUrl, formatPercent, formatRecord, pluralGames } from '../../../model/format';
 import { toneWord } from './CabinetDeckTable';
 
 const LOW_SAMPLE_HINT = 'Меньше 5 игр: винрейт неточный';
@@ -37,7 +37,7 @@ export function CabinetWinrateRows({ rows, label, href, showClass = false }: {
             <Bar rate={row.rate} tone={row.tone} />
             <strong className="player-cabinet-wr__rate" data-tone={toneWord(row.tone, row.low)}>{formatPercent(row.rate)}</strong>
             <small className="player-cabinet-wr__games">
-              {row.wins}–{row.games - row.wins}, {pluralGames(row.games)}
+              {formatRecord(row)}, {pluralGames(row.games)}
               {row.low ? <span role="img" aria-label={LOW_SAMPLE_HINT} title={LOW_SAMPLE_HINT}><Info size={12} aria-hidden="true" /></span> : null}
             </small>
           </>

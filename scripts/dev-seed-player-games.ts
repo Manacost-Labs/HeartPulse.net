@@ -66,16 +66,18 @@ async function battlegroundsCards(): Promise<{ heroes: string[]; minions: Card[]
   return { heroes: FALLBACK_HEROES, minions: FALLBACK_MINIONS };
 }
 
-function battlegroundsGames(heroes: string[], minions: Card[]) {
+function battlegroundsGames(heroes: string[], minions: Card[], { duos = false, count = 220, start = 6100 } = {}) {
   const pool = heroes.slice(0, 40);
   const favourites = pool.slice(0, 8);
-  let rating = 6100;
-  return Array.from({ length: 220 }, (_, index) => {
-    const startedAt = now - (220 - index) * 0.4 * DAY - between(0, 3_600_000);
+  const slots = duos ? 4 : 8;
+  let rating = start;
+  return Array.from({ length: count }, (_, index) => {
+    const startedAt = now - (count - index) * (88 / count) * DAY - between(0, 3_600_000);
     const options = [...new Set([pick(favourites), pick(pool), pick(pool), pick(pool)])];
     const hero = random() < 0.75 ? options[0] : pick(options);
     const skill = favourites.indexOf(hero) >= 0 ? 0.6 : 0.45;
     const placement = Math.min(8, Math.max(1, Math.round(1 + random() * 7 - (skill - 0.5) * 5)));
+    const place = duos ? Math.ceil(placement / 2) : placement;
     const delta = [62, 41, 22, 6, -8, -24, -41, -58][placement - 1] + between(-6, 6);
     const ratingBefore = rating;
     rating = Math.max(0, rating + delta);
@@ -95,9 +97,10 @@ function battlegroundsGames(heroes: string[], minions: Card[]) {
         damageDealt: win ? between(2, 12) : 0, damageTaken: win ? 0 : between(1, 14) };
     });
     return {
-      id: `seed-bg-${index.toString().padStart(4, '0')}`, mode: 'battlegrounds', startedAt: new Date(startedAt).toISOString(),
+      id: `seed-${duos ? 'duos' : 'bg'}-${index.toString().padStart(4, '0')}`, mode: 'battlegrounds', startedAt: new Date(startedAt).toISOString(),
       durationSeconds: 600 + turns * 95 + between(0, 120), turns,
-      battlegrounds: { heroCardId: hero, placement, duos: false, ratingBefore, ratingAfter: rating, tavernTier: tier,
+      // The client reads the new rating for two minutes after a game and sends none when it stays unknown.
+      battlegrounds: { heroCardId: hero, placement: Math.min(slots, place), duos, ratingBefore, ...(index % 23 === 22 ? {} : { ratingAfter: rating }), tavernTier: tier,
         finalBoard: board, combats, heroOptions: options.sort() },
     };
   });
@@ -123,7 +126,8 @@ function constructedGames(mode: 'standard' | 'wild', count: number) {
     const deck = mode === 'standard' ? DECKS[index % 7 < 4 ? 0 : index % 7 < 6 ? 1 : 2] : DECKS[1];
     const opponentClass = pick(CLASSES);
     const win = random() < (deck === DECKS[0] ? 0.57 : 0.51);
-    const rankBefore = { starLevel, stars, ...(starLevel === 51 ? { legendRank } : {}) };
+    // Hearthpulse sends the rank before a game only, without stars (docs/profile-upload.md of the client).
+    const rankBefore = { starLevel, ...(starLevel === 51 ? { legendRank } : {}) };
     if (starLevel === 51) legendRank = Math.max(1, legendRank + (win ? -between(30, 90) : between(20, 80)));
     else if (win) { stars += 1; if (stars > 3) { stars = 1; starLevel += 1; } }
     else if (stars > 0) stars -= 1;
@@ -132,12 +136,11 @@ function constructedGames(mode: 'standard' | 'wild', count: number) {
     return {
       id: `seed-${mode}-${index.toString().padStart(4, '0')}`, mode,
       startedAt: new Date(now - (count - index) * (75 / count) * DAY).toISOString(),
-      durationSeconds: turns * between(45, 70), result: win ? 'win' : 'loss', turns,
+      durationSeconds: turns * between(45, 70), result: index % 37 === 36 ? 'tie' : win ? 'win' : 'loss', turns,
       constructed: { ranked: index % 9 !== 0, playerClass: deck.playerClass, opponentClass, deckCode: deck.deckCode,
         deckName: deck.deckName, archetype: deck.archetype, wentFirst: random() < 0.5, rankBefore,
         // Derived without `random()`, so the rest of the synthetic account stays as before.
-        opponentArchetype: index % 5 === 4 ? null : OPPONENT_ARCHETYPES[opponentClass]?.[index % 2] ?? OPPONENT_ARCHETYPES[opponentClass]?.[0] ?? null,
-        rankAfter: { starLevel, stars, ...(starLevel === 51 ? { legendRank } : {}) } },
+        opponentArchetype: index % 5 === 4 ? null : OPPONENT_ARCHETYPES[opponentClass]?.[index % 2] ?? OPPONENT_ARCHETYPES[opponentClass]?.[0] ?? null },
     };
   });
 }
@@ -151,14 +154,16 @@ function arenaGames() {
     let wins = 0;
     let losses = 0;
     const startedAt = now - (18 - run) * 4 * DAY;
-    while (wins < 12 && losses < 3 && (run < 17 || wins + losses < 4)) {
+    const underground = run % 3 === 0;
+    const limits = underground ? { wins: 12, losses: 3 } : { wins: 5, losses: 2 };
+    while (wins < limits.wins && losses < limits.losses && (run < 17 || wins + losses < 2)) {
       const win = random() < skill;
       games.push({
         id: `${runId}-g${(wins + losses + 1).toString().padStart(2, '0')}`, mode: 'arena',
         startedAt: new Date(startedAt + (wins + losses) * 1_200_000).toISOString(), durationSeconds: between(420, 900),
         result: win ? 'win' : 'loss', turns: between(7, 13),
         arena: { runId, playerClass, opponentClass: pick(CLASSES), gameNumber: wins + losses + 1, winsBefore: wins,
-          lossesBefore: losses, wentFirst: random() < 0.5 },
+          lossesBefore: losses, underground, wentFirst: random() < 0.5 },
       });
       if (win) wins += 1; else losses += 1;
     }
@@ -175,7 +180,7 @@ type SeedGame = {
   result?: string;
   battlegrounds?: Record<string, unknown>;
   constructed?: Record<string, unknown>;
-  arena?: Record<string, unknown> & { runId: string; playerClass: string };
+  arena?: Record<string, unknown> & { runId: string; playerClass: string; underground: boolean };
 };
 
 /** A stable UUID per synthetic game, so seeding twice stores nothing new. */
@@ -196,7 +201,7 @@ function toEvent(game: SeedGame) {
   return { ...envelope, type: 'constructed_match', payload: { ...common, format: game.mode, result: game.result, ...game.constructed } };
 }
 
-/** One final `arena_run` record per finished synthetic run. */
+/** One final `arena_run` record per synthetic run; `complete` is what the client says, by its own limits. */
 function arenaRunEvents(games: SeedGame[]) {
   const runs = new Map<string, SeedGame[]>();
   for (const game of games) {
@@ -205,9 +210,9 @@ function arenaRunEvents(games: SeedGame[]) {
   return [...runs.entries()].flatMap(([runId, runGames]) => {
     const wins = runGames.filter(game => game.result === 'win').length;
     const losses = runGames.length - wins;
-    if (wins < 12 && losses < 3) return [];
     return [{ eventId: eventId(`${runId}-run`), type: 'arena_run', schemaVersion: 2, occurredAt: runGames[runGames.length - 1].startedAt,
-      payload: { runId, playerClass: runGames[0].arena?.playerClass, wins, losses, complete: true } }];
+      payload: { runId, playerClass: runGames[0].arena?.playerClass, wins, losses,
+        underground: runGames[0].arena?.underground, complete: wins >= 12 || losses >= 3 } }];
   });
 }
 
@@ -244,7 +249,7 @@ initializeTrackerEventRepository(() => database);
 if (args.includes('--reset')) database.prepare('DELETE FROM tracker_profile_events WHERE user_id = ?').run(userId);
 const repository = createSqliteTrackerEventRepository(() => database);
 const { heroes, minions } = await battlegroundsCards();
-const games = [...battlegroundsGames(heroes, minions), ...constructedGames('standard', 160), ...constructedGames('wild', 40),
+const games = [...battlegroundsGames(heroes, minions), ...battlegroundsGames(heroes, minions, { duos: true, count: 30, start: 4800 }), ...constructedGames('standard', 160), ...constructedGames('wild', 40),
   ...arenaGames()] as SeedGame[];
 const events: TrackerProfileEvent[] = [];
 let rejected = 0;

@@ -23,7 +23,7 @@ const registered = registerPlayerGames({
   app,
   environment: { PLAYER_STATS_ENABLED: '1' },
   loadEvents: repository.listEvents,
-  countEvents: repository.countEvents,
+  countEventsByField: repository.countEventsByField,
   loadEvent: repository.getEvent,
   userAuth: request => (request.headers.cookie === 'session=1' ? { id: 'user-1' } : request.headers.cookie === 'session=2' ? { id: 'user-2' } : null),
   hasEntitlement: async () => false,
@@ -112,6 +112,7 @@ try {
   assert.ok(!all.games.some((game: { id: string }) => game.id === runRecord || game.id === otherGame));
   assert.equal(all.truncated, false);
   assert.equal(all.games.find((game: { id: string }) => game.id === standardGame).replayId, 'Ab3dE5gH9k');
+  assert.deepEqual(all.games.find((game: { id: string }) => game.id === standardGame).rank, { starLevel: 40, stars: 2, legendRank: null });
   assert.equal(all.cards.BG20_HERO_242, 'name:BG20_HERO_242', 'hero names of the page');
 
   assert.equal((await json('/account/games?mode=battlegrounds')).pagination.totalItems, 3);

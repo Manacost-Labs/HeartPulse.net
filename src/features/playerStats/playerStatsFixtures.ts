@@ -159,12 +159,16 @@ export const standardFixture: ConstructedStats = {
 
 const RUN_CLASSES = ['PALADIN', 'MAGE', 'ROGUE', 'HUNTER', 'WARLOCK', 'DEMONHUNTER'] as const;
 const runs: ArenaStats['runs'] = Array.from({ length: 12 }, (_, index) => {
-  const wins = [3, 7, 1, 12, 5, 2, 9, 0, 4, 6, 10, 2][index];
-  const losses = wins === 12 ? 1 : 3;
+  // Every fourth run is Underground (12 wins or 3 losses); the regular Arena ends at 5 wins or 2 losses.
+  const underground = index % 4 === 3;
+  const wins = [3, 5, 1, 12, 5, 2, 4, 0, 4, 3, 5, 9][index];
+  const losses = wins === (underground ? 12 : 5) ? 1 : underground ? 3 : 2;
   return { runId: `story-run-${index}`, playerClass: RUN_CLASSES[index % RUN_CLASSES.length], wins, losses: index === 0 ? 1 : losses,
     games: wins + losses, startedAt: START + index * 4 * DAY, lastPlayedAt: START + index * 4 * DAY + 3_600_000,
-    complete: index !== 0, underground: false };
+    complete: index !== 0, underground };
 }).reverse();
+
+const finished = runs.filter(run => run.complete);
 
 export const arenaFixture: ArenaStats = {
   mode: 'arena',
@@ -172,16 +176,17 @@ export const arenaFixture: ArenaStats = {
   games: runs.reduce((sum, run) => sum + run.games, 0),
   summary: {
     runs: runs.length,
-    averageWins: Math.round((runs.reduce((sum, run) => sum + run.wins, 0) / runs.length) * 100) / 100,
+    averageWins: Math.round((finished.reduce((sum, run) => sum + run.wins, 0) / finished.length) * 100) / 100,
     bestRun: runs.find(run => run.wins === 12) ?? null,
     twelveWinRuns: 1,
+    fullRuns: 4,
     wins: runs.reduce((sum, run) => sum + run.wins, 0),
     losses: runs.reduce((sum, run) => sum + run.losses, 0),
     gameWinrate: 58.4,
     timePlayedSeconds: 86_000,
   },
   runs,
-  classes: RUN_CLASSES.map((playerClass, index) => ({ playerClass, runs: 2, averageWins: 6 - index * 0.7, games: 18 - index,
+  classes: RUN_CLASSES.map((playerClass, index) => ({ playerClass, runs: 2, averageWins: 5 - index * 0.7, games: 18 - index,
     wins: 11 - index })),
   recentGames: Array.from({ length: 8 }, (_, index) => ({
     id: `story-arena-${index}`, startedAt: START + 50 * DAY - index * 3_600_000, durationSeconds: 600, result: index % 3 ? 'win' as const : 'loss' as const,

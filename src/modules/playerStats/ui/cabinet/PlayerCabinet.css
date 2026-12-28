@@ -59,6 +59,10 @@
   overflow: hidden;
   background: var(--g-surface);
 }
+/* Eight numbers stand four and four instead of seven and one. */
+@media (min-width: 761px) {
+  .player-cabinet-kpis:has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .player-cabinet-kpis > div {
   display: flex;
   flex-direction: column;
@@ -151,6 +155,8 @@
 
 /* ---- Обзор: one number per mode leads, the rest explain it ---- */
 .player-cabinet-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+/* Four modes stand two and two until they fit one row. */
+@media (min-width: 640px) and (max-width: 1279px) { .player-cabinet-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .player-cabinet-mode {
   display: flex;
   flex-direction: column;
@@ -179,6 +185,10 @@
 @media (prefers-reduced-motion: reduce) { .player-cabinet-mode:hover .player-cabinet-mode__head svg { transform: none; } }
 
 .player-cabinet-trends { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 14px; }
+/* Four lines stand two and two instead of three and one. */
+@media (min-width: 900px) {
+  .player-cabinet-trends:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .player-cabinet-trend { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; }
 .player-cabinet-trend figcaption { font-size: 16px; font-weight: 500; }
 :is(.player-cabinet-trends .player-cabinet-trend, .player-cabinet-section > :is(.player-stats-timeline, .player-stats-placements, .player-cabinet-turns, .player-cabinet-trend)) {

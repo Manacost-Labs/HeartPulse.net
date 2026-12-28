@@ -4,6 +4,7 @@ import type { SortState } from '../../vendor/varylo-ui/data-display/data-table';
 import { SegmentedControl } from '../../vendor/varylo-ui/navigation/SegmentedControl';
 import {
   CLASS_LABELS,
+  arenaRunIsGood,
   classIconUrl,
   formatNumber,
   formatPercent,
@@ -18,11 +19,11 @@ import { StatsBlock } from './StatsBlock';
 type Run = ArenaStats['runs'][number];
 type ClassRow = ArenaStats['classes'][number];
 
-function ClassCell({ playerClass }: { playerClass: Run['playerClass'] }) {
+function ClassCell({ playerClass, note }: { playerClass: Run['playerClass']; note?: string }) {
   return (
     <span className="player-stats-class">
       <img src={classIconUrl(playerClass)} alt="" width="24" height="24" loading="lazy" decoding="async" />
-      <span><strong>{CLASS_LABELS[playerClass]}</strong></span>
+      <span><strong>{CLASS_LABELS[playerClass]}</strong>{note ? <small>{note}</small> : null}</span>
     </span>
   );
 }
@@ -31,9 +32,9 @@ const score = (run: Pick<Run, 'wins' | 'losses'>) => `${run.wins}–${run.losses
 
 const runColumns = (formatGameDate: (timestamp: number) => string): DataTableColumn<Run>[] => [
   { key: 'playerClass', header: 'Класс', sortable: true, accessor: run => CLASS_LABELS[run.playerClass],
-    cell: run => <ClassCell playerClass={run.playerClass} /> },
+    cell: run => <ClassCell playerClass={run.playerClass} note={run.underground ? 'Подземелье' : undefined} /> },
   { key: 'wins', header: 'Счёт', align: 'right', sortable: true, cell: run => (
-    <span className="player-stats-score" data-best={run.wins >= 7 ? 'true' : undefined}>
+    <span className="player-stats-score" data-best={arenaRunIsGood(run) ? 'true' : undefined}>
       {score(run)}{run.complete ? null : <small>идёт</small>}
     </span>
   ) },
@@ -45,7 +46,8 @@ const CLASS_COLUMNS: DataTableColumn<ClassRow>[] = [
   { key: 'playerClass', header: 'Класс', sortable: true, accessor: row => CLASS_LABELS[row.playerClass],
     cell: row => <ClassCell playerClass={row.playerClass} /> },
   { key: 'runs', header: 'Забегов', align: 'right', sortable: true },
-  { key: 'averageWins', header: 'Средние победы', align: 'right', sortable: true, cell: row => formatNumber(row.averageWins, 2) },
+  { key: 'averageWins', header: 'Средние победы', align: 'right', sortable: true, accessor: row => row.averageWins ?? -1,
+    cell: row => formatNumber(row.averageWins, 2) },
   { key: 'winrate', header: 'Винрейт игр', align: 'right', sortable: true, accessor: row => winrate(row) ?? -1,
     cell: row => formatPercent(winrate(row)) },
 ];

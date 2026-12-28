@@ -64,14 +64,21 @@ invalid statistics field.
   turns; Battlegrounds: tavern turns.
 - `result`: `win`, `loss` or `tie`. Required for `constructed_match` and
   `arena_match`; Battlegrounds derives it from the placement (top 4, Duos
-  top 2). A tie counts as «not a win» in every win rate on the page.
+  top 2). A tie counts as «not a win» in every win rate on the page, and
+  every record shows it as a third number (`56–33–3`, `formatRecord`).
 
 ### `battlegrounds_match` (v2)
 
 - `heroCardId`: card id of the hero played. Required.
 - `placement`: 1–8; Duos 1–4. Required.
 - `duos`: boolean, default `false`.
-- `ratingBefore`, `ratingAfter`: 0–30 000 or null.
+- `ratingBefore`, `ratingAfter`: 0–30 000 or null. The app cannot always read
+  the rating after a game. The best and current rating then come from what is
+  known of each game (`knownRatings`: before, then after). Such a game has no
+  point on the line and no change of its own; the summary's change and a hero's
+  net rating take it from the next game's `ratingBefore` of the same queue
+  (`ratingMoves`; a next game from 0 or more than 500 points away is a season
+  reset and is left out).
 - `anomalyCardId`: card id or null.
 - `races`: at most 6 of `BEAST`, `DEMON`, `DRAGON`, `ELEMENTAL`, `MECHANICAL`,
   `MURLOC`, `NAGA`, `PIRATE`, `QUILBOAR`, `UNDEAD`.
@@ -103,6 +110,10 @@ Card ids match `[A-Za-z0-9_]{2,64}`.
 - `rankBefore`, `rankAfter`: `{ starLevel, stars, legendRank }` or null;
   `starLevel` 1–51 as the client counts it (Bronze 10 = 1 … Diamond 1 = 50,
   Legend = 51), `stars` 0–3, `legendRank` 1–1 000 000 only with level 51.
+  A ranked game's rank is `rankAfter`, or `rankBefore` when it has none
+  (`gameRank`): Hearthpulse sends only `rankBefore`, so its players' current
+  rank trails by one game. A Casual game has no rank. The best and current
+  rank, the rank line, «Последние игры» and the chat's `!rank` all read it.
 - v1 fields `playerMulligan` and `opponentDeck` stay as they were.
 
 ### `arena_match` (v2)
@@ -116,7 +127,12 @@ Card ids match `[A-Za-z0-9_]{2,64}`.
 ### `arena_run` (v2)
 
 - `runId`, `playerClass`, `wins` (0–12), `losses` (0–3). Required.
-- `complete`: boolean or null (null: complete at 12 wins or 3 losses).
+- `complete`: boolean or null. The page does not trust it alone: a run is over
+  when it is `true`, when the score reached the limit of its Arena
+  (`ARENA_LIMITS`: the regular Arena 5 wins or 2 losses, Underground 12 wins
+  or 3 losses, [Blizzard's rules](https://hearthstone.blizzard.com/en-us/news/24208800))
+  or when a newer run of the same Arena exists (`arenaRunIsOver`,
+  `closeOlderRuns`).
 - `underground`: boolean. v1 `finalDeckCardIds` stays as it was.
 
 The newest `arena_run` record of a run is its score on the page, even when
@@ -233,8 +249,8 @@ A v2 event with an invalid statistics field is still accepted and named in
 
 The statistics read `tracker_profile_events`
 (`server/modules/trackerIngestion`) through that module's
-`listEvents(userId, { types, since, limit })` and `countEvents`; there is no
-second table. The ingestion module creates the index
+`listEvents(userId, { types, since, limit })` and `countEventsByField`; there
+is no second table. The ingestion module creates the index
 `(user_id, event_type, occurred_at DESC)` at start-up (`CREATE INDEX IF NOT
 EXISTS`, no separate migration step). Rows cascade-delete with the account.
 Development databases seeded by an early build of this branch may hold an
@@ -244,11 +260,18 @@ unused `player_games` table; it can be dropped by hand.
 
 The account statistics are off unless `PLAYER_STATS_ENABLED=1`: then the
 routes below exist and `GET /api/account/game-stats/modes` answers
-`{ "modes": { "battlegrounds": 0, "standard": 0, "wild": 0, "arena": 0 } }`,
-the version 2 game and run events per tab (Standard and Wild share
-`constructed_match`), counted without reading payloads. The account's
+`{ "modes": { "battlegrounds": 2, "standard": 0, "wild": 3, "arena": 0 },
+"battlegroundsQueues": { "solo": 0, "duos": 2 } }`: the readable version 2
+games and runs per tab, Standard and Wild apart (by the payload's `format`),
+and the Battlegrounds games per queue (by `duos`; `battlegrounds` is their
+sum). Each tab counts events by one top-level payload field
+(`countEventsByField`, Arena by `underground`), so an event stored with a
+`statisticsError` opens no tab; the answer is cached and dropped like the
+statistics below. Since 2026-11-26 Standard and Wild no longer both count
+every `constructed_match`, and `battlegroundsQueues` is new. The account's
 «Моя статистика» tab shows the statistics when a count is above zero, with a
-mode choice only for such a mode; while off (404) or without events it shows
+mode choice only for such a mode, and opens Battlegrounds on Duos when Solo
+has no games (`openOnDuos`); while off (404) or without events it shows
 «Пока игр нет», what will appear and «Установить Hearthpulse» (`/download/`).
 
 The views (`src/features/playerStats`, profile redesign of 2026-11-07) put
@@ -300,21 +323,27 @@ account drops its cache.
   `heroes` (games, net rating, average placement, placement counts, combat
   win rate by turn, times offered/picked when the client sent hero options).
 - Standard and Wild: `summary` (games, wins, win rate, average duration and
-  turns, time played, best and current rank, coin/first split), `rankSeries`,
+  turns, time played, best and current rank, coin/first split; ranks as read
+  under `constructed_match` above), `rankSeries` (each ranked game's rank),
   `decks` (each with `results`: its latest results, oldest first, at most
   30, for the deck's win rate line; the public copy keeps them, since
   results carry no time), `archetypes`, `opponentClasses`,
   `opponentArchetypes` (every game of the answer whose opponent archetype the
   tracker recognised, by opponent class and archetype, at most 40 rows; empty
   in the public copy), `matchups` (own class × opponent class).
-- Arena: `summary` (runs, average wins, best run, 12-win runs, game win
-  rate, time played), `runs`, `classes`.
+- Arena: `summary` (runs, average wins, best run, `fullRuns` that reached all
+  the wins of their Arena, `byArena` with the runs and average wins of
+  `regular` and `underground` apart, game win rate, time played), `runs`,
+  `classes`. Averages, also of a class, count finished runs only and are null
+  without one, so a run just started does not pull them down.
 
 Every mode also has `recentGames`: up to 50 newest games of the answer
 (Battlegrounds: of the chosen Solo or Duos), newest first, each with `id`
 (the tracker event id), `startedAt`, `durationSeconds`, `result`, `turns` and
 `replayId`, plus per mode: Standard and Wild `playerClass`, `opponentClass`,
-`deckName`, `archetype`, `opponentArchetype`, `ranked`, `rankAfter`;
+`deckName`, `archetype`, `opponentArchetype`, `ranked`, `rankAfter` and
+`rank` (the rank the page shows: `rankAfter`, else `rankBefore`; null for
+Casual; the page falls back to `rankAfter` when an older answer lacks it);
 Battlegrounds `heroCardId`, `placement`, `ratingAfter`, `delta`; Arena
 `playerClass`, `opponentClass`, `gameNumber`, `underground`. `replayId` is the
 account's live web replay of that game ([web replays](web-replays.md): the
@@ -362,7 +391,8 @@ impossible combinations answer 400 `{ error }`; a failing read 503.
   Answer: `games` (rows: `id`, `mode`, `startedAt`, `durationSeconds`, `result`,
   `turns`, `replayId`; Battlegrounds `heroCardId`, `placement`, `duos`,
   `ratingAfter`, `delta`; Standard and Wild `playerClass`, `opponentClass`,
-  `deckId`, `deckName`, `archetype`, `opponentArchetype`, `ranked`, `rankAfter`;
+  `deckId`, `deckName`, `archetype`, `opponentArchetype`, `ranked`, `rankAfter`,
+  `rank` (as in `recentGames`);
   Arena `playerClass`, `opponentClass`, `runId`, `gameNumber`, `underground`),
   `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`), `truncated`
   (the 5 000 bound was reached; older games are not counted) and `cards` (hero
@@ -438,10 +468,11 @@ the same.
 
 `npx tsx scripts/dev-seed-player-games.ts --dev-database --create-user` (or
 `--user <id>`, with `--reset` to replace them) writes about 570 realistic
-synthetic tracker events (`schemaVersion` 2) through the same validation and
-storage as uploads, and with `--create-user` prints a local session cookie.
-It writes only to `ECOSYSTEM_DB_FILE` and refuses without `--dev-database`,
-with `NODE_ENV=production`, for a database whose real path is under
-`/var/lib`, `/srv`, `/opt` or `/etc`, and for one with more than 50 accounts.
-It takes real Battlegrounds hero and minion ids from HearthstoneJSON when it
-is reachable.
+synthetic tracker events (`schemaVersion` 2), with the gaps of the real app
+(only `rankBefore`, some games without `ratingAfter`, both Arenas), through
+the same validation and storage as uploads, and with `--create-user` prints a
+local session cookie. It writes only to `ECOSYSTEM_DB_FILE` and refuses
+without `--dev-database`, with `NODE_ENV=production`, for a database whose
+real path is under `/var/lib`, `/srv`, `/opt` or `/etc`, and for one with more
+than 50 accounts. It takes real Battlegrounds hero and minion ids from
+HearthstoneJSON when it is reachable.

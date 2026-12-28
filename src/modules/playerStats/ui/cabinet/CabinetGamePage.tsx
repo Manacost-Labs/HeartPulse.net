@@ -67,6 +67,12 @@ function header(game: GameDetail, names: Names): { kind: string; title: string }
   return { kind, title: `${RESULT[game.result]}: ${CLASS_LABELS[playerClass]} против ${CLASS_GENITIVE[opponentClass]}` };
 }
 
+/** «6 100 → 6 162»; one side alone says which one it is, and an unchanged value is not repeated. */
+function changeFact(label: string, before: string | null, after: string | null): CabinetKpi[] {
+  if (after === null) return before === null ? [] : [{ label: `${label} до игры`, value: before }];
+  return [{ label, value: before === null || before === after ? after : `${before} → ${after}` }];
+}
+
 function facts(game: GameDetail): CabinetKpi[] {
   const common: CabinetKpi[] = [
     { label: 'Дата', value: <time dateTime={new Date(game.startedAt).toISOString()}>{formatGameDate(game.startedAt)}</time> },
@@ -79,7 +85,7 @@ function facts(game: GameDetail): CabinetKpi[] {
     return [
       { label: 'Место', value: `${game.battlegrounds.placement}-е`, tone: TONE[game.result] },
       ...common,
-      ...(ratingAfter === null ? [] : [{ label: 'Рейтинг', value: `${formatNumber(ratingBefore)} → ${formatNumber(ratingAfter)}` }]),
+      ...changeFact('Рейтинг', ratingBefore === null ? null : formatNumber(ratingBefore), ratingAfter === null ? null : formatNumber(ratingAfter)),
       ...(delta === null ? [] : [{ label: 'Изменение', value: formatSigned(delta), tone: signTone(delta) }]),
       ...(tavernTier === null ? [] : [{ label: 'Таверна', value: `${tavernTier}-й уровень` }]),
     ];
@@ -97,8 +103,7 @@ function facts(game: GameDetail): CabinetKpi[] {
   return [
     { label: 'Итог', value: RESULT[game.result], tone: TONE[game.result] },
     ...common,
-    ...(ranked && rankAfter ? [{ label: 'Ранг', value: rankBefore && rankLabel(rankBefore) !== rankLabel(rankAfter)
-      ? `${rankLabel(rankBefore)} → ${rankLabel(rankAfter)}` : rankLabel(rankAfter) }] : []),
+    ...(ranked ? changeFact('Ранг', rankBefore && rankLabel(rankBefore), rankAfter && rankLabel(rankAfter)) : []),
     ...turnOrder(wentFirst),
   ];
 }
@@ -148,12 +153,12 @@ function CardLists({ lists, names }: { lists: GameCardLists; names: Names }) {
 
 function Opponents({ game, names, cardMeta }: { game: GameDetail; names: Names; cardMeta?: Record<string, BoardCardMeta> }) {
   if (game.mode === 'battlegrounds') {
-    const { heroCardId, finalBoard, combats, heroOptions } = game.battlegrounds;
-    const others = heroOptions.filter(option => option !== heroCardId);
+    const { heroCardId, duos, finalBoard, combats, heroOptions } = game.battlegrounds;
+    const others = heroOptions.flatMap(option => (option !== heroCardId && names[option] ? [names[option]] : []));
     return (
       <>
         <div className="player-cabinet-game-links">
-          <a className="player-cabinet-link" href={cabinetPath({ section: 'battlegrounds', heroCardId })}>Статистика героя<ArrowRight size={15} aria-hidden="true" /></a>
+          <a className="player-cabinet-link" href={cabinetHref({ section: 'battlegrounds', heroCardId }, { duos: duos || null })}>Статистика героя<ArrowRight size={15} aria-hidden="true" /></a>
           <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId })}>Все игры этим героем<ArrowRight size={15} aria-hidden="true" /></a>
         </div>
         {finalBoard.length ? <div className="player-cabinet-block"><h3>Стол в конце игры</h3><MinionBoard board={finalBoard} names={names} cardMeta={cardMeta} /></div> : null}
@@ -171,7 +176,7 @@ function Opponents({ game, names, cardMeta }: { game: GameDetail; names: Names; 
             </ol>
           </div>
         ) : null}
-        {others.length ? <p className="player-cabinet-muted">Герои на выбор: {others.map(option => names[option] ?? option).join(', ')}.</p> : null}
+        {others.length ? <p className="player-cabinet-muted">Герои на выбор: {others.join(', ')}.</p> : null}
       </>
     );
   }

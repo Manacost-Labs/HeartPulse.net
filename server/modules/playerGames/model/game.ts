@@ -109,6 +109,39 @@ export function battlegroundsResult(placement: number, duos: boolean): GameResul
 }
 
 /** One comparable ladder value: four steps per star level, so a gained star always counts. */
-export function ladderValue(rank: LadderRank | null): number | null {
-  return rank ? rank.starLevel * 4 + rank.stars : null;
+export function ladderValue(rank: LadderRank): number {
+  return rank.starLevel * 4 + rank.stars;
+}
+
+/**
+ * The rank a ranked game shows: the rank after it, or the rank before it when
+ * the client sent only that. Hearthpulse sends only `rankBefore`, so its
+ * players' current rank trails by one game. A Casual game has no rank.
+ */
+export function gameRank(detail: Pick<ConstructedDetail, 'ranked' | 'rankBefore' | 'rankAfter'>): LadderRank | null {
+  return detail.ranked ? detail.rankAfter ?? detail.rankBefore : null;
+}
+
+/**
+ * What ends an Arena run: the regular Arena stops at 5 wins or 2 losses, Underground at 12 wins or 3 losses
+ * (Hearthstone 32.4, June 2025). A regular run past those numbers was played by the longer rules, so it is measured by them.
+ */
+const ARENA_LIMITS = { regular: { wins: 5, losses: 2 }, long: { wins: 12, losses: 3 } } as const;
+type RunScore = Pick<ArenaRunRecord, 'wins' | 'losses' | 'underground'>;
+const arenaLimits = ({ wins, losses, underground }: RunScore) =>
+  (underground || wins > ARENA_LIMITS.regular.wins || losses > ARENA_LIMITS.regular.losses ? ARENA_LIMITS.long : ARENA_LIMITS.regular);
+
+/** The run won every game its Arena allows. */
+export function arenaRunIsFull(run: RunScore): boolean {
+  return run.wins >= arenaLimits(run).wins;
+}
+
+/** The score alone ends the run. */
+export function arenaRunIsOver(run: RunScore): boolean {
+  return arenaRunIsFull(run) || run.losses >= arenaLimits(run).losses;
+}
+
+/** The ratings a Battlegrounds game reports, before it first; the client may miss the one after a game. */
+export function knownRatings(detail: Pick<BattlegroundsDetail, 'ratingBefore' | 'ratingAfter'>): number[] {
+  return [detail.ratingBefore, detail.ratingAfter].filter((rating): rating is number => rating !== null);
 }

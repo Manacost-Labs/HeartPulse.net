@@ -52,7 +52,7 @@ function Deck({ deck, text }: { deck: DeckCard; text: ProfileStatsText }) {
           {deck.low ? <span title={text.lowSample}><Info size={14} aria-hidden="true" /><span className="player-stats-visually-hidden">{text.lowSample}</span></span> : null}
         </p>
         <p className="profile-deck__record">
-          {text.gamesCount(deck.games)}, {deck.wins}–{deck.losses}
+          {text.gamesCount(deck.games)}, {deck.record}
           {deck.globalRate !== null ? <span>, {text.vsAll} {formatPercent(deck.globalRate)}</span> : null}
         </p>
         {deck.trend ? (

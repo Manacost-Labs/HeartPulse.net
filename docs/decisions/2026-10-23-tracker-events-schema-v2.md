@@ -39,7 +39,7 @@ same data was built and withdrawn: one ingestion path stays the only one.
   are still rejected.
 - An account stores at most 100 000 tracker events; replays never count.
 - The statistics read the events through the ingestion module's
-  `listEvents` and `countEvents` and cache each answer per account and query
+  `listEvents` and `countEventsByField` and cache each answer per account and query
   for five minutes; a stored upload drops that account's cache.
 - `PLAYER_STATS_ENABLED=1` switches the account statistics on. Without it the
   routes answer 404. With it, the section appears only for an account that

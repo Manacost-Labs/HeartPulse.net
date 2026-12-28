@@ -1,5 +1,5 @@
 import { encode, type FormatType } from '@manacost-labs/deckstrings';
-import type { LadderRank, PlayerGame } from '../playerGames/public.js';
+import { gameRank, knownRatings, type LadderRank, type PlayerGame } from '../playerGames/public.js';
 
 /** Nightbot shows at most 400 characters of `$(urlfetch)`; StreamElements' `${customapi}` is cut there too. */
 export const CHAT_MAX_LENGTH = 400;
@@ -130,26 +130,26 @@ export function winrateReply(games: readonly PlayerGame[], lang: ChatLanguage): 
   return parts.length ? chatLine(parts.join(' · ')) : text.noGames;
 }
 
-/** `!rank`: the ladder rank after the newest visible ranked Constructed game. */
+/** `!rank`: the ladder rank of the newest visible ranked Constructed game, after it or, as Hearthpulse sends it, before it. */
 export function rankReply(games: readonly PlayerGame[], lang: ChatLanguage): string {
   const text = T[lang];
   for (let index = games.length - 1; index >= 0; index -= 1) {
     const game = games[index];
-    if ((game.mode === 'standard' || game.mode === 'wild') && game.constructed.ranked && game.constructed.rankAfter) {
-      return chatLine(text.rank(rankText(game.constructed.rankAfter, lang), game.mode === 'wild' ? text.wild : text.standard));
-    }
+    const rank = game.mode === 'standard' || game.mode === 'wild' ? gameRank(game.constructed) : null;
+    if (rank) return chatLine(text.rank(rankText(rank, lang), game.mode === 'wild' ? text.wild : text.standard));
   }
   return text.noRank;
 }
 
-/** `!mmr`: the Battlegrounds rating after the newest visible game, with the change over the stream's games of that queue. */
+/** `!mmr`: the newest known Battlegrounds rating (after the newest visible game, or before it when the app missed that), with the change over the stream's games of that queue. */
 export function mmrReply(games: readonly PlayerGame[], lang: ChatLanguage): string {
   const text = T[lang];
   const rated = games.filter((game): game is Extract<PlayerGame, { mode: 'battlegrounds' }> =>
-    game.mode === 'battlegrounds' && game.battlegrounds.ratingAfter !== null);
+    game.mode === 'battlegrounds' && knownRatings(game.battlegrounds).length > 0);
   const last = rated.at(-1);
   if (!last) return text.noMmr;
-  const first = rated.find(game => game.battlegrounds.duos === last.battlegrounds.duos && game.battlegrounds.ratingBefore !== null);
-  const delta = first ? (last.battlegrounds.ratingAfter as number) - (first.battlegrounds.ratingBefore as number) : 0;
-  return chatLine(text.mmr(last.battlegrounds.ratingAfter as number, delta ? `${delta > 0 ? '+' : '−'}${Math.abs(delta)}` : ''));
+  const ratings = rated.filter(game => game.battlegrounds.duos === last.battlegrounds.duos).flatMap(game => knownRatings(game.battlegrounds));
+  const now = ratings[ratings.length - 1];
+  const delta = now - ratings[0];
+  return chatLine(text.mmr(now, delta ? `${delta > 0 ? '+' : '−'}${Math.abs(delta)}` : ''));
 }

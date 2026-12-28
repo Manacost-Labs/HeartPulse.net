@@ -6,9 +6,9 @@ import { useGameHistory } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
 import { useCabinetQuery } from '../../hooks/useCabinetQuery';
 import type { GameHistoryPage } from '../../model/cabinet';
-import { arenaAverageWinsTrend } from '../../model/cabinetGames';
+import { arenaAverageWinsTrend, arenaRunIsGood } from '../../model/cabinetGames';
 import { DEFAULT_CABINET_FILTERS, cabinetHref, type CabinetFilters as Filters } from '../../model/cabinetRoutes';
-import { CLASS_LABELS, classIconUrl, formatDuration, formatGameDay, formatNumber, formatPercent, pluralGames, winrate } from '../../model/format';
+import { CLASS_LABELS, classIconUrl, formatDuration, formatNumber, formatPercent, formatPlayedDay, formatRecord, pluralGames, winrate } from '../../model/format';
 import type { ArenaRun, ArenaStats, StatsPeriod } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
@@ -30,20 +30,23 @@ const toneAgainst = (value: number | null, middle: number) => (value === null ||
 function ArenaSummary({ stats }: { stats: ArenaStats }) {
   const { summary } = stats;
   const best = summary.bestRun;
+  const playing = stats.runs.filter(run => !run.complete).length;
+  const { regular, underground } = summary.byArena ?? {};
   const items: CabinetKpi[] = [
-    { label: 'Забегов', value: formatNumber(summary.runs) },
-    { label: 'Среднее побед', value: formatNumber(summary.averageWins, 2) },
-    { label: 'Лучший забег', value: best ? `${score(best)}, ${CLASS_LABELS[best.playerClass]}` : '—' },
-    { label: 'Забегов на 12 побед', value: formatNumber(summary.twelveWinRuns) },
+    { label: 'Забегов', value: formatNumber(summary.runs), caption: playing ? `${pluralRu(playing, 'идёт', 'идут', 'идут')} ${playing}` : undefined },
+    { label: 'Среднее побед', value: formatNumber(summary.averageWins, 2), caption: regular?.runs && underground?.runs
+      ? `Арена ${formatNumber(regular.averageWins, 1)}, Подземелье ${formatNumber(underground.averageWins, 1)}` : undefined },
+    { label: 'Лучший забег', value: best ? score(best) : '—', caption: best ? CLASS_LABELS[best.playerClass] : undefined },
+    { label: 'Полных забегов', value: formatNumber(summary.fullRuns ?? summary.twelveWinRuns), caption: '5 побед на Арене, 12 в Подземелье' },
     { label: 'Винрейт игр', value: formatPercent(summary.gameWinrate), tone: toneAgainst(summary.gameWinrate, 50),
-      caption: `${summary.wins}–${summary.losses}` },
+      caption: formatRecord({ games: stats.games, wins: summary.wins, ties: stats.games - summary.wins - summary.losses }) },
     { label: 'В игре', value: formatDuration(summary.timePlayedSeconds) },
   ];
   return <CabinetKpis items={items} />;
 }
 
-function AverageWinsTrend({ runs }: { runs: readonly ArenaRun[] }) {
-  const points = useMemo(() => arenaAverageWinsTrend(runs), [runs]);
+function AverageWinsTrend({ runs, summary }: Pick<ArenaStats, 'runs' | 'summary'>) {
+  const points = useMemo(() => arenaAverageWinsTrend(runs, summary), [runs, summary]);
   if (points.length < 2) return null;
   const format = (value: number) => formatNumber(value, 2);
   return (
@@ -51,10 +54,10 @@ function AverageWinsTrend({ runs }: { runs: readonly ArenaRun[] }) {
       <figcaption>Среднее побед после каждого забега</figcaption>
       <GameTimeline points={points} label={`Среднее побед после каждого из ${points.length} ${pluralRu(points.length, 'забега', 'забегов', 'забегов')}`}
         formatValue={format} pointName="забег"
-        describe={point => `${formatGameDay(point.startedAt)}, ${CLASS_LABELS[point.run.playerClass]} ${score(point.run)}: в среднем ${format(point.value)}`}
+        describe={point => `${formatPlayedDay(point.startedAt)}, ${CLASS_LABELS[point.run.playerClass]} ${score(point.run)}: в среднем ${format(point.value)}`}
         renderCard={point => (
           <div className="player-stats-timeline__card-head">
-            <div><small>{formatGameDay(point.startedAt)}, {CLASS_LABELS[point.run.playerClass]} {score(point.run)}</small>
+            <div><small>{formatPlayedDay(point.startedAt)}, {CLASS_LABELS[point.run.playerClass]} {score(point.run)}</small>
               <strong>{format(point.value)}</strong></div>
           </div>
         )} />
@@ -93,10 +96,10 @@ function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
               <strong>{CLASS_LABELS[run.playerClass]}</strong>
               <RunTags run={run} />
             </span>
-            <span className="player-cabinet-run__score" data-tone={run.wins >= 7 ? 'better' : undefined}
+            <span className="player-cabinet-run__score" data-tone={arenaRunIsGood(run) ? 'better' : undefined}
               aria-label={`${run.wins} ${pluralRu(run.wins, 'победа', 'победы', 'побед')}, ${run.losses} ${pluralRu(run.losses, 'поражение', 'поражения', 'поражений')}`}>{score(run)}</span>
             <small className="player-cabinet-run__games">{pluralGames(run.games)}</small>
-            <time className="player-cabinet-run__date" dateTime={new Date(run.lastPlayedAt).toISOString()}>{formatGameDay(run.lastPlayedAt)}</time>
+            <time className="player-cabinet-run__date" dateTime={new Date(run.lastPlayedAt).toISOString()}>{formatPlayedDay(run.lastPlayedAt)}</time>
           </li>
         ))}
       </ol>
@@ -152,7 +155,7 @@ export function CabinetArenaBody({ stats, latest, filters }: { stats: ArenaStats
     <>
       <CabinetSection id="cabinet-arena-summary" title="Результаты" lead>
         <ArenaSummary stats={stats} />
-        <AverageWinsTrend runs={stats.runs} />
+        <AverageWinsTrend runs={stats.runs} summary={stats.summary} />
       </CabinetSection>
       {stats.runs.length ? <ArenaRuns runs={stats.runs} /> : null}
       {stats.classes.length ? <ArenaClasses classes={stats.classes} /> : null}

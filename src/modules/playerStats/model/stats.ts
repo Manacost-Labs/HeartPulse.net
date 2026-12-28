@@ -11,7 +11,12 @@ export type GlobalAvailability = 'available' | 'subscription' | 'unavailable' | 
 export type HearthstoneClass = 'DEATHKNIGHT' | 'DEMONHUNTER' | 'DRUID' | 'HUNTER' | 'MAGE' | 'PALADIN'
   | 'PRIEST' | 'ROGUE' | 'SHAMAN' | 'WARLOCK' | 'WARRIOR';
 
-export type WinLoss = { games: number; wins: number };
+/** `ties` comes only when there are any: a tie is neither a win nor a loss. */
+export type WinLoss = { games: number; wins: number; ties?: number };
+/** Battlegrounds games per queue, from `GET …/game-stats/modes` (`battlegroundsQueues`). */
+export type BattlegroundsQueues = { solo: number; duos: number };
+/** Games per tab and, when the server counts them, per Battlegrounds queue (`null` from an older server). */
+export type GameStatsModes = { counts: Record<PlayerStatsMode, number>; queues: BattlegroundsQueues | null };
 export type BoardMinion = { cardId: string; attack: number; health: number; golden: boolean; keywords?: readonly MinionKeyword[] };
 export type LadderRank = { starLevel: number; stars: number; legendRank: number | null };
 
@@ -19,7 +24,9 @@ export type LadderRank = { starLevel: number; stars: number; legendRank: number 
 type RecentGameBase = { id: string; startedAt: number; durationSeconds: number; result: 'win' | 'loss' | 'tie'; turns: number | null;
   replayId: string | null };
 export type RecentConstructedGame = RecentGameBase & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass;
-  deckName: string | null; archetype: string | null; opponentArchetype: string | null; ranked: boolean; rankAfter: LadderRank | null };
+  deckName: string | null; archetype: string | null; opponentArchetype: string | null; ranked: boolean; rankAfter: LadderRank | null;
+  /** The rank the game shows: after it, else before it; null for Casual. An older server sends only `rankAfter`. */
+  rank?: LadderRank | null };
 export type RecentBattlegroundsGame = RecentGameBase & { heroCardId: string; placement: number; ratingAfter: number | null; delta: number | null };
 export type RecentArenaGame = RecentGameBase & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass; gameNumber: number;
   underground: boolean };
@@ -129,16 +136,21 @@ export type ArenaStats = {
   games: number;
   summary: {
     runs: number;
+    /** Over finished runs; null while the first one is still played. */
     averageWins: number | null;
     bestRun: ArenaRun | null;
     twelveWinRuns: number;
+    /** Runs that won every game their Arena allows (5, or 12 in Underground); absent from servers before it existed. */
+    fullRuns?: number;
+    /** The two Arenas apart, since their runs end at different scores; absent from servers before it existed. */
+    byArena?: Record<'regular' | 'underground', { runs: number; averageWins: number | null }>;
     wins: number;
     losses: number;
     gameWinrate: number | null;
     timePlayedSeconds: number;
   };
   runs: ArenaRun[];
-  classes: Array<{ playerClass: HearthstoneClass; runs: number; averageWins: number; games: number; wins: number; }>;
+  classes: Array<WinLoss & { playerClass: HearthstoneClass; runs: number; averageWins: number | null }>;
   recentGames: RecentArenaGame[];
   global: { availability: GlobalAvailability };
 };

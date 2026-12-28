@@ -7,9 +7,8 @@ import {
   type CabinetDeckRow,
   type DeckSortKey,
   type SortDirection,
-  formatPlayedDay,
 } from '../../../model/constructedCabinet';
-import { classIconUrl, formatPercent, pluralGames } from '../../../model/format';
+import { classIconUrl, formatPercent, formatPlayedDay, pluralGames } from '../../../model/format';
 import type { StatsPeriod } from '../../../model/stats';
 import { CabinetCopyDeckCode } from './CabinetCopyDeckCode';
 
@@ -39,7 +38,7 @@ function DeckRow({ row, format, period, compare }: { row: CabinetDeckRow; format
       </span>
       <span className="player-cabinet-deck__rate">
         <strong data-tone={toneWord(row.tone, row.low)}>{formatPercent(row.rate)}</strong>
-        <small>{row.wins}–{row.losses}</small>
+        <small>{row.record}</small>
         {compare && row.globalRate !== null ? <small>в среднем {formatPercent(row.globalRate)}</small> : null}
       </span>
       <time className="player-cabinet-deck__date" dateTime={new Date(row.lastPlayedAt).toISOString()}>{formatPlayedDay(row.lastPlayedAt)}</time>

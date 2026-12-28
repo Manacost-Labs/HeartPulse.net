@@ -1,5 +1,5 @@
-import type { ArenaRunRecord, HearthstoneClass, PlayerGame } from '../model/game.js';
-import { average, rate, type ArenaRun, type ArenaStats } from '../model/stats.js';
+import { arenaRunIsFull, arenaRunIsOver, type ArenaRunRecord, type HearthstoneClass, type PlayerGame } from '../model/game.js';
+import { average, rate, type ArenaKindTotals, type ArenaRun, type ArenaStats } from '../model/stats.js';
 import { recentArenaGames } from './recentGames.js';
 
 type ArenaGame = Extract<PlayerGame, { mode: 'arena' }>;
@@ -18,7 +18,8 @@ function runFromRecord(record: ArenaRunRecord, games: ArenaGame[]): ArenaRun {
     games: Math.max(games.length, record.wins + record.losses),
     startedAt: times.length ? Math.min(...times) : record.occurredAt,
     lastPlayedAt: Math.max(record.occurredAt, ...times),
-    complete: record.complete ?? (record.wins >= MAX_WINS || record.losses >= MAX_LOSSES),
+    // The client's «complete» is trusted only when it says yes: it may still count by the rules of the longer Arena.
+    complete: record.complete === true || arenaRunIsOver(record),
     underground: record.underground,
   };
 }
@@ -48,9 +49,34 @@ function buildRun(games: ArenaGame[]): ArenaRun {
     games: ordered.length,
     startedAt: Math.min(...ordered.map(game => game.startedAt)),
     lastPlayedAt: Math.max(...ordered.map(game => game.startedAt)),
-    complete: wins >= MAX_WINS || losses >= MAX_LOSSES,
+    complete: arenaRunIsOver({ wins, losses, underground: last.arena.underground }),
     underground: last.arena.underground,
   };
+}
+
+/**
+ * A player holds one run per Arena at a time, so a run followed by a newer one
+ * in the same Arena is over (retired, or its last games were not recorded).
+ * Runs come newest first.
+ */
+function closeOlderRuns(runs: ArenaRun[]): ArenaRun[] {
+  const newer = new Set<boolean>();
+  return runs.map(run => {
+    const complete = run.complete || newer.has(run.underground);
+    newer.add(run.underground);
+    return { ...run, complete };
+  });
+}
+
+/** Average wins of the finished runs: the run still being played would pull it down. */
+function averageWins(runs: readonly ArenaRun[]): number | null {
+  const finished = runs.filter(run => run.complete);
+  return average(finished.reduce((sum, run) => sum + run.wins, 0), finished.length);
+}
+
+function kindTotals(runs: readonly ArenaRun[], underground: boolean): ArenaKindTotals {
+  const own = runs.filter(run => run.underground === underground);
+  return { runs: own.length, averageWins: averageWins(own) };
 }
 
 /**
@@ -74,17 +100,15 @@ export function buildArenaStats(
     if (!known || record.occurredAt > known.occurredAt) latestRecord.set(record.runId, record);
   }
   const runIds = new Set([...byRun.keys(), ...latestRecord.keys()]);
-  const runs = [...runIds].map(runId => {
+  const runs = closeOlderRuns([...runIds].map(runId => {
     const record = latestRecord.get(runId);
     const runGames = byRun.get(runId) ?? [];
     return record ? runFromRecord(record, runGames) : buildRun(runGames);
-  }).sort((left, right) => right.lastPlayedAt - left.lastPlayedAt);
-  const classes = new Map<HearthstoneClass, ArenaStats['classes'][number] & { totalWins: number }>();
+  }).sort((left, right) => right.lastPlayedAt - left.lastPlayedAt));
+  const classes = new Map<HearthstoneClass, ArenaStats['classes'][number]>();
   for (const run of runs) {
-    const entry = classes.get(run.playerClass) ?? { playerClass: run.playerClass, runs: 0, averageWins: 0, games: 0, wins: 0,
-      totalWins: 0 };
+    const entry = classes.get(run.playerClass) ?? { playerClass: run.playerClass, runs: 0, averageWins: null, games: 0, wins: 0 };
     entry.runs += 1;
-    entry.totalWins += run.wins;
     classes.set(run.playerClass, entry);
   }
   for (const game of games) {
@@ -92,6 +116,7 @@ export function buildArenaStats(
     if (!entry) continue;
     entry.games += 1;
     if (game.result === 'win') entry.wins += 1;
+    if (game.result === 'tie') entry.ties = (entry.ties ?? 0) + 1;
   }
   const wins = games.filter(game => game.result === 'win').length;
   const losses = games.filter(game => game.result === 'loss').length;
@@ -102,9 +127,11 @@ export function buildArenaStats(
     games: games.length,
     summary: {
       runs: runs.length,
-      averageWins: average(runs.reduce((sum, run) => sum + run.wins, 0), runs.length),
+      averageWins: averageWins(runs),
       bestRun,
       twelveWinRuns: runs.filter(run => run.wins >= MAX_WINS).length,
+      fullRuns: runs.filter(arenaRunIsFull).length,
+      byArena: { regular: kindTotals(runs, false), underground: kindTotals(runs, true) },
       wins,
       losses,
       gameWinrate: rate(wins, games.length),
@@ -112,8 +139,8 @@ export function buildArenaStats(
     },
     runs: runs.slice(0, MAX_RUNS),
     classes: [...classes.values()]
-      .map(({ totalWins, ...entry }) => ({ ...entry, averageWins: average(totalWins, entry.runs) ?? 0 }))
-      .sort((left, right) => right.runs - left.runs || right.averageWins - left.averageWins),
+      .map(entry => ({ ...entry, averageWins: averageWins(runs.filter(run => run.playerClass === entry.playerClass)) }))
+      .sort((left, right) => right.runs - left.runs || (right.averageWins ?? 0) - (left.averageWins ?? 0)),
     recentGames: recentArenaGames(games),
     global: options.global,
   };
