@@ -9,7 +9,7 @@ import { TrackerHeader } from './TrackerHeader';
 import { TrackerProfileLink } from './TrackerProfileLink';
 import { TRACKER_COPY } from './trackerLandingCopy';
 import { menuCopy } from './trackerMenuCopy';
-import { BOARD_SIZES, boardSrcSet, sceneFile, type BoardId, type LandingLang } from './trackerScenes';
+import { BOARD_SIZES, PHONE, boardSrcSet, phoneBoard, sceneFile, type BoardId, type LandingLang } from './trackerScenes';
 
 const HEADING_FONT = '/fonts/tracker/rubik-600-2026-12.woff2';
 
@@ -27,9 +27,10 @@ export function TrackerFrame({ lang, page, children }: { lang: LandingLang; page
 }
 
 /** React does not preload pictures inside <picture>, and the table is what the first screen paints. */
-export function preloadBoard(board: BoardId, lang: LandingLang) {
+export function preloadBoard(board: BoardId, lang: LandingLang, phone = phoneBoard(board, lang)) {
+  preload(phone, { as: 'image', type: 'image/avif', fetchPriority: 'high', media: PHONE });
   preload(sceneFile(`${board}-${lang}-1080.avif`), {
-    as: 'image', type: 'image/avif', fetchPriority: 'high',
+    as: 'image', type: 'image/avif', fetchPriority: 'high', media: '(min-width: 768px)',
     imageSrcSet: boardSrcSet(board, lang, 'avif'), imageSizes: BOARD_SIZES,
   });
 }

@@ -49,12 +49,16 @@ const ROOT = '/main_assets/app/scenes';
  * Browsers and the edges keep a picture for a month without asking again, so a new one needs a new address.
  * This is the digest of the whole folder; tests/tracker-scene-version.test.mjs prints it when a file changes.
  */
-const VERSION = '658002cd';
+const VERSION = '1408aab8';
 export const sceneFile = (name: string) => `${ROOT}/${name}?v=${VERSION}`;
 /** The camera comes close to these tables, so they also have a picture for that. */
 const LARGE: BoardId[] = ['match', 'fight'];
 export const boardSrcSet = (board: BoardId, lang: LandingLang, type: 'avif' | 'webp') =>
   [1080, 1920, ...(LARGE.includes(board) ? [2880] : [])].map(width => `${sceneFile(`${board}-${lang}-${width}.${type}`)} ${width}w`).join(', ');
+/** Below this width a table is looked at through a phone frame (`tracker-landing.css`). */
+export const PHONE = '(max-width: 767px)';
+/** What a phone paints first: the smallest file. The film takes the sharp one once the page has loaded. */
+export const phoneBoard = (board: BoardId, lang: LandingLang) => sceneFile(`${board}-${lang}-1080.avif`);
 /** The phone frame is taller than the table, so the table is painted wider than the screen. */
 export const BOARD_SIZES = '(max-width: 767px) 225vw, 100vw';
 /** A table with stops is looked at from close. */
@@ -165,6 +169,14 @@ const FILMS: Record<FilmId, { id: SceneId; rest: Shot; stops: SceneData['stops']
     ] },
   ],
 };
+
+/** The table of the page about a Mac and Linux: the camera of the home film that has both deck lists in view. */
+export function computersScene(lang: LandingLang) {
+  const { data } = filmScenes('home', lang).scenes[1];
+  return { data, stop: data.stops[2] };
+}
+/** The same view for a phone in one picture, the overlay included (`scripts/render-tracker-phone-scene.mjs`). */
+export const computersPhone = (lang: LandingLang, type: 'avif' | 'webp') => `computers-${lang}-phone.${type}`;
 
 /**
  * The advertisement of a first screen (`TrackerFilm.tsx`): the tables seen by other cameras. On a wide screen

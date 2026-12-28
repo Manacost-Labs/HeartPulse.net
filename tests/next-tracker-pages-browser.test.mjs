@@ -134,6 +134,41 @@ test('the pages of the tracker fit every screen, speak one language and lead onl
   }
 });
 
+test('a phone paints a small table first and gets the sharp one for the film', async () => {
+  const pilot = await startPublicCardPilot({ pagesEnabled: true });
+  let browser;
+  try {
+    browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox'] });
+    const page = await browser.newPage();
+    const asked = [];
+    page.on('request', request => { if (request.url().includes('/app/scenes/')) asked.push(new URL(request.url()).pathname.split('/').pop()); });
+    const open = async (path, viewport) => {
+      await page.goto('about:blank');
+      asked.length = 0;
+      await page.setViewport(viewport);
+      await page.goto(pilot.origin + path, { waitUntil: 'load' });
+    };
+    const phone = { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+    await open('/tracker/battlegrounds/', phone);
+    assert.equal(asked[0], 'fight-ru-1080.avif', 'the first table is the small file on a phone of any density');
+    await page.waitForFunction(() => {
+      const image = document.querySelector('.tf-layer [data-board="fight"] img');
+      return image.complete && image.currentSrc.includes('/fight-ru-2880.avif');
+    });
+    assert.equal(await page.$$eval('.tf-layer [data-board]', boards => boards.length), 2, 'the table of the later shots has come');
+    // The camera of this page stands still: each width loads its own picture and nothing of the other.
+    await open('/tracker/mac-linux/', phone);
+    await page.waitForFunction(() => document.querySelector('.tc-phone img').naturalWidth > 0);
+    assert.deepEqual([...new Set(asked)].filter(name => /^(match|computers)-/.test(name)), ['computers-ru-phone.avif']);
+    await open('/tracker/mac-linux/', { width: 1440, height: 900 });
+    await page.waitForFunction(() => document.querySelector('.tc-screen [data-board="match"] img').naturalWidth > 0);
+    assert.ok(!asked.some(name => name.startsWith('computers-')), 'a wide screen does not take the picture for phones');
+  } finally {
+    await browser?.close();
+    await pilot.close();
+  }
+});
+
 test('both languages of the Arena page show the same cards and grades', () => {
   const copy = readFileSync(new URL('../apps/public-web/ui/trackerArenaCopy.ts', import.meta.url), 'utf8');
   const cards = [...copy.matchAll(/id: '([^']+)', name: '[^']+', tier: '([A-Z])', score: (\d+)/g)].map(([, id, tier, score]) => `${id} ${tier} ${score}`);
