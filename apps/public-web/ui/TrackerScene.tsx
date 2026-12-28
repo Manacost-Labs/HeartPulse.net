@@ -9,6 +9,8 @@ export type SceneCopy = { alt: string; pause: string; play: string; overlay: str
 
 /** Reading time of one stop in the automatic tour, camera move included. */
 export const TOUR_STEP_MS = 4600;
+/** How much of a scene must be on the screen before its overlay switches on and the tour starts. */
+const SEEN_SHARE = 0.55;
 const PHONE = '(max-width: 767px)';
 
 const cameraStyle = ({ wide, phone }: Shot) => ({
@@ -47,11 +49,12 @@ export function TrackerScene({ scene, lang, copy, stops = [], hero = false }: Pr
     // A scene that is already on the screen (a reload in the middle of the page) keeps its overlay as painted.
     if (stage.getBoundingClientRect().top > innerHeight) setEntrance('waiting');
     const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
+      // `isIntersecting` alone is already true in some browsers when only the edge of the scene shows.
+      if (!entries.some(entry => entry.intersectionRatio >= SEEN_SHARE)) return;
       observer.disconnect();
       setEntrance('shown');
       if (stopCount) setTouring(true);
-    }, { threshold: 0.55 });
+    }, { threshold: SEEN_SHARE });
     observer.observe(stage);
     return () => observer.disconnect();
   }, [hero, stopCount]);

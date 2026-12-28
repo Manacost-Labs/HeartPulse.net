@@ -20,7 +20,7 @@ export function TrackerReplayDemo({ lang, copy }: Props) {
 
   useEffect(() => {
     // The pressed button is gone or disabled now: keep the keyboard where the result is.
-    if (state === 'failed') statusRef.current?.focus();
+    if (state === 'failed') statusRef.current?.focus({ preventScroll: true });
     if (state !== 'playing') return;
     frameRef.current?.focus();
     const onMessage = (event: MessageEvent) => {

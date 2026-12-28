@@ -47,7 +47,15 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     await page.click(`${RU} .ts-switch`);
     await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).visibility === 'visible', {}, medal);
 
-    // A scene starts its own tour when it comes into view; any press takes the camera over.
+    // A scene starts its own tour when most of it is in view, not at its edge; any press takes the camera over.
+    const peek = share => page.$eval(`${MATCH} .ts-stage`, (stage, part) => {
+      const box = stage.getBoundingClientRect();
+      scrollBy(0, box.top - innerHeight + box.height * part);
+    }, share);
+    await peek(0.3);
+    await page.evaluate(() => new Promise(resolve => { setTimeout(resolve, 400); }));
+    assert.equal(await page.$eval(`${MATCH} .ts`, scene => scene.dataset.entrance), 'waiting');
+    assert.equal(await page.$(`${MATCH} .ts[data-touring]`), null);
     await page.$eval(`${MATCH} .ts-stage`, element => element.scrollIntoView({ block: 'center' }));
     await page.waitForSelector(`${MATCH} .ts[data-touring]`);
     await page.waitForSelector(`${MATCH} .ts-stops li:first-child[data-active]`);
