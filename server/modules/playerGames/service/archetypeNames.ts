@@ -1,53 +1,56 @@
 import type { PlayerGame } from '../model/game.js';
 
-/** Resolves to the site's dictionary: any source's archetype name → the name the site shows. */
-export type LoadArchetypeNames = () => Promise<(name: string) => string>;
+/** The site's labels of one list's archetype names, distinct within the list; a name without a label may be missing. */
+export type LabelArchetypes = (names: readonly string[]) => ReadonlyMap<string, string>;
+export type LoadArchetypeNames = () => Promise<LabelArchetypes>;
 export type NameArchetype = (name: string) => string;
 
 const CYRILLIC = /[а-яё]/i;
-/** The dictionary is remote behind its cache; a slow one leaves the uploaded names, it never holds the page. */
+/** The dictionary is remote behind its cache; a slow one never holds the page. */
 const DICTIONARY_WAIT_MS = 1_500;
+/** Looking a name up scans the dictionary. A format has about 150 archetypes; made-up names beyond this stay as sent. */
+const MAX_LABELLED_NAMES = 200;
 
-const unchanged: NameArchetype = name => name;
+export const asSent: NameArchetype = name => name;
 
-async function dictionary(load: LoadArchetypeNames): Promise<NameArchetype> {
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<NameArchetype>(resolve => { timer = setTimeout(() => resolve(unchanged), DICTIONARY_WAIT_MS); });
-  try {
-    return await Promise.race([load(), late]);
-  } catch {
-    return unchanged;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+export type ArchetypeDictionary = {
+  /** False when no dictionary has ever answered: the names are as sent, and the answer must not be cached. */
+  ready: boolean;
+  /** English names → the site's names, for the names of one list. Russian names (older app versions) stay as sent. */
+  naming: (names: Iterable<string | null>) => NameArchetype;
+};
 
-/**
- * One name per archetype in the statistics: the desktop app sends HSGuru's
- * English names («Zee Shaman») or, in older versions, Russian ones. Russian
- * names stay as sent; each name is looked up once per read.
- */
-export async function archetypeNaming(load: LoadArchetypeNames | undefined): Promise<NameArchetype> {
-  if (!load) return unchanged;
-  const translate = await dictionary(load);
-  if (translate === unchanged) return unchanged;
-  const known = new Map<string, string>();
-  return name => {
-    let label = known.get(name);
-    if (label === undefined) {
-      label = CYRILLIC.test(name) ? name : translate(name) || name;
-      known.set(name, label);
+/** Reads the site's dictionary; one that is late or fails gives way to the last one that answered. */
+export function createArchetypeDictionary(load: LoadArchetypeNames | undefined): () => Promise<ArchetypeDictionary> {
+  let known: LabelArchetypes | null = null;
+  return async () => {
+    if (!load) return { ready: true, naming: () => asSent };
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<void>(resolve => { timer = setTimeout(resolve, DICTIONARY_WAIT_MS); });
+    try {
+      // A late answer still becomes the known one, for the next read.
+      await Promise.race([load().then(labels => { known = labels; }), late]);
+    } catch {
+      // The last known dictionary, or the names as sent.
+    } finally {
+      clearTimeout(timer);
     }
-    return label;
+    const label = known;
+    return { ready: label !== null, naming: names => {
+      if (!label) return asSent;
+      const english = new Set<string>();
+      for (const name of names) {
+        if (english.size >= MAX_LABELLED_NAMES) break;
+        if (name && !CYRILLIC.test(name)) english.add(name);
+      }
+      const labels = label([...english]);
+      return name => labels.get(name) || name;
+    } };
   };
 }
 
-/** The game with its own and its opponent's archetype named by the site. */
-export function withArchetypeNames<Game extends PlayerGame>(game: Game, name: NameArchetype): Game {
-  if (game.mode !== 'standard' && game.mode !== 'wild') return game;
-  const { archetype, opponentArchetype } = game.constructed;
-  if (archetype === null && opponentArchetype === null) return game;
-  return { ...game, constructed: { ...game.constructed,
-    archetype: archetype === null ? null : name(archetype),
-    opponentArchetype: opponentArchetype === null ? null : name(opponentArchetype) } };
+/** The archetype names of these games, their own and their opponents', in the games' order. */
+export function archetypesOf(games: readonly PlayerGame[]): Array<string | null> {
+  return games.flatMap(game => (game.mode === 'standard' || game.mode === 'wild'
+    ? [game.constructed.archetype, game.constructed.opponentArchetype] : []));
 }

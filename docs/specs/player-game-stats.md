@@ -109,8 +109,12 @@ Card ids match `[A-Za-z0-9_]{2,64}`.
 - `deckName`, `archetype`, `opponentArchetype`: optional text, at most 80
   characters, no control characters. The app sends HSGuru's English archetype
   names, versions before 0.16 sent Russian ones. Answers give an English name in
-  the site's Russian (the archetype dictionary, `service/archetypeNames.ts`); a
-  name with Cyrillic letters stays as sent. The stored event keeps what came.
+  the site's Russian (the archetype dictionary, `service/archetypeNames.ts`),
+  distinct within the answer; a name with Cyrillic letters stays as sent. The
+  stored event keeps what came, and the names as sent tell decks without a code
+  apart (`deckId`) and find the global win rate, so a new translation breaks no
+  link. While the dictionary is slow the last known one names the archetypes; an
+  answer made before it ever loaded is not cached.
 - `wentFirst`: boolean or null; `false` means the player had the coin.
 - `rankBefore`, `rankAfter`: `{ starLevel, stars, legendRank }` or null;
   `starLevel` 1–51 as the client counts it (Bronze 10 = 1 … Diamond 1 = 50,

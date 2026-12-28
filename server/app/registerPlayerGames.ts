@@ -87,6 +87,7 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
     loadEvents: dependencies.loadEvents,
     resolvePublicStatsOwner: dependencies.resolvePublicStatsOwner,
     readDeckCardIds: deckCardDbfIds,
+    archetypeDictionary: service.dictionary,
     resolveCardNames: dependencies.resolveCardNames,
     resolveCardIds: dependencies.resolveCardIds,
     flag: environment.YEAR_REVIEW_ENABLED,

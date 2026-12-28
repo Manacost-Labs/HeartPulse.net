@@ -117,7 +117,7 @@ import {
 } from './constructedArchetypeRoutes.js';
 import { loadArchetypeCatalog, loadArchetypeCatalogWindows, readArchetypeCatalogPeriods } from './constructedArchetypeCatalogPeriod.js';
 import { createArchetypeHsguruStatsRouter } from './constructedArchetypeHsguruStats.js';
-import { assertArchetypeCatalogSource, createArchetypeCatalogCache, createArchetypeRankMatrixLoader, createMetaSliceCache, disambiguateArchetypeLabels, layerArchetypeTranslations, loadWithRetiredPatchFallback, warmMetaEntrySlices, archetypeFallbackTranslations, archetypeLabel, archetypeTranslationKey } from './modules/constructedArchetypes/public.js';
+import { assertArchetypeCatalogSource, createArchetypeCatalogCache, createArchetypeRankMatrixLoader, createMetaSliceCache, disambiguateArchetypeLabels, distinctArchetypeLabels, layerArchetypeTranslations, loadWithRetiredPatchFallback, warmMetaEntrySlices, archetypeFallbackTranslations, archetypeLabel, archetypeTranslationKey } from './modules/constructedArchetypes/public.js';
 import {
   cacheSuccessfulRecommendation,
   type StandardMetaRecommendationCacheEntry,
@@ -7076,7 +7076,7 @@ const applicationAuth = registerApplicationAuth({
 // One Russian card name map for the statistics and the web replays.
 const ruCardNames = createCardNameLookup({ url: HEARTHSTONE_RU_CARDS_URL });
 const playerStats = registerPlayerGames({ app, userAuth, setPrivateNoStore,
-  resolvePublicStatsOwner: publicProfileId => findPublicStatsOwner(db(), publicProfileId), loadArchetypeNames: async () => { const { map } = await getStandardArchetypeTranslations(); return name => archetypeLabel(name, map); },
+  resolvePublicStatsOwner: publicProfileId => findPublicStatsOwner(db(), publicProfileId), loadArchetypeNames: async () => { const { map } = await getStandardArchetypeTranslations(); return names => distinctArchetypeLabels(names, name => archetypeLabel(name, map)); },
   loadEvents: (userId, query) => trackerEvents.listEvents(userId, query), loadEvent: (userId, eventId) => trackerEvents.getEvent(userId, eventId),
   countEventsByField: (userId, type, minSchemaVersion, field, until) => trackerEvents.countEventsByField(userId, type, minSchemaVersion, field, until),
   hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, resolveCardIds: ruCardNames.cardIdsByDbf,

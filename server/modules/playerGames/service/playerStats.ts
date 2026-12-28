@@ -12,7 +12,7 @@ import {
   type StatsPeriod,
 } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
-import { archetypeNaming, withArchetypeNames, type LoadArchetypeNames, type NameArchetype } from './archetypeNames.js';
+import { archetypesOf, createArchetypeDictionary, type ArchetypeDictionary, type LoadArchetypeNames } from './archetypeNames.js';
 import { buildArenaStats } from './arenaStats.js';
 import { countModes } from './availableModes.js';
 import { buildBattlegroundsStats, ratingMoves, type BattlegroundsGlobal } from './battlegroundsStats.js';
@@ -56,7 +56,7 @@ const isGame = (read: PlayerGame | ArenaRunRecord): read is PlayerGame => 'mode'
  * `truncated` says the limit was reached. Not cached: callers cache what they derive.
  */
 function readStatisticsGames(loadEvents: LoadStatisticsEvents, now: number, userId: string, types: readonly GameEventType[],
-  period: StatsPeriod, until: number | null, name: NameArchetype) {
+  period: StatsPeriod, until: number | null) {
   const since = periodStart(period, until ?? now);
   const games: PlayerGame[] = [];
   const runs: ArenaRunRecord[] = [];
@@ -66,7 +66,7 @@ function readStatisticsGames(loadEvents: LoadStatisticsEvents, now: number, user
   for (const event of events) {
     const read = statisticsFromEvent(event, now);
     if (!read) continue;
-    if (isGame(read)) games.push(withArchetypeNames(read, name));
+    if (isGame(read)) games.push(read);
     else runs.push(read);
   }
   return { games, runs, truncated: events.length >= MAX_STATS_GAMES };
@@ -105,6 +105,11 @@ function collectBgIds(stats: PlayerStats, boardOnly: boolean): string[] {
   return [...ids];
 }
 
+async function battlegroundsNames(resolve: PlayerStatsDependencies['resolveCardNames'], stats: PlayerStats): Promise<Record<string, string>> {
+  const ids = collectBgIds(stats, false);
+  return resolve && ids.length ? await attempt(() => resolve(ids)) ?? {} : {};
+}
+
 /**
  * Reads the account's newest tracker events of one mode and period, as games,
  * and aggregates them. Events without the statistics fields are skipped.
@@ -134,12 +139,6 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
     return { heroes: byCard, combat };
   }
 
-  async function names(stats: PlayerStats): Promise<Record<string, string>> {
-    if (!resolveCardNames) return {};
-    const ids = collectBgIds(stats, false);
-    return ids.length ? (await attempt(() => resolveCardNames(ids)) ?? {}) : {};
-  }
-
   async function boardMeta(stats: PlayerStats): Promise<Record<string, BoardCardMeta> | undefined> {
     if (!resolveCardMeta) return undefined;
     const ids = collectBgIds(stats, true);
@@ -149,7 +148,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   }
 
   const results = createResultCache(now);
-  const naming = () => archetypeNaming(dependencies.loadArchetypeNames);
+  const dictionary = createArchetypeDictionary(dependencies.loadArchetypeNames);
 
   return {
     /** Which tabs have data (`countModes`), cached like the statistics; `until` (exclusive) counts only earlier games. */
@@ -171,15 +170,20 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       scope: PlayerStatsScope = null): Promise<PlayerStats> {
       const scopeKey = scope ? `:hero=${scope.heroCardId ?? ''}:deck=${scope.deckId ?? ''}` : '';
       const key = `${userId}|${query.mode}:${query.period}:${query.duos}:${query.mmr}:${globalAllowed}:${until}${scopeKey}`;
-      const value = results.stats(key) ?? results.set(key, await compute(userId, query, globalAllowed, until, scope));
+      let value = results.stats(key);
+      if (!value) {
+        const archetypes = await dictionary();
+        value = await compute(archetypes, userId, query, globalAllowed, until, scope);
+        if (archetypes.ready) results.set(key, value);
+      }
       return withReplays(dependencies.replaysOfGames, userId, value);
     },
 
-    readGames: async (userId: string, types: readonly GameEventType[], period: StatsPeriod, until: number | null = null) =>
-      readStatisticsGames(dependencies.loadEvents, now(), userId, types, period, until, await naming()),
+    readGames: (userId: string, types: readonly GameEventType[], period: StatsPeriod, until: number | null = null) =>
+      readStatisticsGames(dependencies.loadEvents, now(), userId, types, period, until),
 
-    /** The site's archetype names, for readers of a single game. */
-    naming,
+    /** The site's archetype names, for the readers built on this service. */
+    dictionary,
 
     /** Localized card names, or none when the lookup is missing or fails. */
     cardNames: (cardIds: string[]) => attempt(resolveCardNames && (() => resolveCardNames(cardIds))).then(found => found ?? {}),
@@ -196,10 +200,9 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
     now,
   };
 
-  async function compute(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null,
+  async function compute(archetypes: ArchetypeDictionary, userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null,
     scope: PlayerStatsScope = null): Promise<PlayerStats> {
-      const name = await naming();
-      const { games, runs } = readStatisticsGames(dependencies.loadEvents, now(), userId, EVENT_TYPES[query.mode], query.period, until, name);
+      const { games, runs } = readStatisticsGames(dependencies.loadEvents, now(), userId, EVENT_TYPES[query.mode], query.period, until);
       if (query.mode === 'battlegrounds') {
         const queueGames = games.filter((game): game is Extract<PlayerGame, { mode: 'battlegrounds' }> =>
           game.mode === 'battlegrounds' && game.battlegrounds.duos === query.duos);
@@ -211,7 +214,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
         const stats = buildBattlegroundsStats(bgGames, { period: query.period, duos: query.duos,
           global: { availability: availability(globalAllowed, Boolean(globalData)), mmr: query.mmr } }, globalData, ratingMoves(queueGames));
         const [cards, cardMeta] = await Promise.all([
-          names({ ...stats, cards: {} }),
+          battlegroundsNames(resolveCardNames, { ...stats, cards: {} }),
           boardMeta({ ...stats, cards: {} }),
         ]);
         return { ...stats, cards, ...(cardMeta ? { cardMeta } : {}) };
@@ -228,7 +231,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
         : null;
       return buildConstructedStats(constructedGames, { mode: format, period: query.period,
         global: { availability: availability(globalAllowed, Boolean(globalData?.length)) } },
-        globalData?.map(item => ({ ...item, archetype: name(item.archetype) })) ?? null);
+        globalData, archetypes.naming(archetypesOf(constructedGames)));
   }
 }
 

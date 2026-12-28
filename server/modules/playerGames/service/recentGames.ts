@@ -5,6 +5,7 @@ import {
   type RecentBattlegroundsGame,
   type RecentConstructedGame,
 } from '../model/stats.js';
+import { asSent, type NameArchetype } from './archetypeNames.js';
 
 type Game<M extends PlayerGame['mode']> = Extract<PlayerGame, { mode: M }>;
 
@@ -17,14 +18,14 @@ const base = (game: PlayerGame) => ({
   id: game.id, startedAt: game.startedAt, durationSeconds: game.durationSeconds, result: game.result, turns: game.turns, replayId: null,
 });
 
-export function recentConstructedGames(games: readonly Game<'standard' | 'wild'>[]): RecentConstructedGame[] {
+export function recentConstructedGames(games: readonly Game<'standard' | 'wild'>[], name: NameArchetype = asSent): RecentConstructedGame[] {
   return newest(games).map(game => ({
     ...base(game),
     playerClass: game.constructed.playerClass,
     opponentClass: game.constructed.opponentClass,
     deckName: game.constructed.deckName,
-    archetype: game.constructed.archetype,
-    opponentArchetype: game.constructed.opponentArchetype,
+    archetype: game.constructed.archetype && name(game.constructed.archetype),
+    opponentArchetype: game.constructed.opponentArchetype && name(game.constructed.opponentArchetype),
     ranked: game.constructed.ranked,
     rankAfter: game.constructed.rankAfter,
     rank: gameRank(game.constructed),

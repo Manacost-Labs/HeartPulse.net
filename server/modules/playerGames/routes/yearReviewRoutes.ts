@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import type { LoadStatisticsEvents } from '../model/events.js';
+import type { ArchetypeDictionary } from '../service/archetypeNames.js';
 import { readPlayerGames } from '../service/readGames.js';
 import { buildYearReview, yearReviewOpen, type ReadDeckCardIds, type YearReview } from '../service/yearReview.js';
 
@@ -15,6 +16,8 @@ export type YearReviewRouterDependencies = {
   resolvePublicStatsOwner: (publicProfileId: string) => string | null;
   readDeckCardIds: ReadDeckCardIds;
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
+  /** The site's archetype names, for the favourite deck. */
+  archetypeDictionary?: () => Promise<ArchetypeDictionary>;
   /** Deck dbf ids → card ids (HearthstoneJSON), for the top cards. */
   resolveCardIds?: (dbfIds: number[]) => Promise<Record<number, string>>;
   /** `YEAR_REVIEW_ENABLED` from the environment (see `yearReviewOpen`). */
@@ -60,6 +63,14 @@ export function createYearReviewRouter(dependencies: YearReviewRouterDependencie
     return value;
   }
 
+  /** Named on every answer: the dictionary has its own cache, and may answer later than the review was made. */
+  async function withArchetypeName(review: YearReview): Promise<YearReview> {
+    const deck = review.favouriteDeck;
+    if (!deck?.archetype || !dependencies.archetypeDictionary) return review;
+    const name = (await dependencies.archetypeDictionary()).naming([deck.archetype]);
+    return { ...review, favouriteDeck: { ...deck, archetype: name(deck.archetype) } };
+  }
+
   router.get('/profiles/:publicProfileId/year/:year', async (request, response) => {
     const year = /^20\d\d$/.test(String(request.params.year)) ? Number(request.params.year) : null;
     const current = now();
@@ -72,7 +83,7 @@ export function createYearReviewRouter(dependencies: YearReviewRouterDependencie
     const today = new Date(current);
     const until = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
     try {
-      const review = await load(userId, year, until);
+      const review = await withArchetypeName(await load(userId, year, until));
       response.set('Cache-Control', 'public, max-age=300');
       response.set('X-Robots-Tag', 'noindex');
       return response.json(review);
