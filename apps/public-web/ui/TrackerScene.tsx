@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { BOARD_SIZES, boardSrcSet, sceneData, sceneFile, type LandingLang, type SceneId, type Shot } from './trackerScenes';
+import { SceneWorld } from './SceneWorld';
+import { BOARD_SIZES, SHOW_STOP_EVENT, TOUR_SIZES, sceneAnchor, sceneData, type LandingLang, type SceneId, type ShowStop } from './trackerScenes';
 
 export type SceneStopCopy = { title: string; text: string };
 export type SceneCopy = { alt: string; pause: string; play: string; overlay: string };
@@ -12,11 +13,6 @@ export const TOUR_STEP_MS = 4600;
 /** How much of a scene must be on the screen before its overlay switches on and the tour starts. */
 const SEEN_SHARE = 0.55;
 const PHONE = '(max-width: 767px)';
-
-const cameraStyle = ({ wide, phone }: Shot) => ({
-  '--x': wide.x, '--y': wide.y, '--z': wide.zoom,
-  '--px': phone.x, '--py': phone.y, '--pz': phone.zoom,
-}) as CSSProperties;
 
 type Props = {
   scene: SceneId;
@@ -33,15 +29,15 @@ type Props = {
  * table and every text stay readable.
  */
 export function TrackerScene({ scene, lang, copy, stops = [], hero = false }: Props) {
-  const data = sceneData(scene, lang);
+  const data = useMemo(() => sceneData(scene, lang), [scene, lang]);
   const stageRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const [touring, setTouring] = useState(false);
   const [entrance, setEntrance] = useState<'still' | 'waiting' | 'shown'>('still');
   const [overlay, setOverlay] = useState(true);
   const stopCount = stops.length;
-  const current = active === null ? null : data.stops[active];
-  const shot = current?.shot ?? data.rest;
+  /** Somebody already chose a stop: the automatic tour must not take the camera back. */
+  const taken = useRef(false);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -53,11 +49,26 @@ export function TrackerScene({ scene, lang, copy, stops = [], hero = false }: Pr
       if (!entries.some(entry => entry.intersectionRatio >= SEEN_SHARE)) return;
       observer.disconnect();
       setEntrance('shown');
-      if (stopCount) setTouring(true);
+      if (stopCount && !taken.current) setTouring(true);
     }, { threshold: SEEN_SHARE });
     observer.observe(stage);
     return () => observer.disconnect();
   }, [hero, stopCount]);
+
+  // The menu of the page opens a scene at the stop it names.
+  useEffect(() => {
+    const onShow = (event: Event) => {
+      const detail = (event as CustomEvent<ShowStop>).detail;
+      const index = detail.scene === scene && detail.lang === lang ? data.stops.findIndex(item => item.id === detail.stop) : -1;
+      if (index < 0) return;
+      taken.current = true;
+      setEntrance(value => (value === 'waiting' ? 'shown' : value));
+      setTouring(false);
+      setActive(index);
+    };
+    addEventListener(SHOW_STOP_EVENT, onShow);
+    return () => removeEventListener(SHOW_STOP_EVENT, onShow);
+  }, [scene, lang, data]);
 
   useEffect(() => {
     if (!touring) return;
@@ -72,6 +83,8 @@ export function TrackerScene({ scene, lang, copy, stops = [], hero = false }: Pr
   }, [touring, active, stopCount]);
 
   const choose = useCallback((index: number) => {
+    taken.current = true;
+    setEntrance(value => (value === 'waiting' ? 'shown' : value));
     setTouring(false);
     // Pressed during the tour, the current stop stays: the reader wants to keep looking at it.
     setActive(value => (value === index && !touring ? null : index));
@@ -82,47 +95,11 @@ export function TrackerScene({ scene, lang, copy, stops = [], hero = false }: Pr
   };
 
   return (
-    <div className={hero ? 'ts ts--hero' : 'ts'} data-entrance={hero ? 'load' : entrance} data-touring={touring || undefined}>
+    <div id={sceneAnchor(scene, lang)} className={hero ? 'ts ts--hero' : 'ts'} data-entrance={hero ? 'load' : entrance} data-touring={touring || undefined}>
       <div className="ts-stage" ref={stageRef}>
-        <div className="ts-world" style={cameraStyle(shot)} data-overlay={overlay ? 'on' : 'off'}>
-          {/* The first table never leaves: the next one fades in over it, so a slow picture shows no hole. */}
-          {data.boards.map(board => {
-            const first = hero && lang === 'ru';
-            return (
-              <picture key={board} className="ts-board" data-shown={board === data.rest.board || board === shot.board}>
-                <source type="image/avif" srcSet={boardSrcSet(board, lang, 'avif')} sizes={BOARD_SIZES} />
-                <img
-                  src={sceneFile(`${board}-${lang}-1920.webp`)}
-                  srcSet={boardSrcSet(board, lang, 'webp')}
-                  sizes={BOARD_SIZES}
-                  width={1920}
-                  height={1080}
-                  alt={board === data.rest.board ? copy.alt : ''}
-                  loading={first ? 'eager' : 'lazy'}
-                  fetchPriority={first ? 'high' : undefined}
-                  decoding="async"
-                />
-              </picture>
-            );
-          })}
-          {data.pieces.map((piece, index) => (
-            <img
-              key={piece.id}
-              className="ts-piece"
-              data-piece={piece.id}
-              data-enter={piece.enter}
-              data-shown={piece.board === shot.board && (!piece.onlyAt || piece.onlyAt === current?.id)}
-              style={{ left: `${piece.x}%`, top: `${piece.y}%`, width: `${piece.w}%`, '--i': index } as CSSProperties}
-              src={piece.src}
-              width={piece.width}
-              height={piece.height}
-              alt=""
-              loading={hero && lang === 'ru' ? undefined : 'lazy'}
-              fetchPriority="low"
-              decoding="async"
-            />
-          ))}
-        </div>
+        <SceneWorld data={data} lang={lang} stop={active === null ? undefined : data.stops[active]?.id} alt={copy.alt}
+          first={hero && lang === 'ru'} overlay={overlay}
+          sizes={stopCount ? TOUR_SIZES : BOARD_SIZES} />
         {hero && (
           <button type="button" role="switch" aria-checked={overlay} className="ts-switch" onClick={() => setOverlay(value => !value)}>
             <span>{copy.overlay}</span><i aria-hidden="true" />

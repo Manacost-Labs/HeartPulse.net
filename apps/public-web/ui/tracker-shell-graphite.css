@@ -7,91 +7,9 @@ body:has(.tracker-home) {
   color-scheme: dark;
 }
 
-body:has(.tracker-home) .arena-sidebar { display: none; }
-
-body:has(.tracker-home) :is(.arena-mobile-topbar, .arena-mobile-tabbar) {
-  background: #10141d;
-  border-image: none;
-  border-color: #253044;
-  border-bottom-width: 1px;
-  color: #f2f6ff;
-  box-shadow: none;
-}
-
-body:has(.tracker-home) :is(.arena-mobile-brand, .arena-mobile-tabbar__item, .arena-mobile-nav-toggle) {
-  color: #dbe6fa;
-  font-family: var(--font-body);
-  font-weight: 700;
-  background: none;
-  border-color: #313e56;
-  text-shadow: none;
-}
-
-body:has(.tracker-home) .arena-mobile-brand { color: #f2f6ff; }
-body:has(.tracker-home) .arena-mobile-brand span { color: inherit; }
-body:has(.tracker-home) .arena-mobile-nav-toggle { color: #f2f6ff; }
-
-body:has(.tracker-home) .arena-mobile-tabbar__item[aria-current="page"],
-body:has(.tracker-home) .arena-mobile-tabbar__item[aria-expanded="true"] {
-  color: #ffcb45;
-}
-
-body:has(.tracker-home) .arena-mobile-tabbar__item:focus-visible,
-body:has(.tracker-home) .arena-mobile-nav-toggle:focus-visible,
-body:has(.tracker-home) .arena-mobile-brand:focus-visible {
-  outline: 2px solid #ffcb45;
-  outline-offset: 2px;
-}
-
-/* Mobile drawer in Graphite instead of red leather parchment. */
-body:has(.tracker-home) .arena-mobile-menu.arena-mobile-menu {
-  background: #0f141e;
-  background-image: none;
-  border-image: none;
-  border-right: 1px solid #263247;
-  color: #f1f5ff;
-  box-shadow: 16px 0 40px rgb(2 6 14 / 0.72);
-}
-
-body:has(.tracker-home) .arena-mobile-menu-profile {
-  background: #172030;
-  background-image: none;
-  border: 1px solid #2d3c57;
-  border-radius: 10px;
-  color: #f1f5ff;
-  box-shadow: none;
-}
-
-body:has(.tracker-home) .arena-mobile-menu-profile:hover {
-  background: #1d293e;
-  border-color: #8a7440;
-}
-
-body:has(.tracker-home) .arena-mobile-menu .hp-nav-link {
-  color: #d6e2f7;
-  text-shadow: none;
-}
-
-body:has(.tracker-home) .arena-mobile-menu .hp-nav-link:is([aria-current='page'], [data-nav-pressed]) {
-  color: #f5f8ff;
-}
-
-body:has(.tracker-home) .arena-mobile-menu .hp-nav-link::before {
-  background: rgb(255 203 69 / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(255 203 69 / 0.28);
-}
-
-body:has(.tracker-home) .arena-mobile-menu .hp-nav-link::after {
-  background: #ffcb45;
-  box-shadow: 0 0 12px rgb(255 203 69 / 0.4);
-}
-
-body:has(.tracker-home) .arena-mobile-menu-stats { color: #d6e2f7; }
-body:has(.tracker-home) .arena-mobile-menu-stats svg { color: #ffcb45; }
-body:has(.tracker-home) :is(.arena-mobile-menu-profile, .arena-mobile-menu-stats, .arena-mobile-menu .hp-nav-link):focus-visible {
-  outline: 2px solid #ffcb45;
-  outline-offset: 2px;
-}
+/* The landing brings its own bar and menu (TrackerHeader.tsx) on every screen. */
+body:has(.tracker-home) :is(.arena-sidebar, .arena-mobile-topbar, .arena-mobile-tabbar) { display: none; }
+html:has(.tracker-home) { --mobile-tabbar-height: 0px; }
 
 /* Graphite support prompt so the delayed widget never flashes red leather on the dark landing. */
 .arena-app-home:has(.tracker-home) .support-prompt {

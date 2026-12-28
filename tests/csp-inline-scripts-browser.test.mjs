@@ -69,11 +69,11 @@ test('every key page runs its inline scripts and hydrates under an enforcing CSP
     try {
       assert.equal(response.status(), 200, `${path}: status`);
       assert.match(response.headers()['content-security-policy'], /^script-src 'self' 'sha256-/, `${path}: the policy is enforced`);
-      // Exercise React on each page. The landing only shows its menu on narrow screens.
+      // Exercise React on each page. The landing has a bar of its own, and React renames its menu button.
       if (path === '/') {
         await page.setViewport({ width: 390, height: 844 });
-        await page.click('button[aria-label="Открыть меню"]');
-        await page.waitForSelector('button[aria-label="Закрыть меню"][aria-expanded="true"]', { visible: true, timeout: 10_000 });
+        await page.click('#tracker-ru button[aria-label="Открыть меню"]');
+        await page.waitForSelector('#tracker-ru button[aria-label="Закрыть меню"]', { visible: true, timeout: 10_000 });
       } else {
         await page.click('button[aria-label="Развернуть меню"]');
         await page.waitForSelector('button[aria-label="Свернуть меню"][aria-pressed="false"]', { visible: true, timeout: 10_000 });

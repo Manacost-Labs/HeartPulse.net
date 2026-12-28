@@ -51,41 +51,14 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
   const link = (platform: AppDownload['platform']) => downloads.find(item => item.platform === platform)?.url ?? APP_RELEASES_URL;
   return (
     <div className={release ? 'app-landing' : 'app-landing tracker-home'}>
-      <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-ru" defaultChecked />
-      <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-en" />
-      <nav className="app-landing__langs" aria-label={release ? 'Язык / Language' : 'Язык и навигация / Language and navigation'}>
-        {!release ? (
-          <>
-            <a className="tracker-brand" href="/" aria-current="page">
-              <img src="/hearthpulse-logo.webp" width={34} height={37} alt="" />
-              <span>HearthPulse</span>
-            </a>
-            <div className="tracker-topbar-nav">
-              <a className="tracker-lang-ru" href="#tracker-overlay-ru">Оверлей</a>
-              <a className="tracker-lang-ru" href="#tracker-bg-ru">Поля сражений</a>
-              <a className="tracker-lang-ru" href="#tracker-replay-ru">Повторы</a>
-              <a className="tracker-lang-en" href="#tracker-overlay-en" lang="en">Overlay</a>
-              <a className="tracker-lang-en" href="#tracker-bg-en" lang="en">Battlegrounds</a>
-              <a className="tracker-lang-en" href="#tracker-replay-en" lang="en">Replays</a>
-            </div>
-            <div className="tracker-topbar-actions">
-              <div className="tracker-lang-switch">
-                <label htmlFor="app-landing-ru" lang="ru">Русский</label>
-                <label htmlFor="app-landing-en" lang="en">English</label>
-              </div>
-              <a className="tracker-topbar-profile" href="/?login">
-                <span className="tracker-lang-ru">Мой профиль</span>
-                <span className="tracker-lang-en" lang="en">My profile</span>
-              </a>
-            </div>
-          </>
-        ) : (
-          <>
-            <label htmlFor="app-landing-ru" lang="ru">Русский</label>
-            <label htmlFor="app-landing-en" lang="en">English</label>
-          </>
-        )}
-      </nav>
+      <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-ru" aria-label="Русский" defaultChecked />
+      <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-en" aria-label="English" />
+      {release ? (
+        <nav className="app-landing__langs" aria-label="Язык / Language">
+          <label htmlFor="app-landing-ru" lang="ru">Русский</label>
+          <label htmlFor="app-landing-en" lang="en">English</label>
+        </nav>
+      ) : null}
       {COPY.map(copy => (
         <section key={copy.lang} className={`app-landing__copy app-landing__copy--${copy.lang}`} lang={copy.lang}>
           {release ? (

@@ -2646,7 +2646,7 @@ for (const [source, destination] of [
   }
 }
 
-// Tracker home, compact sidebar, language choice and the signed-in profile.
+// Tracker home with a menu of its own, language choice, the signed-in profile and its compact sidebar.
 {
   const page = await createQaPage();
   const runtimeErrors = collectRuntimeErrors(page);
@@ -2656,17 +2656,21 @@ for (const [source, destination] of [
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     await waitForAuthenticatedShell(page);
     await page.waitForSelector('.app-landing__copy--ru h1', { visible: true });
-    const sidebar = await page.evaluate(() => ({
-      current: document.querySelector('.arena-sidebar-nav a[aria-current="page"]')?.getAttribute('href'),
-      profile: document.querySelector('.arena-sidebar-profile')?.getAttribute('href'),
-      links: [...document.querySelectorAll('.arena-sidebar-nav a')].map(a => a.getAttribute('href')),
-      switcher: Boolean(document.querySelector('.arena-sidebar-nav .hp-mode')),
+    const landing = await page.evaluate(() => ({
+      shell: [...document.querySelectorAll('.arena-sidebar, .arena-mobile-topbar, .arena-mobile-tabbar')].filter(node => node.checkVisibility()).length,
+      profile: document.querySelector('#tracker-ru .tl-header__cta')?.getAttribute('href'),
+      missing: [...document.querySelectorAll('.tl-header a[href^="#"]')].filter(a => !document.querySelector(a.hash)).map(a => a.hash),
       stats: Boolean(document.querySelector('.app-landing a[href="https://hs-manacost.ru/meta/"]')),
       tracker: document.querySelector('.app-landing')?.innerText.includes('январе 2027 года'),
     }));
-    if (sidebar.current !== '/' || sidebar.profile !== '/?login' || sidebar.links.join() !== '/'
-      || sidebar.switcher || !sidebar.stats || !sidebar.tracker) failures.push(`tracker sidebar: ${JSON.stringify(sidebar)}`);
+    if (landing.shell || landing.profile !== '/?login=register' || landing.missing.length
+      || !landing.stats || !landing.tracker) failures.push(`tracker landing: ${JSON.stringify(landing)}`);
     await auditAccessibility(page, 'tracker home', '.app-landing');
+    await page.click('#tracker-ru .tl-header__features');
+    await page.waitForSelector('#tracker-menu-ru', { visible: true });
+    await auditAccessibility(page, 'tracker menu', '#tracker-menu-ru');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#tracker-menu-ru', { hidden: true });
     await page.click('label[for="app-landing-en"]');
     await page.waitForSelector('.app-landing__copy--en', { visible: true });
     await page.click('label[for="app-landing-ru"]');
@@ -2688,14 +2692,14 @@ for (const [source, destination] of [
   }
 }
 
-// Mobile drawer: tracker navigation and background scroll lock.
+// Mobile drawer of the shell: navigation and background scroll lock. The landing has its own menu, so the profile is opened.
 {
   const page = await createQaPage();
   let stage = 'load';
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await mockApplicationApi(page, { authenticated: true });
   try {
-    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+    await page.goto(`${BASE}/?login`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     await waitForAuthenticatedShell(page);
     stage = 'open';
     await page.click('.arena-mobile-nav-toggle');
@@ -2815,17 +2819,28 @@ for (const [source, destination] of [
     if (openState.toggleSize.width < 44 || openState.toggleSize.height < 44) failures.push(`mobile menu: toggle target is ${openState.toggleSize.width}×${openState.toggleSize.height}`);
     if (openState.undersizedControls) failures.push(`mobile menu: ${openState.undersizedControls} visible controls are smaller than 44×44`);
     if (openState.topbarMinHeight !== '61px'
-      || openState.topbarBorder !== '1px'
-      || openState.topbarBackground !== 'none'
-      || openState.brandColor !== 'rgb(242, 246, 255)'
-      || openState.toggleColor !== 'rgb(242, 246, 255)'
+      || openState.topbarBorder !== '10px'
+      || !openState.topbarBorderImage.includes('main-page-rail-border.png')
+      || openState.topbarBorderImageWidth !== '0 0 10px'
+      || openState.topbarColor !== 'rgb(255, 241, 202)'
+      || !openState.topbarBackground.includes('arena-rail-red.jpg')
+      || openState.topbarShadow === 'none'
+      || openState.topbarBackdrop !== 'none'
+      || openState.brandColor !== 'rgb(255, 240, 196)'
+      || openState.brandSize !== '18.88px'
+      || openState.toggleBorder !== 'rgb(241, 210, 126)'
+      || openState.toggleRadius !== '4px'
+      || openState.toggleColor !== 'rgb(255, 239, 199)'
+      || openState.toggleBackground !== 'rgba(45, 4, 7, 0.62)'
+      || openState.toggleShadow === 'none'
       || openState.menuTop !== '61px'
       || openState.menuGap !== '8px'
       || openState.menuPadding !== '11.2px 11.2px 16px'
       || openState.menuBorder !== '0px'
-      || openState.menuBorderImage !== 'none'
+      || !openState.menuBorderImage.includes('main-page-rail-border.png')
+      || openState.menuBorderImageWidth !== '0 7px 0 0'
       || openState.menuRadius !== '0px'
-      || openState.menuBackground !== 'none'
+      || !openState.menuBackground.includes('arena-rail-red.jpg')
       || openState.menuShadow === 'none'
       || openState.menuBackdrop !== 'none'
       || openState.linkMinHeight !== '56px'
@@ -2835,18 +2850,21 @@ for (const [source, destination] of [
       || openState.linkRadius !== '12px'
       || openState.linkSize !== '17px'
       || openState.linkWeight !== '600'
+      || openState.linkShadow === 'none'
       || openState.activeIndicator !== '1'
+      || openState.activeColor !== 'rgb(255, 250, 240)'
       || openState.activePlate !== '1'
       || openState.profilePosition !== 'relative'
       || openState.profileMinHeight !== '50px'
       || openState.profilePadding !== '10.88px 12.8px'
       || openState.profileOverflow !== 'hidden'
       || openState.profileBorder !== '1px'
-      || openState.profileRadius !== '10px'
-      || openState.profileColor !== 'rgb(241, 245, 255)'
-      || openState.profileBackground !== 'none'
+      || openState.profileRadius !== '2px'
+      || openState.profileColor !== 'rgb(255, 240, 200)'
+      || openState.profileBackground === 'none'
+      || openState.profileShadow === 'none'
       || openState.profileAfterDisplay !== 'none') {
-      failures.push(`mobile menu: Graphite landing visual contract changed (${JSON.stringify(openState)})`);
+      failures.push(`mobile menu: parchment visual contract changed (${JSON.stringify(openState)})`);
     }
     await auditAccessibility(page, 'mobile menu open');
     await page.screenshot({ path: `${OUT}/mobile-menu-open.png`, fullPage: false });

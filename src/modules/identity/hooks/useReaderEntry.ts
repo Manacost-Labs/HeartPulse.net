@@ -19,6 +19,11 @@ export function useReaderEntry(method: string | undefined, telegramOidc: boolean
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, []);
 
+  // `/?login=register`: the landing's «Создать профиль» opens the registration form at once.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('login') === 'register') setMode('register');
+  }, [setMode]);
+
   useEffect(() => {
     if (!method || stopped.current) return;
     if (method === 'register') {
