@@ -73,6 +73,7 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
     assert.ok(cut.scale > 1.05 && cut.out < 1.5, `the deck list stays inside the frame (${JSON.stringify(cut)})`);
     // The overlay can be switched off and on.
     await page.click(question(1));
+    await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).visibility === 'visible', {}, medal);
     await page.click(`${RU} .ts-switch`);
     await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).visibility === 'hidden', {}, medal);
     await page.click(`${RU} .ts-switch`);
