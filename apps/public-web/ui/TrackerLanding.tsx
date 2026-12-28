@@ -1,5 +1,4 @@
-import { TrackerPresentationMotion } from './TrackerPresentationMotion';
-import { TrackerPreview } from './TrackerPreview';
+import { TrackerHome } from './TrackerHome';
 import { APP_RELEASES_URL, type AppDownload, type AppDownloads } from '@/apps/public-web/lib/appDownloads';
 
 type Copy = {
@@ -52,7 +51,6 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
   const link = (platform: AppDownload['platform']) => downloads.find(item => item.platform === platform)?.url ?? APP_RELEASES_URL;
   return (
     <div className={release ? 'app-landing' : 'app-landing tracker-home'}>
-      {!release && <TrackerPresentationMotion />}
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-ru" defaultChecked />
       <input className="app-landing__lang-input" type="radio" name="app-landing-lang" id="app-landing-en" />
       <nav className="app-landing__langs" aria-label={release ? 'Язык / Language' : 'Язык и навигация / Language and navigation'}>
@@ -65,10 +63,10 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
             <div className="tracker-topbar-nav">
               <a className="tracker-lang-ru" href="#tracker-overlay-ru">Оверлей</a>
               <a className="tracker-lang-ru" href="#tracker-bg-ru">Поля сражений</a>
-              <a className="tracker-lang-ru" href="#tracker-features-ru">Возможности</a>
+              <a className="tracker-lang-ru" href="#tracker-replay-ru">Повторы</a>
               <a className="tracker-lang-en" href="#tracker-overlay-en" lang="en">Overlay</a>
               <a className="tracker-lang-en" href="#tracker-bg-en" lang="en">Battlegrounds</a>
-              <a className="tracker-lang-en" href="#tracker-features-en" lang="en">Features</a>
+              <a className="tracker-lang-en" href="#tracker-replay-en" lang="en">Replays</a>
             </div>
             <div className="tracker-topbar-actions">
               <div className="tracker-lang-switch">
@@ -119,7 +117,7 @@ export function TrackerLanding({ release }: { release?: AppDownloads }) {
                 ))}
               </div>
             </>
-          ) : <TrackerPreview lang={copy.lang} />}
+          ) : <TrackerHome lang={copy.lang} />}
         </section>
       ))}
     </div>

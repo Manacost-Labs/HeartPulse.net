@@ -39,15 +39,16 @@ test('image hints fetch each width only the parchment and banner files it paints
     assert.ok(hintsFor(hints, '/wallpaper/arena-rail-red.jpg').length >= 1, `${path} preloads red rail texture`);
     assert.ok(hintsFor(hints, '/wallpaper/main-page-rail-border.png').length >= 1, `${path} preloads rail border texture`);
   }
-  // Graphite home (`/`) does not paint parchment or red-rail textures; it preloads its own hero shot.
+  // The tracker home (`/`) does not paint parchment or red-rail textures; it preloads its own first table.
   {
     const { hints } = await imageHints(runtime.origin, '/');
     assert.equal(hintsFor(hints, PARCHMENT).length, 0, '/ must not preload unused parchment');
     assert.equal(hintsFor(hints, '/wallpaper/arena-rail-red.jpg').length, 0, '/ must not preload unused red rail');
     assert.equal(hintsFor(hints, '/wallpaper/main-page-rail-border.png').length, 0, '/ must not preload unused rail border');
-    const hero = hints.filter(hint => hint.text.includes('/main_assets/app/graphite-standard-v2-800.webp'));
-    assert.ok(hero.length >= 1, '/ preloads its responsive Graphite hero screenshot');
-    assert.ok(hero.every(isHigh), '/ preloads the Graphite hero screenshot at high priority');
+    const hero = hints.filter(hint => hint.text.includes('/main_assets/app/scenes/mulligan-ru-1080.avif'));
+    assert.ok(hero.length >= 1, '/ preloads the game table of its first screen');
+    assert.ok(hero.every(isHigh), '/ preloads the first table at high priority');
+    assert.ok(hero.every(hint => /type="?image\/avif/.test(hint.text)), 'a browser without AVIF must skip the hint');
     assert.ok(hero.some(hint => /imagesrcset=/i.test(hint.text) && /imagesizes=/i.test(hint.text)), '/ hero preload includes responsive imageSrcSet and imageSizes');
   }
   // Pages whose measured LCP is the banner preload the file each width paints.
@@ -75,11 +76,15 @@ test('image hints fetch each width only the parchment and banner files it paints
   }
 });
 
-test('the tracker preview loads its first screenshot eagerly and defers the others', async () => {
+test('the tracker landing loads only its first table eagerly', async () => {
   const { html } = await imageHints(runtime.origin, '/');
-  const shots = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/[^"]+"[^>]*>/g)].map(match => match[0]);
-  assert.ok(shots.length >= 3);
-  assert.match(shots[0], /loading="eager"/);
-  assert.match(shots[1], /loading="lazy"/);
-  assert.doesNotMatch(html, /home-latest-article/);
+  const boards = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/scenes\/(mulligan|match|fight|heroes)-(ru|en)-1920\.webp"[^>]*>/g)];
+  assert.equal(boards.length, 8, 'four tables in two languages');
+  for (const [tag, board, lang] of boards) {
+    assert.match(tag, board === 'mulligan' && lang === 'ru' ? /loading="eager"/ : /loading="lazy"/, `${board}-${lang}`);
+  }
+  const shots = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/graphite-[^"]+"[^>]*>/g)].map(match => match[0]);
+  assert.ok(shots.length >= 2);
+  for (const shot of shots) assert.match(shot, /loading="lazy"/);
+  assert.doesNotMatch(html, /home-latest-article|<iframe/);
 });

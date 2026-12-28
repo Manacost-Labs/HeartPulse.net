@@ -457,6 +457,7 @@ body:has(.hs-lightbox-backdrop) {
 
 - `fonts/2318-font.otf` — <https://arena.hs-manacost.ru/fonts/2318-font.otf>
 - `fonts/hsdisplay-2026-10.woff2` — <https://arena.hs-manacost.ru/fonts/hsdisplay-2026-10.woff2>
+- `fonts/tracker/rubik-600-2026-12.woff2` — Rubik SemiBold (OFL), латиница и кириллица, заголовки главной
 - `fonts/google/cinzel-latin-500.woff2` — <https://arena.hs-manacost.ru/fonts/google/cinzel-latin-500.woff2>
 - `fonts/google/cinzel-latin-ext-500.woff2` — <https://arena.hs-manacost.ru/fonts/google/cinzel-latin-ext-500.woff2>
 - `fonts/google/inter-cyrillic-ext.woff2` — <https://arena.hs-manacost.ru/fonts/google/inter-cyrillic-ext.woff2>
