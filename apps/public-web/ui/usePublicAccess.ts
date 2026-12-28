@@ -204,7 +204,10 @@ export function usePublicAccessState(routeKey: string) {
     return value;
   }, [apply, loseSession]);
   // For a section that saw another session tag than the one it was opened in: hide the viewer and check again.
-  const recheck = useCallback(() => { retryVerification.current?.(); }, []);
+  const recheck = useCallback(() => {
+    apply({ type: 'hidden' });
+    retryVerification.current?.();
+  }, [apply]);
   // Before the first client paint, show the viewer this browser remembers for
   // this session instead of the guest placeholder from the server HTML.
   useLayoutEffect(() => {

@@ -561,6 +561,7 @@
         "tests/next-article-covers-browser.test.mjs",
         "tests/next-font-swap-browser.test.mjs",
         "tests/next-account-surface-browser.test.mjs",
+        "tests/next-cabinet-switching-browser.test.mjs",
         "tests/next-account-sessions-browser.test.mjs",
         "tests/next-data-pages-warm-up.test.mjs",
         "tests/next-admin-browser.test.mjs",

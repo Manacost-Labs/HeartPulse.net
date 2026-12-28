@@ -64,7 +64,7 @@ export function useCabinetState(access: ReturnType<typeof usePublicAccess>): { s
   const checking = access.checking || access.provisional;
   const { recheck } = access;
   useEffect(() => {
-    // The provider still reports a check on its way as `checking`, so this never hides a confirmed page for nothing.
+    // Another session tag: the page is hidden while the session is checked, then its pages load anew.
     const stop = watchCabinetSession(sessionTag, recheck);
     startWithSession();
     return stop;
@@ -77,7 +77,7 @@ export function useCabinetState(access: ReturnType<typeof usePublicAccess>): { s
     const load = () => {
       const kept = keptCabinetModes();
       if (kept) setLoaded({ userId, state: kept });
-      void loadCabinetModes().then(state => { if (active && (state.status === 'ready' || !kept)) setLoaded({ userId, state }); });
+      void loadCabinetModes().then(state => { if (active && (state.status !== 'error' || !kept)) setLoaded({ userId, state }); });
     };
     load();
     // Back in the tab: the first game of a mode opens it without a reload.

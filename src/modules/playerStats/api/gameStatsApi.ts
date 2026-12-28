@@ -10,6 +10,11 @@ export class GameStatsSignedOutError extends Error {
   }
 }
 
+/** The statistics are switched off, or the profile no longer shows them. */
+export class GameStatsNotFoundError extends Error {}
+
+const FAILED = 'Не удалось загрузить статистику. Повторите позже.';
+
 /** The statistics endpoint of the own account, or of a public profile when its ID is given. */
 function statsBase(publicProfileId?: string | null): string {
   return publicProfileId ? `/api/profiles/${encodeURIComponent(publicProfileId)}/game-stats` : '/api/account/game-stats';
@@ -45,9 +50,10 @@ export function gameStatsFromPayload(payload: unknown, mode: PlayerStatsQuery['m
 export async function fetchGameStats(query: PlayerStatsQuery, signal?: AbortSignal, publicProfileId?: string | null): Promise<PlayerStats> {
   const response = await fetchWithDeadline(gameStatsUrl(query, publicProfileId), { signal, headers: { Accept: 'application/json' } });
   if (response.status === 401) throw new GameStatsSignedOutError();
+  if (response.status === 404) throw new GameStatsNotFoundError(FAILED);
   const payload: unknown = await response.json().catch(() => null);
   const stats = response.ok ? gameStatsFromPayload(payload, query.mode) : null;
-  if (!stats) throw new Error('Не удалось загрузить статистику. Повторите позже.');
+  if (!stats) throw new Error(FAILED);
   return stats;
 }
 
