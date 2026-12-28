@@ -2,7 +2,7 @@ import { ModeStats, ModeStory } from './TrackerMode';
 import { SceneWorld } from './SceneWorld';
 import { TrackerFilm } from './TrackerFilm';
 import { TrackerPanels } from './TrackerPanels';
-import { TrackerActions, TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, preloadBoard } from './TrackerParts';
+import { TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, TrackerStart, preloadBoard } from './TrackerParts';
 import { TrackerPlatforms } from './TrackerPlatforms';
 import { TrackerReplayDemo } from './TrackerReplayDemo';
 import { BATTLEGROUNDS_COPY } from './trackerBattlegroundsCopy';
@@ -19,8 +19,7 @@ export function TrackerBattlegrounds({ lang }: { lang: LandingLang }) {
     <TrackerFrame lang={lang} page="battlegrounds">
       <section className="tl-band tl-band--hero">
         <TrackerFilm film="battlegrounds" lang={lang} copy={copy.film} title={<><h1>{copy.title}</h1><p className="tl-lead">{copy.lead}</p></>}>
-          <TrackerActions lang={lang} />
-          <p className="tl-launch">{home.launch}</p>
+          <TrackerStart lang={lang} />
         </TrackerFilm>
       </section>
 

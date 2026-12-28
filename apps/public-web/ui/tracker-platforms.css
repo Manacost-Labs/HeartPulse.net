@@ -1,12 +1,12 @@
 /* What works on which system. On a phone the name of a row stands above its cells. */
-.tl-band--platforms { --ground: #10212b; }
+.tl-band--platforms { --ground: #0e1014; }
 .tl-platforms { width: 100%; border-collapse: collapse; table-layout: fixed; color: var(--tl-ink); }
 .tl-platforms :is(th, td) { padding: 0 12px; border: 0; background: none; text-align: left; vertical-align: middle; }
-.tl-platforms thead :is(th, td) { padding-bottom: 20px; vertical-align: top; font: 600 clamp(19px, 1.7vw, 24px) / 1.2 var(--tl-heading); color: var(--tl-ink); }
+.tl-platforms thead :is(th, td) { padding-bottom: 20px; vertical-align: top; font: 600 20px/1.25 var(--tl-heading); color: var(--tl-ink); }
 .tl-platforms thead td { width: 34%; }
 .tl-platforms small { display: block; margin-top: 6px; color: var(--tl-soft); font: 400 15px/1.35 var(--font-body); }
 .tl-platforms tbody tr { border-top: 1px solid var(--tl-line); }
-.tl-platforms tbody :is(th, td) { height: 60px; font: 400 17px/1.35 var(--font-body); color: var(--tl-soft); }
+.tl-platforms tbody :is(th, td) { height: 54px; font: 400 17px/1.35 var(--font-body); color: var(--tl-soft); }
 .tl-platforms tbody th { padding-left: 0; color: var(--tl-ink); font-weight: 600; }
 .tl-platforms svg { display: block; color: #8790a0; }
 .tl-platforms [data-has] { color: var(--tl-ink); }

@@ -55,17 +55,24 @@ test('the pages of the tracker fit every screen, speak one language and lead onl
         await page.goto(pilot.origin + path, { waitUntil: 'load' });
         await page.waitForSelector(`#tracker-${lang} h1`, { visible: true });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${path} ${width}px scrolls sideways`);
+        assert.ok(await page.$eval('.tl-header > nav:first-child', nav => {
+          const edge = nav.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).paddingRight) + 12;
+          return [...nav.querySelectorAll(':scope > :is(a, button)')].every(node => node.getBoundingClientRect().right <= edge);
+        }), `${path} ${width}px keeps the whole bar`);
       }
       await page.waitForFunction(language => document.documentElement.lang === language, {}, lang);
       const state = await page.evaluate(() => ({
         headings: document.querySelectorAll('h1').length,
         lost: [...document.querySelectorAll('.tracker-home a[href^="#"]')].filter(link => !document.querySelector(link.hash)).map(link => link.hash),
+        sections: [...document.querySelectorAll('.tl-sections a')].map(link => link.hash.slice(1)),
+        bands: [...document.querySelectorAll('.tl > .tl-band[id]')].map(band => band.id),
         inside: [...document.querySelectorAll('.tracker-home a[href], footer a[href]')].map(link => new URL(link.href)).filter(url => url.origin === location.origin).map(url => url.pathname + url.hash),
         // Names of the other language and of companies stay as they are.
         cyrillic: [...document.querySelectorAll('.tracker-home, footer, [href="#main-content"]')].flatMap(node => node.textContent.match(/[А-Яа-яЁё][А-Яа-яЁё ,.-]*/g) ?? []),
       }));
       assert.equal(state.headings, 1, `${path} has one H1`);
       assert.deepEqual(state.lost, [], `${path} menu anchors`);
+      assert.deepEqual(state.sections, state.bands, `${path} names its bands in their order`);
       if (lang === 'en') assert.deepEqual([...new Set(state.cyrillic)], ['Русский'], `${path} is in English`);
       state.inside.forEach(target => inside.add(target));
       await page.addScriptTag({ path: AXE });

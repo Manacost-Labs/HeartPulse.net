@@ -4,8 +4,7 @@ import { ModeStats, ModeStory } from './TrackerMode';
 import { SceneWorld } from './SceneWorld';
 import { TrackerFilm } from './TrackerFilm';
 import { TrackerPanels } from './TrackerPanels';
-import { TrackerActions, TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, preloadBoard } from './TrackerParts';
-import { TRACKER_COPY } from './trackerLandingCopy';
+import { TrackerFinal, TrackerFrame, TrackerHead, TrackerQuestions, TrackerStart, preloadBoard } from './TrackerParts';
 import { MULLIGAN_COPY, type MulliganCopy } from './trackerMulliganCopy';
 import { filmScenes, sceneFile, type LandingLang } from './trackerScenes';
 
@@ -50,8 +49,7 @@ export function TrackerMulligan({ lang }: { lang: LandingLang }) {
     <TrackerFrame lang={lang} page="mulligan">
       <section className="tl-band tl-band--hero">
         <TrackerFilm film="mulligan" lang={lang} copy={copy.film} title={<><h1>{copy.title}</h1><p className="tl-lead">{copy.lead}</p></>}>
-          <TrackerActions lang={lang} />
-          <p className="tl-launch">{TRACKER_COPY[lang].launch}</p>
+          <TrackerStart lang={lang} />
         </TrackerFilm>
       </section>
 
@@ -71,7 +69,7 @@ export function TrackerMulligan({ lang }: { lang: LandingLang }) {
 
       <section id={`tracker-panels-${lang}`} className="tl-band tl-band--panels">
         <TrackerHead title={copy.panels.title} lead={copy.panels.lead} />
-        <TrackerPanels lang={lang} copy={copy.panels} columns={[['archetype'], ['pool'], ['secrets', 'counters']]} />
+        <TrackerPanels lang={lang} copy={copy.panels} columns={[['archetype'], ['pool'], ['secrets'], ['counters']]} />
       </section>
 
       <ModeStats page="standard" lang={lang} copy={copy.stats} />
