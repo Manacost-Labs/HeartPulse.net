@@ -29,12 +29,12 @@ const RU: TrackerCopy = {
   news: 'Новости о выходе в Telegram',
   launch: 'Выйдет в январе 2027 года на Windows, macOS и Linux',
   film: {
-    alt: 'Муллиган в Hearthstone: три карты на выбор, над ними оценки трекера, справа список колоды.',
+    alt: 'Муллиган в Hearthstone: три карты на выбор, над ними оценки трекера.',
     overlay: 'Оверлей', pause: 'Остановить ролик', play: 'Показать ролик',
     shots: [
       { question: 'Какие карты оставить?', answer: 'Над каждой видны оценка и вклад в победы.' },
       { question: 'Что осталось в колоде?', answer: 'Список показывает, сколько копий ещё не вышло.' },
-      { question: 'Когда он взял эту карту?', answer: 'Номер хода стоит под каждой картой соперника.' },
+      { question: 'Когда он взял эту карту?', answer: 'Под картами соперника стоит номер хода.' },
       { question: 'Что у него за колода?', answer: 'Трекер узнаёт её по сыгранным картам.' },
       { question: 'Какого героя выбрать?', answer: 'Над каждым видно его среднее место.' },
       { question: 'Кто выиграет этот бой?', answer: 'Шансы видны ещё до конца боя.' },
@@ -119,12 +119,12 @@ const EN: TrackerCopy = {
   news: 'Release news on Telegram (in Russian)',
   launch: 'Out in January 2027 for Windows, macOS and Linux',
   film: {
-    alt: 'Hearthstone mulligan: three cards to choose from with tracker grades above them and the deck list on the right.',
+    alt: 'Hearthstone mulligan: three cards to choose from with tracker grades above them.',
     overlay: 'Overlay', pause: 'Stop the film', play: 'Play the film',
     shots: [
       { question: 'Which cards do I keep?', answer: 'Every card shows its grade and its effect on your win rate.' },
       { question: 'What is left in my deck?', answer: 'The list shows how many copies are still to come.' },
-      { question: 'When did they draw it?', answer: 'The turn is under every card in their hand.' },
+      { question: 'When did they draw it?', answer: 'The turn number is under the cards in their hand.' },
       { question: 'What deck is that?', answer: 'The tracker knows it from the cards played.' },
       { question: 'Which hero do I pick?', answer: 'The average place is above every hero.' },
       { question: 'Who wins this fight?', answer: 'The odds are there before it ends.' },

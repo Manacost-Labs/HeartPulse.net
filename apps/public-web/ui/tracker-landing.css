@@ -161,9 +161,9 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
 .tf .tf-stage { width: 100%; height: clamp(560px, 100svh - 68px, 66vw); max-height: none; aspect-ratio: auto; border-radius: 0; }
 .tf-layer { position: absolute; inset: 0; opacity: 0; transition: opacity var(--motion-slow) var(--motion-ease); }
 .tf-layer[data-shown='true'] { opacity: 1; }
-/* The camera never stands still: a slow push towards the answer. */
-.tf-layer { transform-origin: 50% 0; }
-.tf[data-playing] .tf-layer[data-shown='true'] { animation: tf-push calc(var(--shot) * 2) linear both; }
+/* The camera never stands still while the film plays. A pause or a cut freezes the push where it is. */
+.tf-layer { transform-origin: 50% 0; animation: tf-push calc(var(--shot) * 3) linear infinite alternate paused; }
+.tf[data-playing] .tf-layer[data-shown='true'] { animation-play-state: running; }
 @keyframes tf-push { to { transform: scale(1.06); } }
 .tf-stage::before,
 .tf-stage::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; transition: opacity var(--motion-slow) var(--motion-ease); }

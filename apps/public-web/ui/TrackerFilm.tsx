@@ -55,19 +55,13 @@ export function TrackerFilm({ lang, copy, title, children }: {
 
   // The other tables wait until the page has loaded: they must not slow the first screen down.
   useEffect(() => {
-    let timer = 0;
-    const begin = () => {
-      timer = window.setTimeout(() => {
-        setLoaded(true);
-        if (!taken.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);
-      }, PICTURE_MS);
-    };
-    if (document.readyState === 'complete') begin();
-    else addEventListener('load', begin, { once: true });
-    return () => {
-      clearTimeout(timer);
-      removeEventListener('load', begin);
-    };
+    const timer = setInterval(() => {
+      if (document.readyState !== 'complete') return;
+      clearInterval(timer);
+      setLoaded(true);
+      if (!taken.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);
+    }, PICTURE_MS);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -101,7 +95,7 @@ export function TrackerFilm({ lang, copy, title, children }: {
       const board = next && stageRef.current?.querySelector<HTMLImageElement>(
         `[data-scene="${shots[next - 1].scene}"] [data-board="${shots[next - 1].board}"] img`,
       );
-      if (board && !board.naturalWidth) {
+      if (board && !board.complete) {
         timer = window.setTimeout(cut, PICTURE_MS);
         return;
       }
@@ -156,12 +150,12 @@ export function TrackerFilm({ lang, copy, title, children }: {
       </div>
       <div className="tf-words">
         <div className="tf-title" data-shown={shot === 0}>{title}</div>
-        {/* The same questions are the names of the buttons below. */}
+        {/* The buttons below carry the same words: the question is the name, the answer the description. */}
         <div className="tf-questions" aria-hidden="true">
           {copy.shots.map(({ question, answer }, index) => (
             <div key={question} data-shown={shot === index + 1}>
               <p><Words text={question} /></p>
-              <p className="tf-answer" data-shown={answered}>{answer}</p>
+              <p id={`tf-${lang}-${index}`} className="tf-answer" data-shown={answered}>{answer}</p>
             </div>
           ))}
         </div>
@@ -174,7 +168,7 @@ export function TrackerFilm({ lang, copy, title, children }: {
         <ul>
           {copy.shots.map(({ question }, index) => (
             <li key={question} data-state={shot === index + 1 ? 'now' : shot > index + 1 ? 'past' : undefined}>
-              <button type="button" aria-label={question} aria-pressed={shot === index + 1} onClick={() => choose(shot === index + 1 && !playing ? 0 : index + 1)} />
+              <button type="button" aria-label={question} aria-describedby={`tf-${lang}-${index}`} aria-pressed={shot === index + 1} onClick={() => choose(shot === index + 1 && !playing ? 0 : index + 1)} />
             </li>
           ))}
         </ul>

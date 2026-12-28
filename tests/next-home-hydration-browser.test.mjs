@@ -135,6 +135,8 @@ test('tracker landing hydrates without statistics, moves over its game scenes, s
     // Reduced motion: no tour, no hidden overlay, no transitions.
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.goto(pilot.origin, { waitUntil: 'load' });
+    // The other tables appear in the very step that would have started the film.
+    await page.waitForSelector(`${RU} .tf-layer:nth-child(2)`);
     assert.deepEqual(await page.$eval(`${RU} .tf`, film => [film.dataset.shot, film.dataset.playing ?? null]), ['0', null]);
     await page.$eval(`${MATCH} .ts-stage`, element => element.scrollIntoView({ block: 'center' }));
     const still = await page.$eval(`${MATCH} .ts`, scene => ({
