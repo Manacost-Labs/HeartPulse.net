@@ -6,7 +6,7 @@ export type Tier = 'A' | 'B' | 'E';
 export type OfferedCard = { id: string; name: string; tier: Tier; score: number };
 
 export type ArenaCopy = ModeCopy & {
-  /** The three cards of the first screen; `caption` says what the medal over them means. */
+  /** The three cards of the first screen; `grade` reads the medal over a card aloud. */
   offer: { cards: OfferedCard[]; grade: (card: OfferedCard) => string; panelAlt: string };
   draft: { title: string; lead: string; points: Point[]; beta: string };
   panels: { title: string; lead: string; items: Partial<Record<PanelId, Point>> };

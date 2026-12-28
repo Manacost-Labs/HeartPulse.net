@@ -98,7 +98,7 @@ test('the pages of the tracker fit every screen, speak one language and lead onl
   }
 });
 
-test('the grades of the Arena page are the ones its text names', () => {
+test('both languages of the Arena page show the same cards and grades', () => {
   const copy = readFileSync(new URL('../apps/public-web/ui/trackerArenaCopy.ts', import.meta.url), 'utf8');
   const cards = [...copy.matchAll(/id: '([^']+)', name: '[^']+', tier: '([A-Z])', score: (\d+)/g)].map(([, id, tier, score]) => `${id} ${tier} ${score}`);
   assert.equal(cards.length, 6);

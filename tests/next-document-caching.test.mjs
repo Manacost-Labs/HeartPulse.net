@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { isPublicHomeDocument, publicDocumentHeaders, PUBLIC_DOCUMENT_CACHE_CONTROL,
-  PUBLIC_DOCUMENT_RESPONSE_HEADERS } from '../apps/public-web/documentCaching.mjs';
+  PUBLIC_DOCUMENT_RESPONSE_HEADERS, trackerDocumentHeaders } from '../apps/public-web/documentCaching.mjs';
 
 // Next matches `headers()` sources with this matcher (strict trailing slash).
 const { getPathMatch } = createRequire(import.meta.url)('next/dist/shared/lib/router/utils/path-match');
@@ -26,6 +26,17 @@ test('anonymous public route families may be restored from the back/forward cach
   for (const path of ['/articles/', '/contests/', '/gallery/', '/guides-archive/', '/guides-archive/some-guide/']) {
     assert.ok(cached(path), `${path} must send ${PUBLIC_DOCUMENT_CACHE_CONTROL}`);
   }
+});
+
+test('the prerendered tracker pages allow the edge copy and leave the browser caching to Next', () => {
+  const tracker = trackerDocumentHeaders().map(rule => ({ ...rule, match: getPathMatch(rule.source, { strict: true, removeUnnamedParams: true }) }));
+  const headers = path => tracker.filter(rule => rule.match(path) !== false).flatMap(rule => rule.headers);
+  const edge = { key: 'X-HearthPulse-Edge-Cache', value: 'anonymous' };
+  for (const path of ['/tracker/battlegrounds/', '/tracker/arena/']) assert.deepEqual(headers(path), [edge], path);
+  for (const path of ['/en/', '/en/tracker/battlegrounds/', '/en/tracker/arena/']) {
+    assert.deepEqual(headers(path), [edge, { key: 'Content-Language', value: 'en' }], path);
+  }
+  for (const path of ['/', '/en/me/', '/tracker/', '/tracker/other/', '/en/faq/', '/me/']) assert.deepEqual(headers(path), [], path);
 });
 
 test('cookie-dependent, account, API and prerendered documents keep their own caching', () => {
@@ -59,7 +70,7 @@ test('the home page is public, its login query is the account page', () => {
 // rejects any cookie read, header forwarding of cookies or the admin check.
 const root = resolve(import.meta.dirname, '..');
 const app = join(root, 'apps/public-web/app');
-const FAMILY_DIRECTORIES = ['articles', 'contests', 'gallery', 'guides-archive'];
+const FAMILY_DIRECTORIES = ['articles', 'contests', 'gallery', 'guides-archive', 'en', 'tracker'];
 const COOKIE_READ = [/\bcookies\s*\(/, /adminAccess/, /get\(\s*['"]cookie['"]\s*\)/, /\bheaders\.cookie\b/, /\bdraftMode\s*\(/];
 
 function files(directory) {

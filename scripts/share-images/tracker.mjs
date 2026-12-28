@@ -38,7 +38,7 @@ export const TRACKER = {
   },
   arena: {
     ru: { lang: 'ru', title: 'Трекер<br>для Арены', subtitle: 'Оценка карт прямо на драфте', art: offer('ru'), ground: '#241808' },
-    en: { lang: 'en', title: 'Arena draft<br>helper', subtitle: 'Card grades right on the draft', art: offer('en'), ground: '#241808' },
+    en: { lang: 'en', title: 'Arena<br>tracker', subtitle: 'Card grades right on the draft', art: offer('en'), ground: '#241808' },
   },
 };
 
