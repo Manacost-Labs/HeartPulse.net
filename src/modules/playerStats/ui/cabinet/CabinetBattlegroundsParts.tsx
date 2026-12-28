@@ -3,7 +3,6 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import {
   CABINET_LOW_SAMPLE,
   DEFAULT_HERO_SORT,
-  heroTopHalfRate,
   nextHeroSort,
   sortHeroes,
   type HeroSort,
@@ -11,7 +10,7 @@ import {
 } from '../../model/cabinetBattlegrounds';
 import { cabinetHref, type CabinetFilters } from '../../model/cabinetRoutes';
 import { cardImageUrl, formatNumber, formatPercent, formatSigned } from '../../model/format';
-import { heroPickRate } from '../../model/heroTable';
+import { heroPickRate, heroTopHalfRate } from '../../model/heroTable';
 import type { GlobalAvailability, HeroStats } from '../../model/stats';
 import { VsGlobal } from '../VsGlobal';
 import './CabinetBattlegrounds.css';
@@ -75,13 +74,14 @@ export function CabinetCombatTurns({ own, global, label }: {
   );
 }
 
-type Column = { key: HeroSortKey; label: string };
+/** `wide`: a phone leaves the column to the hero's page. */
+type Column = { key: HeroSortKey; label: string; wide?: boolean };
 
 function SortHeader({ column, sort, onSort }: { column: Column; sort: HeroSort; onSort: (key: HeroSortKey) => void }) {
   const active = sort.key === column.key;
   const Icon = !active ? ArrowUpDown : sort.direction === 'asc' ? ArrowUp : ArrowDown;
   return (
-    <th scope="col" aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
+    <th scope="col" data-wide={column.wide || undefined} aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
       <button type="button" onClick={() => onSort(column.key)}>{column.label}<Icon size={13} aria-hidden="true" /></button>
     </th>
   );
@@ -102,12 +102,14 @@ export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
 }) {
   const [sort, setSort] = useState<HeroSort>(DEFAULT_HERO_SORT);
   const rows = useMemo(() => sortHeroes(heroes, sort), [heroes, sort]);
+  // Not every game comes with a rating; a column of dashes tells nothing, and a phone shows the top-4 share instead.
+  const rated = heroes.some(hero => hero.netRating !== null);
   const columns: Column[] = [
     { key: 'games', label: 'Игр' },
     { key: 'averagePlacement', label: 'Среднее место' },
-    { key: 'top4', label: duos ? 'Топ-2' : 'Топ-4' },
-    { key: 'netRating', label: 'Рейтинг' },
-    { key: 'pickRate', label: 'Выбор' },
+    { key: 'top4', label: duos ? 'Топ-2' : 'Топ-4', wide: rated },
+    ...(rated ? [{ key: 'netRating' as const, label: 'Рейтинг' }] : []),
+    { key: 'pickRate', label: 'Выбор', wide: true },
   ];
   const onSort = (key: HeroSortKey) => setSort(current => nextHeroSort(current, key));
   const hrefFilters = { period: filters.period, duos: filters.duos, mmr: filters.mmr };
@@ -137,9 +139,9 @@ export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
                   {formatNumber(hero.averagePlacement, 2)}
                   {withGlobal ? <VsGlobal own={hero.averagePlacement} global={hero.global?.averagePlacement ?? null} digits={2} lowerIsBetter /> : null}
                 </td>
-                <td>{formatPercent(heroTopHalfRate(hero))}</td>
-                <td data-tone={signTone(hero.netRating)}>{formatSigned(hero.netRating)}</td>
-                <td>
+                <td data-wide={rated || undefined}>{formatPercent(heroTopHalfRate(hero))}</td>
+                {rated ? <td data-tone={signTone(hero.netRating)}>{formatSigned(hero.netRating)}</td> : null}
+                <td data-wide>
                   {pick === null ? '—' : formatPercent(pick)}
                   {withGlobal ? <VsGlobal own={pick} global={hero.global?.pickRatePercent ?? null} unit="%" /> : null}
                 </td>

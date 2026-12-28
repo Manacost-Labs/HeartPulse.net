@@ -82,11 +82,11 @@
   .player-cabinet-turns__value { font-size: 11px; }
   .player-cabinet-turns__columns { gap: 2px; }
 }
-/* A phone sees the hero, games, average place and rating at once; the top-4 share and the pick rate are on the hero's page. */
+/* A phone sees the hero, games, average place and rating (the top-4 share while no game has a rating) at once; the rest is on the hero's page. */
 @media (max-width: 599px) {
   .player-cabinet-table table { min-width: 0; }
   .player-cabinet-table :is(th, td) { padding-inline: 4px; }
-  .player-cabinet-table :is(th, td):is(:nth-child(4), :nth-child(6)) { display: none; }
+  .player-cabinet-table :is(th, td)[data-wide] { display: none; }
   .player-cabinet-table :is(thead th:first-child, tbody th) { min-width: 0; }
   .player-cabinet-table thead th { white-space: normal; }
   .player-cabinet-table thead button { gap: 2px; text-align: right; }

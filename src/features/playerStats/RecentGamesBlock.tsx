@@ -124,7 +124,7 @@ export function RecentArenaGames({ games, text = PROFILE_STATS_TEXT.ru }: { game
       result: RESULT_LABELS[game.result],
       tone: game.result,
       main: <><ClassName playerClass={game.playerClass} /><Opponent><ClassName playerClass={game.opponentClass} /></Opponent></>,
-      facts: `${game.gameNumber}-я игра забега${game.underground ? ', Подземелье' : ''}`,
+      facts: `${game.gameNumber}-я игра забега${game.underground ? ', Подпольная арена' : ''}`,
     })} />
   );
 }

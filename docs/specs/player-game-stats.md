@@ -80,8 +80,10 @@ invalid statistics field.
   (`ratingMoves`; a next game from 0 or more than 500 points away is a season
   reset and is left out).
 - `anomalyCardId`: card id or null.
-- `races`: at most 6 of `BEAST`, `DEMON`, `DRAGON`, `ELEMENTAL`, `MECHANICAL`,
-  `MURLOC`, `NAGA`, `PIRATE`, `QUILBOAR`, `UNDEAD`.
+- `races`: at most 6 of `ABERRATION`, `BEAST`, `DEMON`, `DRAGON`, `ELEMENTAL`,
+  `MECHANICAL`, `MURLOC`, `NAGA`, `PIRATE`, `QUILBOAR`, `UNDEAD`. A tribe name
+  the server does not know yet is left out and the game keeps its statistics;
+  anything that is not a tribe name fails the field.
 - `tavernTier`: 1–7.
 - `finalBoard.minions`: at most 7 `{ cardId, attack, health, golden }`;
   attack and health 0–100 000.
@@ -105,7 +107,10 @@ Card ids match `[A-Za-z0-9_]{2,64}`.
 - `heroCardId`, `opponentHeroCardId`: optional card ids.
 - `deckCode`: optional deck string, 4–256 base64 characters.
 - `deckName`, `archetype`, `opponentArchetype`: optional text, at most 80
-  characters, no control characters.
+  characters, no control characters. The app sends HSGuru's English archetype
+  names, versions before 0.16 sent Russian ones. Answers give an English name in
+  the site's Russian (the archetype dictionary, `service/archetypeNames.ts`); a
+  name with Cyrillic letters stays as sent. The stored event keeps what came.
 - `wentFirst`: boolean or null; `false` means the player had the coin.
 - `rankBefore`, `rankAfter`: `{ starLevel, stars, legendRank }` or null;
   `starLevel` 1–51 as the client counts it (Bronze 10 = 1 … Diamond 1 = 50,

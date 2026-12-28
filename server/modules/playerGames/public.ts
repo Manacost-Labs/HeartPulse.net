@@ -8,6 +8,7 @@ export {
 } from './model/globalSources.js';
 export type { GlobalMmrFilter, PlayerStats } from './model/stats.js';
 export { statisticsFromEvent, validateStatisticsPayload } from './schema/gameSchema.js';
+export type { LoadArchetypeNames } from './service/archetypeNames.js';
 export { createPlayerStatsService, type PlayerStatsService } from './service/playerStats.js';
 export { createPlayerStatsRouter, type GlobalStatsEntitlement } from './routes/statsRoutes.js';
 export { buildYearReview, yearReviewOpen, type YearReview } from './service/yearReview.js';

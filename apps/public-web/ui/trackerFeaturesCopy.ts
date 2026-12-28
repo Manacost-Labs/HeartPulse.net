@@ -6,6 +6,7 @@ export type WindowPage = 'standard' | 'battlegrounds' | 'arena' | 'collection' |
 export type FeaturesCopy = {
   panels: { title: string; lead: string; items: Record<PanelId, { title: string; text: string }> };
   window: { title: string; lead: string; open: string; alt: string; note: string; pages: { id: WindowPage; title: string; text: string }[] };
+  profile: { title: string; lead: string; pageAlt: string; phoneAlt: string; note: string; points: { title: string; text: string }[] };
   all: { title: string; lead: string; groups: { title: string; items: string[] }[] };
 };
 
@@ -37,6 +38,18 @@ const RU: FeaturesCopy = {
       { id: 'collection', title: 'Коллекция', text: 'Сколько карт собрано в каждом дополнении и сколько пыли нужно до полного набора. Там же скины, монетки и рубашки.' },
       { id: 'history', title: 'История', text: 'Все партии с колодами и столами. Важные можно сохранить, любую найти по герою или колоде.' },
       { id: 'wrapped', title: 'Итоги', text: 'Месяц и год в цифрах: часы в игре, серия побед, любимый класс, колода и герой.' },
+    ],
+  },
+  profile: {
+    title: 'Ранг и колоды можно открыть и с телефона',
+    lead: 'Войдите в программу со своим профилем, и каждая партия сама появится в нём на сайте.',
+    pageAlt: 'Страница игрока на hearthpulse.net: процент побед, лучший ранг, время в игре и три колоды с графиками.',
+    phoneAlt: '«Моя статистика» на телефоне: рейтинг Полей сражений, ранг в Стандарте и Вольном.',
+    note: 'На снимках пример истории игр.',
+    points: [
+      { title: 'Своя статистика', text: 'Рейтинг и ранг по играм, колоды, герои и забеги Арены. У каждой партии есть своя страница.' },
+      { title: 'Ссылка для друзей', text: 'На странице нет почты и BattleTag. Статистика на ней видна, только если вы её открыли.' },
+      { title: 'Данные под контролем', text: 'Отправка выключается в программе, а всё присланное можно скачать или удалить в аккаунте.' },
     ],
   },
   all: {
@@ -83,6 +96,18 @@ const EN: FeaturesCopy = {
       { id: 'collection', title: 'Collection', text: 'How much of each set you own and how much dust completes it. Skins, coins and card backs are there too.' },
       { id: 'history', title: 'History', text: 'Every game with its deck or warband. Save the important ones and find any by hero or deck.' },
       { id: 'wrapped', title: 'Recap', text: 'Your month and year in numbers: hours played, win streak, favourite class, deck and hero.' },
+    ],
+  },
+  profile: {
+    title: 'Check your rank and decks from your phone',
+    lead: 'Sign in to the program with your profile, and every game shows up in it on the site by itself.',
+    pageAlt: 'A player’s page on hearthpulse.net: win rate, best rank, time played and three decks with charts.',
+    phoneAlt: 'My statistics on a phone: Battlegrounds rating, rank in Standard and Wild.',
+    note: 'The screenshots show a sample history. The profile pages are in Russian for now.',
+    points: [
+      { title: 'Your own stats', text: 'Rating and rank by game, decks, heroes and Arena runs. Every game has a page of its own.' },
+      { title: 'A link for friends', text: 'The page has no email and no BattleTag. It shows your stats only if you open them.' },
+      { title: 'Your data', text: 'Sending can be turned off in the program, and everything it sent can be downloaded or deleted in your account.' },
     ],
   },
   all: {

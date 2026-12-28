@@ -72,6 +72,9 @@ test('header numbers: the legend place moves to the caption, missing ranks are l
   assert.deepEqual(items.map(item => item.id), ['winrate', 'games', 'rank', 'time']);
   assert.equal(items[2].value, 'Легенда');
   assert.equal(items[2].caption, '№820');
+  const slipped = summaryItems({ ...standardFixture, summary: { ...standardFixture.summary, bestRank: legend,
+    currentRank: { ...legend, legendRank: 1507 } } }, text);
+  assert.match(slipped.find(item => item.id === 'rank')?.caption ?? '', /^№\d+, последний №1\D507$/, '«Легенда» stands once, in the value');
   const casual = summaryItems({ ...standardFixture, summary: { ...standardFixture.summary, bestRank: null, currentRank: null } }, text);
   assert.equal(casual.some(item => item.id === 'rank'), false);
   const battlegrounds = summaryItems(battlegroundsFixture, text);
@@ -83,4 +86,13 @@ test('placement shares mark the top half', () => {
   assert.deepEqual(shares.map(item => item.share), [50, 25, 25, 0, 0, 0, 0, 0]);
   assert.deepEqual(shares.map(item => item.top), [true, true, true, true, false, false, false, false]);
   assert.equal(placementShares([0, 0, 0, 0]).every(item => item.share === 0), true);
+});
+
+test('a deck names its class once when the archetype already carries it', () => {
+  const [deck] = standardFixture.decks;
+  const subtitle = (archetype: string | null) => deckCards({ ...standardFixture,
+    decks: [{ ...deck, playerClass: 'DEATHKNIGHT', deckName: 'Кровь и лёд', archetype }] })[0].subtitle;
+  assert.equal(subtitle('Рыцарь смерти Крови'), 'Рыцарь смерти Крови');
+  assert.equal(subtitle('Blood DK'), 'Рыцарь смерти, Blood DK');
+  assert.equal(subtitle(null), 'Рыцарь смерти');
 });

@@ -12,6 +12,7 @@ import {
   type StatsPeriod,
 } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
+import { archetypeNaming, withArchetypeNames, type LoadArchetypeNames, type NameArchetype } from './archetypeNames.js';
 import { buildArenaStats } from './arenaStats.js';
 import { countModes } from './availableModes.js';
 import { buildBattlegroundsStats, ratingMoves, type BattlegroundsGlobal } from './battlegroundsStats.js';
@@ -42,6 +43,8 @@ export type PlayerStatsDependencies = {
   resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   /** The account's web replays of these games (game event id → replay id); read on every answer, never cached. */
   replaysOfGames?: (userId: string, gameIds: string[]) => Record<string, string>;
+  /** The site's archetype names; without them the names stay as the app sent them. */
+  loadArchetypeNames?: LoadArchetypeNames;
   now?: () => number;
 };
 
@@ -53,7 +56,7 @@ const isGame = (read: PlayerGame | ArenaRunRecord): read is PlayerGame => 'mode'
  * `truncated` says the limit was reached. Not cached: callers cache what they derive.
  */
 function readStatisticsGames(loadEvents: LoadStatisticsEvents, now: number, userId: string, types: readonly GameEventType[],
-  period: StatsPeriod, until: number | null) {
+  period: StatsPeriod, until: number | null, name: NameArchetype) {
   const since = periodStart(period, until ?? now);
   const games: PlayerGame[] = [];
   const runs: ArenaRunRecord[] = [];
@@ -63,7 +66,7 @@ function readStatisticsGames(loadEvents: LoadStatisticsEvents, now: number, user
   for (const event of events) {
     const read = statisticsFromEvent(event, now);
     if (!read) continue;
-    if (isGame(read)) games.push(read);
+    if (isGame(read)) games.push(withArchetypeNames(read, name));
     else runs.push(read);
   }
   return { games, runs, truncated: events.length >= MAX_STATS_GAMES };
@@ -146,6 +149,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   }
 
   const results = createResultCache(now);
+  const naming = () => archetypeNaming(dependencies.loadArchetypeNames);
 
   return {
     /** Which tabs have data (`countModes`), cached like the statistics; `until` (exclusive) counts only earlier games. */
@@ -171,8 +175,11 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       return withReplays(dependencies.replaysOfGames, userId, value);
     },
 
-    readGames: (userId: string, types: readonly GameEventType[], period: StatsPeriod, until: number | null = null) =>
-      readStatisticsGames(dependencies.loadEvents, now(), userId, types, period, until),
+    readGames: async (userId: string, types: readonly GameEventType[], period: StatsPeriod, until: number | null = null) =>
+      readStatisticsGames(dependencies.loadEvents, now(), userId, types, period, until, await naming()),
+
+    /** The site's archetype names, for readers of a single game. */
+    naming,
 
     /** Localized card names, or none when the lookup is missing or fails. */
     cardNames: (cardIds: string[]) => attempt(resolveCardNames && (() => resolveCardNames(cardIds))).then(found => found ?? {}),
@@ -191,7 +198,8 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
 
   async function compute(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null,
     scope: PlayerStatsScope = null): Promise<PlayerStats> {
-      const { games, runs } = readStatisticsGames(dependencies.loadEvents, now(), userId, EVENT_TYPES[query.mode], query.period, until);
+      const name = await naming();
+      const { games, runs } = readStatisticsGames(dependencies.loadEvents, now(), userId, EVENT_TYPES[query.mode], query.period, until, name);
       if (query.mode === 'battlegrounds') {
         const queueGames = games.filter((game): game is Extract<PlayerGame, { mode: 'battlegrounds' }> =>
           game.mode === 'battlegrounds' && game.battlegrounds.duos === query.duos);
@@ -219,7 +227,8 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
         ? await attempt(constructedArchetypes && (() => cached(`meta:${format}`, () => constructedArchetypes(format))))
         : null;
       return buildConstructedStats(constructedGames, { mode: format, period: query.period,
-        global: { availability: availability(globalAllowed, Boolean(globalData?.length)) } }, globalData);
+        global: { availability: availability(globalAllowed, Boolean(globalData?.length)) } },
+        globalData?.map(item => ({ ...item, archetype: name(item.archetype) })) ?? null);
   }
 }
 

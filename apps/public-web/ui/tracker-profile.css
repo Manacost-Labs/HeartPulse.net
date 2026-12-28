@@ -1,0 +1,28 @@
+/* The profile on the site: the page for friends with the phone's statistics over its corner. */
+.tl-band--profile { --ground: #0f2019; }
+.tl-profile__stage { position: relative; padding: 0 12% clamp(28px, 4vw, 64px) 0; }
+.tl-profile img { display: block; width: 100%; height: auto; background: #0d0f12; }
+.tl-profile picture:first-child img { border-radius: 10px; box-shadow: 0 0 0 1px var(--tl-line); }
+.tl-profile picture:last-child { position: absolute; right: 0; bottom: 0; width: 24%; }
+.tl-profile picture:last-child img {
+  aspect-ratio: 39 / 76;
+  border: clamp(5px, 0.6vw, 9px) solid #23272f;
+  border-radius: clamp(20px, 2.4vw, 36px);
+  object-fit: cover;
+  object-position: 50% 0;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2), 0 28px 60px rgb(0 0 0 / 0.55);
+}
+/* Above the shadow of the phone. */
+.tl-profile ul { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(24px, 3vw, 48px); margin: clamp(28px, 3vw, 44px) 0 0; padding: 0; list-style: none; }
+.tl-profile li { margin: 0; }
+.tl-profile h3 { margin: 0 0 6px; color: var(--tl-ink); font: 600 22px/1.25 var(--tl-heading); text-shadow: none; }
+.tl-profile li p { color: var(--tl-soft); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.tl .tl-profile__note { margin-top: 20px; color: var(--tl-soft); font-size: 15px; line-height: 1.5; }
+
+@media (max-width: 767px) {
+  .tl-profile__stage { padding: 0; }
+  .tl-profile picture:first-child { display: none; }
+  .tl-profile picture:last-child { position: static; display: block; width: min(100%, 300px); margin-inline: auto; }
+  .tl-profile picture:last-child img { aspect-ratio: 39 / 66; border-width: 7px; border-radius: 30px; }
+  .tl-profile ul { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}

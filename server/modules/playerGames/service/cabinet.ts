@@ -14,6 +14,7 @@ import { gameRank, type PlayerGame } from '../model/game.js';
 import type { ArenaStats, BattlegroundsStats, ConstructedStats, GlobalMmrFilter, StatsPeriod } from '../model/stats.js';
 import { statisticsFromEvent } from '../schema/gameSchema.js';
 import { v1Lists } from '../schema/v1Lists.js';
+import { withArchetypeNames } from './archetypeNames.js';
 import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 import type { PlayerStatsService } from './playerStats.js';
 
@@ -110,11 +111,11 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
   const rows = new Map<string, { expiresAt: number; rows: HistoryGame[]; truncated: boolean }>();
 
   /** The account's history rows of one source and period, newest first, cached like the statistics answers. */
-  function rowsOf(userId: string, source: HistorySource, period: StatsPeriod) {
+  async function rowsOf(userId: string, source: HistorySource, period: StatsPeriod) {
     const key = `${userId}|${source}:${period}`;
     const hit = rows.get(key);
     if (hit && hit.expiresAt > stats.now()) return hit;
-    const { games, truncated } = stats.readGames(userId, HISTORY_SOURCES[source], period);
+    const { games, truncated } = await stats.readGames(userId, HISTORY_SOURCES[source], period);
     const value = { expiresAt: stats.now() + ROWS_TTL_MS, truncated,
       rows: games.map(historyRow).sort((left, right) => right.startedAt - left.startedAt) };
     rows.set(key, value);
@@ -138,7 +139,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     },
 
     async history(userId: string, filters: GameHistoryFilters): Promise<GameHistoryPage> {
-      const source = rowsOf(userId, sourceOf(filters.mode), filters.period);
+      const source = await rowsOf(userId, sourceOf(filters.mode), filters.period);
       const matching = source.rows.filter(row => matches(row, filters));
       const start = (filters.page - 1) * HISTORY_PAGE_SIZE;
       const page = await present(userId, matching.slice(start, start + HISTORY_PAGE_SIZE));
@@ -153,8 +154,9 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     /** One game of this account; null for a missing id, another account's event, a run record or an event without statistics. */
     async game(userId: string, gameId: string): Promise<{ game: GameDetail; cards: Record<string, string>; cardMeta?: Record<string, BoardCardMeta> } | null> {
       const event = loadEvent?.(userId, gameId);
-      const read = event ? statisticsFromEvent(event, stats.now()) : null;
-      if (!event || !read || !('mode' in read)) return null;
+      const sent = event ? statisticsFromEvent(event, stats.now()) : null;
+      if (!event || !sent || !('mode' in sent)) return null;
+      const read = withArchetypeNames(sent, await stats.naming());
       const cardLists = cardListsOf(event.payload);
       const replayId = stats.replaysOf(userId, [read.id])[read.id] ?? null;
       const base = { id: read.id, startedAt: read.startedAt, durationSeconds: read.durationSeconds, result: read.result, turns: read.turns,
@@ -190,7 +192,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
       const [solo, duos, standard, wild, arena] = await Promise.all([
         load('battlegrounds'), load('battlegrounds', true), load('standard'), load('wild'), load('arena'),
       ]) as [BattlegroundsStats, BattlegroundsStats, ConstructedStats, ConstructedStats, ArenaStats];
-      const latest = await present(userId, rowsOf(userId, 'all', period).rows.slice(0, OVERVIEW_LATEST_GAMES));
+      const latest = await present(userId, (await rowsOf(userId, 'all', period)).rows.slice(0, OVERVIEW_LATEST_GAMES));
       const { runs, averageWins, gameWinrate, bestRun } = arena.summary;
       return {
         period,

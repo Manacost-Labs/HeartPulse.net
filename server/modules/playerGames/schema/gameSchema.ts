@@ -31,9 +31,16 @@ import {
 import { v1Lists } from './v1Lists.js';
 
 const RESULTS: readonly GameResult[] = ['win', 'loss', 'tie'];
+/** A tribe's name in the game data. One this list does not know yet (a new expansion's) is left out, the game stays. */
+const RACE_NAME = /^[A-Z][A-Z_]{1,31}$/;
 const DECK_CODE = /^[A-Za-z0-9+/=_-]{4,256}$/;
 
 type Payload = Record<string, unknown>;
+
+function knownRaces(value: unknown): string[] {
+  const named = list(value, 'races', 6, (race, field) => pattern(race, field, RACE_NAME));
+  return BATTLEGROUNDS_RACES.filter(race => named.includes(race));
+}
 
 function readBattlegrounds(input: Payload): BattlegroundsDetail {
   const duos = optionalBoolean(input.duos, 'duos', false) as boolean;
@@ -45,7 +52,7 @@ function readBattlegrounds(input: Payload): BattlegroundsDetail {
     ratingBefore: optionalInteger(input.ratingBefore, 'ratingBefore', 0, 30_000),
     ratingAfter: optionalInteger(input.ratingAfter, 'ratingAfter', 0, 30_000),
     anomalyCardId: optionalCardId(input.anomalyCardId, 'anomalyCardId'),
-    races: [...new Set(list(input.races, 'races', 6, (race, field) => oneOf(race, field, BATTLEGROUNDS_RACES)))].sort(),
+    races: knownRaces(input.races),
     tavernTier: optionalInteger(input.tavernTier, 'tavernTier', 1, 7),
     finalBoard: list(board.minions, 'finalBoard.minions', 7, (item, field) => {
       const minion = object(item, field);

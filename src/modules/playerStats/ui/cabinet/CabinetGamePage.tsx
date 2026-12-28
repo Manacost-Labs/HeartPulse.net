@@ -62,7 +62,7 @@ function header(game: GameDetail, names: Names): { kind: string; title: string }
   }
   const { playerClass, opponentClass } = game.mode === 'arena' ? game.arena : game.constructed;
   const kind = game.mode === 'arena'
-    ? `${game.arena.underground ? 'Подземелье' : MODE_LABELS.arena}, игра ${game.arena.gameNumber}`
+    ? `${game.arena.underground ? 'Подпольная арена' : MODE_LABELS.arena}, игра ${game.arena.gameNumber}`
     : `${MODE_LABELS[game.mode]}, ${game.constructed.ranked ? 'рейтинговая игра' : 'обычная игра'}`;
   return { kind, title: `${RESULT[game.result]}: ${CLASS_LABELS[playerClass]} против ${CLASS_GENITIVE[opponentClass]}` };
 }

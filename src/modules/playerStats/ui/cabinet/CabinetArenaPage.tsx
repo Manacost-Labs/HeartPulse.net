@@ -35,9 +35,9 @@ function ArenaSummary({ stats }: { stats: ArenaStats }) {
   const items: CabinetKpi[] = [
     { label: 'Забегов', value: formatNumber(summary.runs), caption: playing ? `${pluralRu(playing, 'идёт', 'идут', 'идут')} ${playing}` : undefined },
     { label: 'Среднее побед', value: formatNumber(summary.averageWins, 2), caption: regular?.runs && underground?.runs
-      ? `Арена ${formatNumber(regular.averageWins, 1)}, Подземелье ${formatNumber(underground.averageWins, 1)}` : undefined },
+      ? `Арена ${formatNumber(regular.averageWins, 1)}, Подпольная ${formatNumber(underground.averageWins, 1)}` : undefined },
     { label: 'Лучший забег', value: best ? score(best) : '—', caption: best ? CLASS_LABELS[best.playerClass] : undefined },
-    { label: 'Полных забегов', value: formatNumber(summary.fullRuns ?? summary.twelveWinRuns), caption: '5 побед на Арене, 12 в Подземелье' },
+    { label: 'Полных забегов', value: formatNumber(summary.fullRuns ?? summary.twelveWinRuns), caption: '5 побед на Арене, 12 на Подпольной' },
     { label: 'Винрейт игр', value: formatPercent(summary.gameWinrate), tone: toneAgainst(summary.gameWinrate, 50),
       caption: formatRecord({ games: stats.games, wins: summary.wins, ties: stats.games - summary.wins - summary.losses }) },
     { label: 'В игре', value: formatDuration(summary.timePlayedSeconds) },
@@ -69,7 +69,7 @@ function RunTags({ run }: { run: ArenaRun }) {
   if (!run.underground && run.complete) return null;
   return (
     <span className="player-cabinet-tags">
-      {run.underground ? <span className="player-cabinet-tag">Подземелье</span> : null}
+      {run.underground ? <span className="player-cabinet-tag">Подпольная</span> : null}
       {run.complete ? null : <span className="player-cabinet-tag">идёт</span>}
     </span>
   );

@@ -6,6 +6,7 @@ import { preload } from 'react-dom';
 import { TrackerFilm } from './TrackerFilm';
 import { TrackerHeader } from './TrackerHeader';
 import { TrackerPanels } from './TrackerPanels';
+import { TrackerProfile } from './TrackerProfile';
 import { TrackerProfileLink } from './TrackerProfileLink';
 import { TrackerReplayDemo } from './TrackerReplayDemo';
 import { TrackerScene } from './TrackerScene';
@@ -86,13 +87,18 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
         <TrackerWindow lang={lang} copy={features.window} />
       </section>
 
+      <section id={`tracker-profile-${lang}`} className="tl-band tl-band--profile">
+        <Head title={features.profile.title} lead={features.profile.lead} />
+        <TrackerProfile copy={features.profile} />
+        <Actions copy={copy} />
+      </section>
+
       <section id={`tracker-move-${lang}`} className="tl-band tl-band--move">
         <div className="tl-move">
           <div>
             <h2>{copy.move.title}</h2>
             <p className="tl-proof"><strong>{copy.move.proof.value}</strong> {copy.move.proof.text}</p>
             {copy.move.text.map(text => <p key={text}>{text}</p>)}
-            <Actions copy={copy} />
           </div>
           <img src={sceneFile(`move-${lang}.webp`)} width={920} height={454} alt={copy.move.alt} loading="lazy" decoding="async" />
         </div>
@@ -117,7 +123,7 @@ export function TrackerHome({ lang }: { lang: LandingLang }) {
 
       <section id={`tracker-all-${lang}`} className="tl-band tl-band--all">
         <Head title={features.all.title} lead={features.all.lead} />
-        <div className="tl-all">
+        <div className="tl-all" role="region" aria-label={features.all.title} tabIndex={0}>
           {features.all.groups.map(group => (
             <div key={group.title}>
               <h3>{group.title}</h3>

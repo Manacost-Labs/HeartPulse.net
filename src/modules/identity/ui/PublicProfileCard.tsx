@@ -72,11 +72,10 @@ export default function PublicProfileCard({ profile, onCopyLink, signedIn = fals
       {children}
       <section className="public-profile__about" aria-labelledby="public-profile-about">
         <div className="public-profile__about-text">
-          <h2 id="public-profile-about">Статистика Hearthstone на русском</h2>
+          <h2 id="public-profile-about">Такая страница есть у каждого аккаунта</h2>
           <p>
-            Мета, тир-листы и матчапы Стандарта, Арены и Полей сражений. Такая страница есть у каждого
-            аккаунта: ник, месяц регистрации и значок подписчика, а статистика и колоды — если игрок их открыл.
-            Без почты и контактов.
+            Партии присылает трекер HearthPulse, из них складываются колоды, матчапы, ранг и рейтинг. Другие
+            увидят их, только если вы откроете статистику. Почты и контактов здесь нет.
           </p>
         </div>
         <a className="public-profile__cta" href="/?login">{signedIn ? 'Мой кабинет' : 'Создать свой профиль'}</a>

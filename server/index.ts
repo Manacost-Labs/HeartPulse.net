@@ -7076,7 +7076,7 @@ const applicationAuth = registerApplicationAuth({
 // One Russian card name map for the statistics and the web replays.
 const ruCardNames = createCardNameLookup({ url: HEARTHSTONE_RU_CARDS_URL });
 const playerStats = registerPlayerGames({ app, userAuth, setPrivateNoStore,
-  resolvePublicStatsOwner: publicProfileId => findPublicStatsOwner(db(), publicProfileId),
+  resolvePublicStatsOwner: publicProfileId => findPublicStatsOwner(db(), publicProfileId), loadArchetypeNames: async () => { const { map } = await getStandardArchetypeTranslations(); return name => archetypeLabel(name, map); },
   loadEvents: (userId, query) => trackerEvents.listEvents(userId, query), loadEvent: (userId, eventId) => trackerEvents.getEvent(userId, eventId),
   countEventsByField: (userId, type, minSchemaVersion, field, until) => trackerEvents.countEventsByField(userId, type, minSchemaVersion, field, until),
   hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, resolveCardIds: ruCardNames.cardIdsByDbf,

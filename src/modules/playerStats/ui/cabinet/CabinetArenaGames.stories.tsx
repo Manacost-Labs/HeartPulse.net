@@ -32,7 +32,7 @@ function Body({ page, onPage, setFilters }: { page: Page } & Handlers) {
       const filters = parseCabinetFilters('?period=30');
       return (
         <>
-          <CabinetPageHeader title="Арена" description="Забеги, классы и средние победы на Арене и в Подземелье." />
+          <CabinetPageHeader title="Арена" description="Забеги, классы и средние победы на Арене и Подпольной арене." />
           <CabinetFilters period={filters.period} onPeriod={noop} />
           <CabinetArenaBody stats={ARENA_STATS_FIXTURE} latest={ARENA_HISTORY_FIXTURE} filters={filters} />
         </>

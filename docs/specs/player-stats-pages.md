@@ -184,7 +184,9 @@ Data: `GET /api/account/game-stats/overview?period=` (one request).
   average place, top-4 share, current rating and its change (a player of Duos
   only gets the Duos numbers with «Топ-2» and a link to Duos); Стандарт and
   Вольный — games, win rate, «Последний ранг» (the app sends the rank before a
-  game, so it trails by one) and best rank; Арена — runs, average wins, best
+  game, so it trails by one) and best rank. When no game of the period carries a
+  rating or a rank, the card leads with the average place or the win rate and
+  counts wins in place of the best rank; Арена — runs, average wins, best
   run, game win rate. A mode without games in the period
   shows «Нет игр за период» and still links to its page.
 - «Рейтинг и ранг»: the Solo and the Duos rating line (`RatingTimeline` data
@@ -210,7 +212,8 @@ Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
 - «Распределение мест» (`PlacementBars` with the average marker) and «Рейтинг
   по играм» (`RatingTimeline`, at least two points) side by side from 1180 px.
 - «Ваши герои»: a table of every hero of the answer — games, average place,
-  top-4 (top-2) share, net rating, pick rate (only from games whose client
+  top-4 (top-2) share, net rating (no such column while no game has a rating),
+  pick rate (only from games whose client
   reported the offered heroes); combat win rate by turn is on the hero page. Any
   number column sorts by a click on its header (`aria-sort`; the first click
   puts the best first, the next flips; a hero without the value stays last); the

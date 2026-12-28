@@ -466,8 +466,10 @@ html[data-hp-viewer='remembered'] .tl [data-viewer='guest'] { display: none; }
   .tl-window__pages li > div { grid-column: 1 / -1; grid-row: 9; grid-template-rows: 1fr; padding-top: 4px; transition: none; }
   .tl .tl-window__pages p { padding-bottom: 0; }
 
-  .tl-all { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .tl-all li { padding: 5px 0; }
+  .tl-band--all .tl-all { display: flex; gap: 28px; padding: 0 var(--tl-gutter) 8px; }
+  .tl-all > div { flex: 0 0 min(76vw, 300px); scroll-snap-align: start; }
+  .tl-all li { padding: 6px 0; }
+  .tl-band--all .tl-all,
   .tl-band--panels .tl-panels,
   .tl-band--themes .tl-themes {
     width: 100%;
