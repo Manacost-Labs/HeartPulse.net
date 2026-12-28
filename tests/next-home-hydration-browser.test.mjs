@@ -6,9 +6,11 @@ import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 const RU = '.app-landing__copy--ru';
 const MATCH = `${RU} .tl-band--match`;
 const BATTLEGROUNDS = `${RU} .tl-band--battlegrounds`;
+const HEADER = '#tracker-ru .tl-header';
+const MENU = '#tracker-menu-ru';
 const stop = (band, number) => `${band} .ts-stops li:nth-child(${number}) button`;
 
-test('tracker landing hydrates without statistics, moves over its game scenes and opens the account', async () => {
+test('tracker landing hydrates without statistics, moves over its game scenes, shows the program and opens the account', async () => {
   const pilot = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true });
   let browser;
   try {
@@ -41,7 +43,7 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     await page.setViewport({ width: 1440, height: 900 });
     await page.goto(pilot.origin, { waitUntil: 'load' });
     // The overlay of the first screen can be switched off and on.
-    const medal = `${RU} [data-piece="card-1"]`;
+    const medal = `${RU} .ts--hero [data-piece="card-1"]`;
     await page.click(`${RU} .ts-switch`);
     await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).visibility === 'hidden', {}, medal);
     await page.click(`${RU} .ts-switch`);
@@ -68,7 +70,7 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     await page.click(stop(MATCH, 2));
     await page.waitForFunction(selector => !document.querySelector(selector), {}, `${MATCH} li[data-active]`);
 
-    // The hero pick has its own table; the enemy warband opens only at its stop.
+    // The hero pick has its own table; the enemy warband opens only at its stop, over the place of the odds.
     const shown = piece => page.$eval(`${BATTLEGROUNDS} [data-piece="${piece}"]`, element => element.dataset.shown);
     await page.$eval(`${BATTLEGROUNDS} .ts-stage`, element => element.scrollIntoView({ block: 'center' }));
     await page.click(stop(BATTLEGROUNDS, 1));
@@ -76,7 +78,24 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     assert.equal(await shown('odds'), 'false');
     await page.click(stop(BATTLEGROUNDS, 3));
     await page.waitForSelector(`${BATTLEGROUNDS} [data-piece="table"][data-shown="true"]`);
-    assert.deepEqual([await shown('odds'), await shown('hero-1')], ['true', 'false']);
+    assert.deepEqual([await shown('odds'), await shown('hero-1')], ['false', 'false']);
+    await page.click(stop(BATTLEGROUNDS, 2));
+    await page.waitForSelector(`${BATTLEGROUNDS} [data-piece="odds"][data-shown="true"]`);
+
+    // The window of the program loads a page only when somebody asks for it; the picture opens in full size.
+    const pages = `${RU} .tl-window__pages li`;
+    assert.equal((await page.$$(`${RU} .tl-window__stage picture`)).length, 1);
+    await page.$eval(`${pages}:nth-child(3) button`, button => button.scrollIntoView({ block: 'center' }));
+    await page.click(`${pages}:nth-child(3) button`);
+    await page.waitForSelector(`${pages}:nth-child(3)[data-active]`);
+    await page.waitForFunction(selector => {
+      const image = document.querySelector(selector);
+      return image?.complete && image.naturalWidth > 0 && image.currentSrc.includes('/arena-ru-');
+    }, {}, `${RU} .tl-window__stage picture[data-shown="true"] img`);
+    assert.equal((await page.$$(`${RU} .tl-window__stage picture[data-shown="true"]`)).length, 1);
+    const full = await page.$eval(`${RU} .tl-window__stage`, link => link.href);
+    assert.match(full, /\/main_assets\/app\/window\/arena-ru-2520\.avif$/);
+    assert.equal((await fetch(full)).status, 200);
 
     // The 3D player loads only on a press, with the made-up fight that the site itself serves.
     assert.equal(await page.$('.tl-replay iframe'), null);
@@ -111,17 +130,55 @@ test('tracker landing hydrates without statistics, moves over its game scenes an
     assert.deepEqual(still, { entrance: 'still', touring: null, moves: false, deck: 'visible' });
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
 
-    // The phone drawer keeps the dark shell instead of red leather.
-    await page.setViewport({ width: 390, height: 844, hasTouch: true });
-    await page.evaluate(() => scrollTo(0, 0));
-    await page.click('.arena-mobile-nav-toggle');
-    await page.waitForSelector('.arena-mobile-menu', { visible: true });
-    const drawerBg = await page.$eval('.arena-mobile-menu', el => getComputedStyle(el).backgroundImage);
-    assert.equal(drawerBg, 'none', 'landing mobile drawer must not render red leather texture');
-    await page.keyboard.press('Escape');
-    await page.setViewport({ width: 1440, height: 900 });
+    // The landing has a bar of its own: the menu shows the table a feature lives on and leads the camera to it.
+    await page.goto(pilot.origin, { waitUntil: 'load' });
+    assert.deepEqual(await page.$$eval('.arena-sidebar, .arena-mobile-topbar', nodes => nodes.map(node => node.checkVisibility())), [false, false]);
+    await page.click(`${HEADER}__features`);
+    await page.waitForSelector(MENU, { visible: true });
+    const names = await page.$$eval(`${MENU} a[href="#tracker-scene-battlegrounds-ru"]`, links => links.map(link => link.textContent));
+    assert.deepEqual(names, ['Выбор героя', 'Шансы на бой', 'Стол соперника', 'Лобби']);
+    const warband = `${MENU} .tl-menu__group:nth-child(2) li:nth-child(3) a`;
+    await page.hover(warband);
+    await page.waitForSelector(`${MENU} .tl-menu__layer[data-shown="true"] [data-piece="table"][data-shown="true"]`);
+    await page.click(warband);
+    await page.waitForSelector(MENU, { hidden: true });
+    await page.waitForSelector(`${BATTLEGROUNDS} .ts-stops li:nth-child(3)[data-active]`);
+    await page.waitForFunction(selector => {
+      const box = document.querySelector(selector).getBoundingClientRect();
+      return box.top < innerHeight && box.bottom > 0;
+    }, {}, `${BATTLEGROUNDS} .ts-stage`);
+    // The bar leaves while the reader goes down and comes back on the way up.
+    // Each step waits for its own scroll event, or two steps would arrive as one.
+    const scrollStep = top => page.evaluate(step => new Promise(resolve => {
+      addEventListener('scroll', () => resolve(), { once: true });
+      scrollBy({ top: step, behavior: 'instant' });
+    }), top);
+    await scrollStep(600);
+    await page.waitForSelector(`${HEADER}[data-hidden]`);
+    await scrollStep(-200);
+    await page.waitForSelector(`${HEADER}:not([data-hidden])`);
+
+    // Changing the language in the bar keeps the reader where they are.
+    const place = await page.evaluate(() => scrollY);
+    // The bar slides in; a click before it stops would miss it.
+    const settled = bar => page.waitForFunction(selector => {
+      const header = document.querySelector(selector);
+      return header.getBoundingClientRect().top >= 0 && header.getAnimations().length === 0;
+    }, {}, bar);
+    await settled(HEADER);
+    await page.click(`${HEADER}__lang`);
+    await page.waitForSelector('#tracker-en', { visible: true });
+    assert.ok(await page.evaluate(() => scrollY) > place / 2, 'the language switch does not lead to the top');
+    await settled('#tracker-en .tl-header');
+    await page.click('#tracker-en .tl-header__lang');
+    await page.waitForSelector('#tracker-ru', { visible: true });
+
+    // Every link of the menus leads to a place on the page.
+    assert.deepEqual(await page.$$eval('.tl-header a[href^="#"]', links => links.filter(link => !document.querySelector(link.hash)).map(link => link.hash)), []);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.click(`${RU} .tracker-profile`);
-    await page.waitForFunction(() => location.search === '?login');
+    await page.waitForFunction(() => location.search === '?login=register');
+    await page.waitForSelector('.login-mode-tabs button:nth-child(2)[aria-pressed="true"]');
     await page.waitForSelector('input[type=email]');
     await page.waitForSelector('.global-search__input');
     assert.deepEqual(errors, []);
@@ -146,9 +203,51 @@ test('every scene and every text is readable without JavaScript', async () => {
     await page.goto(pilot.origin, { waitUntil: 'load' });
     const texts = await page.$$eval(`${RU} .ts-stops p`, nodes => nodes.map(node => getComputedStyle(node).visibility));
     assert.deepEqual(texts, Array(7).fill('visible'));
+    const pages = await page.$$eval(`${RU} .tl-window__pages p`, nodes => nodes.map(node => node.checkVisibility() && node.getBoundingClientRect().height > 0));
+    assert.deepEqual(pages, Array(6).fill(true));
     assert.equal(await page.$eval(`${MATCH} [data-piece="deck"]`, node => getComputedStyle(node).visibility), 'visible');
+    // The menu is a native popover and opens without scripts too.
+    await page.click(`${HEADER}__toggle`);
+    await page.waitForSelector(MENU, { visible: true });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(MENU, { hidden: true });
     await page.click('label[for="app-landing-en"]');
     assert.equal(await page.$eval('.app-landing__copy--en', node => getComputedStyle(node).display), 'block');
+  } finally {
+    await browser?.close();
+    await pilot.close();
+  }
+});
+
+test('a browser without popovers opens the menu too, and a remembered reader sees their own profile', async () => {
+  const pilot = await startPublicCardPilot({ pagesEnabled: true });
+  let browser;
+  try {
+    browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox'] });
+    const page = await browser.newPage();
+    await page.setViewport({ width: 390, height: 844 });
+    await page.evaluateOnNewDocument(() => {
+      for (const name of ['showPopover', 'hidePopover', 'togglePopover', 'popover']) delete HTMLElement.prototype[name];
+      // Without support the attributes mean nothing to the browser either.
+      new MutationObserver(() => {
+        for (const name of ['popover', 'popovertarget']) document.querySelectorAll(`.tl-header [${name}]`).forEach(node => node.removeAttribute(name));
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(pilot.origin, { waitUntil: 'load' });
+    const covered = () => page.$eval(`${RU} .tracker-profile`, link => {
+      const box = link.getBoundingClientRect();
+      return !link.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+    assert.equal(await covered(), false, 'a closed menu does not lie over the page');
+    await page.click(`${HEADER}__toggle`);
+    await page.waitForSelector(`${MENU}[data-open]`, { visible: true });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(MENU, { hidden: true });
+
+    const label = () => page.$eval(`${RU} .tracker-profile`, link => link.innerText);
+    assert.equal(await label(), 'Создать профиль');
+    await page.evaluate(() => { document.documentElement.dataset.hpViewer = 'remembered'; });
+    assert.equal(await label(), 'Мой профиль');
   } finally {
     await browser?.close();
     await pilot.close();

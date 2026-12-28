@@ -50,21 +50,21 @@ for (const path of PAGES) {
   }
 }
 
-// Mobile menu smoke test on the home page
+// Mobile menu smoke test on the home page, which has a menu of its own
 {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   try {
     await page.goto(BASE + '/', { waitUntil: 'networkidle2', timeout: 45000 });
     await new Promise(r => setTimeout(r, 1200));
-    const toggle = await page.$('.arena-mobile-nav-toggle');
+    const toggle = await page.$('#tracker-ru .tl-header__toggle');
     if (!toggle) throw new Error('burger toggle not found');
     const box = await toggle.boundingBox();
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await new Promise(r => setTimeout(r, 600));
     const state = await page.evaluate(() => {
       // The closed drawer stays in the page (a popover), so open means shown.
-      const menu = document.querySelector('.arena-mobile-menu');
+      const menu = document.querySelector('#tracker-menu-ru');
       if (!menu || getComputedStyle(menu).display === 'none') return { open: false };
       const links = [...menu.querySelectorAll('a')];
       const visible = links.filter(a => {
@@ -77,14 +77,14 @@ for (const path of PAGES) {
     if (state.visible === 0) throw new Error(`menu opened at top=${state.top} but no links are visible in the viewport`);
     await page.screenshot({ path: `${OUT}/home-mobile-menu-open.png` });
     const link = await page.evaluate(() => {
-      const a = document.querySelector('.arena-mobile-menu a');
+      const a = document.querySelector('#tracker-menu-ru a');
       const r = a.getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });
     await page.touchscreen.tap(link.x, link.y);
     await new Promise(r => setTimeout(r, 800));
     const stillOpen = await page.evaluate(() => {
-      const menu = document.querySelector('.arena-mobile-menu');
+      const menu = document.querySelector('#tracker-menu-ru');
       return Boolean(menu) && getComputedStyle(menu).display !== 'none';
     });
     if (stillOpen) throw new Error('menu did not close after tapping a link');

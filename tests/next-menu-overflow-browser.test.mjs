@@ -11,7 +11,8 @@ import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
 // open.
 const WINDOWS = [1024, 1280, 1440, 1920];
 const ZOOMS = [0.9, 1, 1.25, 1.5];
-const PAGES = ['/', '/faq/', '/articles/'];
+// The tracker landing at `/` has a menu of its own (next-home-hydration-browser).
+const PAGES = ['/faq/', '/privacy/', '/articles/'];
 
 function signedOut(response) {
   response.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' })

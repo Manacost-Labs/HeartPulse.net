@@ -48,8 +48,8 @@ export function TrackerReplayDemo({ lang, copy }: Props) {
       ) : (
         <button type="button" className="tl-replay__poster" onClick={() => setState(browserHasWebGl(document) ? 'playing' : 'failed')} disabled={state === 'failed'}>
           <picture>
-            <source type="image/avif" srcSet={sceneFile(`replay-${lang}.avif`)} />
-            <img src={sceneFile(`replay-${lang}.webp`)} width={1600} height={1007} alt={copy.alt} loading="lazy" decoding="async" />
+            <source type="image/avif" srcSet={`${sceneFile(`replay-${lang}.avif`)} 1600w, ${sceneFile(`replay-${lang}-2592.avif`)} 2592w`} sizes="(max-width: 767px) 200vw, 1296px" />
+            <img src={sceneFile(`replay-${lang}.webp`)} width={1600} height={1010} alt={copy.alt} loading="lazy" decoding="async" />
           </picture>
           <span className="tl-replay__play"><Play size={20} fill="currentColor" aria-hidden="true" />{copy.play}</span>
         </button>

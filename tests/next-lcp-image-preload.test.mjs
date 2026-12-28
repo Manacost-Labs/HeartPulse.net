@@ -79,12 +79,14 @@ test('image hints fetch each width only the parchment and banner files it paints
 test('the tracker landing loads only its first table eagerly', async () => {
   const { html } = await imageHints(runtime.origin, '/');
   const boards = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/scenes\/(mulligan|match|fight|heroes)-(ru|en)-1920\.webp"[^>]*>/g)];
-  assert.equal(boards.length, 8, 'four tables in two languages');
+  // The menu shows the same tables again, without the fight that closes the page.
+  assert.ok(boards.length >= 8, `four tables in two languages (${boards.length})`);
   for (const [tag, board, lang] of boards) {
-    assert.match(tag, board === 'mulligan' && lang === 'ru' ? /loading="eager"/ : /loading="lazy"/, `${board}-${lang}`);
+    if (board !== 'mulligan' || lang !== 'ru') assert.match(tag, /loading="lazy"/, `${board}-${lang}`);
   }
-  const shots = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/graphite-[^"]+"[^>]*>/g)].map(match => match[0]);
-  assert.ok(shots.length >= 2);
+  assert.equal(boards.filter(([tag]) => /loading="eager"/.test(tag)).length, 1, 'only the first table loads at once');
+  const shots = [...html.matchAll(/<img [^>]*src="\/main_assets\/app\/(?:window\/|scenes\/panel-)[^"]+"[^>]*>/g)].map(match => match[0]);
+  assert.ok(shots.length >= 18, `the program window and eight panels in two languages (${shots.length})`);
   for (const shot of shots) assert.match(shot, /loading="lazy"/);
   assert.doesNotMatch(html, /home-latest-article|<iframe/);
 });

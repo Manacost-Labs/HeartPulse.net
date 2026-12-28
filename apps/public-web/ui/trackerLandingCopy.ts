@@ -2,44 +2,42 @@ import type { SceneCopy, SceneStopCopy } from './TrackerScene';
 import type { LandingLang } from './trackerScenes';
 
 type SceneSection = { title: string; lead: string; scene: SceneCopy; stops: SceneStopCopy[] };
-type Shot = { src: string; width: number; height: number; alt: string; title: string; text: string };
 
 export type TrackerCopy = {
   title: string;
   lead: string;
   profile: string;
-  stats: string;
+  mine: string;
+  news: string;
   launch: string;
   hero: { scene: SceneCopy; title: string; text: string };
   match: SceneSection;
   battlegrounds: SceneSection;
   replay: { title: string; lead: string; demo: { alt: string; play: string; title: string; failed: string } };
-  after: { title: string; lead: string; open: string; shots: Shot[] };
   themes: { title: string; lead: string; names: { id: string; name: string }[]; alt: (name: string) => string };
-  facts: { title: string; items: { title: string; text: string }[] };
+  move: { title: string; text: string[]; alt: string };
+  questions: { title: string; more: string; items: { title: string; text: string }[] };
   final: { title: string; text: string };
 };
 
-const STANDARD_SHOT = { src: '/main_assets/app/graphite-standard-v2.webp', width: 1590, height: 1060 };
-const BATTLEGROUNDS_SHOT = { src: '/main_assets/app/graphite-battlegrounds-v2.webp', width: 1260, height: 840 };
-
 const RU: TrackerCopy = {
-  title: 'HearthPulse: трекер колод и оверлей для Hearthstone',
-  lead: 'Прямо над столом видно, какие карты оставить, что осталось в колоде и какие у вас шансы в бою. Бесплатно и без рекламы.',
-  profile: 'Мой профиль',
-  stats: 'Статистика на Манакосте',
+  title: 'Трекер Hearthstone, который подсказывает прямо над столом',
+  lead: 'HearthPulse показывает, какие карты оставить на муллигане, что осталось в колоде и какие у вас шансы в бою на Полях сражений. Бесплатно и без рекламы.',
+  profile: 'Создать профиль',
+  mine: 'Мой профиль',
+  news: 'Новости о выходе в Telegram',
   launch: 'Выйдет в январе 2027 года на Windows, macOS и Linux',
   hero: {
     title: 'Муллиган',
-    text: 'Каждая карта получает оценку и показывает, как она меняет процент побед именно вашей колоды.',
+    text: 'Карты получают оценку, и видно, как каждая меняет процент побед вашей колоды. Если данных по ней мало, трекер берёт похожую.',
     scene: {
       alt: 'Муллиган в Hearthstone: три карты на выбор, над ними оценки трекера, справа список колоды.',
       overlay: 'Оверлей', pause: '', play: '',
     },
   },
   match: {
-    title: 'Во время матча',
-    lead: 'Трекер читает журнал игры и держит в голове всё, что вы уже видели.',
+    title: 'Считать карты больше не нужно',
+    lead: 'Трекер читает журнал игры и помнит каждую сыгранную карту, вашу и соперника.',
     scene: {
       alt: 'Стол Hearthstone в середине партии: Воин против Жреца, по краям панели трекера.',
       overlay: 'Оверлей', pause: 'Остановить показ', play: 'Показать по очереди',
@@ -47,25 +45,25 @@ const RU: TrackerCopy = {
     stops: [
       { title: 'Ваша колода', text: 'Сколько копий каждой карты ещё не вышло. Сыгранные карты гаснут, а не пропадают из списка.' },
       { title: 'Рука соперника', text: 'Под каждой картой ход, на котором её взяли. Буквой «М» отмечены карты со старта.' },
-      { title: 'Вероятная колода', text: 'По сыгранным картам трекер находит похожий список из меты и показывает, чего ещё ждать.' },
+      { title: 'Вероятная колода', text: 'По сыгранным картам трекер находит похожий список из меты и показывает, чего ещё ждать. Включается в настройках.' },
     ],
   },
   battlegrounds: {
-    title: 'Поля сражений',
-    lead: 'Подсказки есть на каждом этапе, от выбора героя до последнего боя. В Соло и в Дуэтах.',
+    title: 'На Полях сражений шансы видны до конца боя',
+    lead: 'Подсказки есть на каждом этапе, от выбора героя до последнего боя. Лучшая покупка в таверне отмечена.',
     scene: {
       alt: 'Бой на Полях сражений: два стола существ, слева список игроков, сверху шансы на победу.',
       overlay: 'Оверлей', pause: 'Остановить показ', play: 'Показать по очереди',
     },
     stops: [
       { title: 'Выбор героя', text: 'Среднее место каждого героя с поправкой на ваш рейтинг и типы существ в лобби.' },
-      { title: 'Шансы на бой', text: 'Трекер до четырёх тысяч раз разыгрывает бой и считает победу, ничью, поражение и урон.' },
+      { title: 'Шансы на бой', text: 'Трекер до десяти тысяч раз разыгрывает бой и считает победу, ничью, поражение и урон.' },
       { title: 'Стол соперника', text: 'Каким его стол был при прошлой встрече, как давно это было и чем закончился ваш бой.' },
-      { title: 'Лобби', text: 'Уровень таверны каждого игрока и тип существ, который он собирает.' },
+      { title: 'Лобби', text: 'Уровень таверны каждого игрока и главный тип его существ, когда его стол уже показали в бою.' },
     ],
   },
   replay: {
-    title: 'Любую партию можно пересмотреть в 3D',
+    title: 'Сыгранную партию можно пересмотреть в 3D',
     lead: 'Трекер сохраняет её целиком. Повтор открывается в браузере, а в ссылке для друзей нет ни имён, ни BattleTag.',
     demo: {
       alt: 'Повтор боя на Полях сражений в 3D-плеере HearthPulse, внизу шкала партии и кнопки.',
@@ -74,53 +72,58 @@ const RU: TrackerCopy = {
       failed: 'Этот браузер не смог запустить 3D. Попробуйте открыть страницу на компьютере.',
     },
   },
-  after: {
-    title: 'После партии',
-    lead: 'Своя статистика собирается сама, по каждому режиму отдельно.',
-    open: 'Открыть снимок целиком',
-    shots: [
-      { ...STANDARD_SHOT, title: 'Стандартный и Вольный', text: 'Процент побед каждой колоды, ранг по дням и противники, которые даются труднее.', alt: 'Окно HearthPulse, Стандартный режим: колоды, процент побед и график ранга.' },
-      { ...BATTLEGROUNDS_SHOT, title: 'Поля сражений', text: 'Рейтинг, среднее место, лучшие герои и самый сильный стол за выбранный срок.', alt: 'Окно HearthPulse, Поля сражений: сильный стол, график рейтинга и места.' },
-    ],
-  },
   themes: {
-    title: 'Четырнадцать тем',
-    lead: 'Цвет, шрифт, плотность и размер панелей меняются в настройках, а место на экране вы выбираете мышью.',
+    title: 'Четырнадцать тем и любое место на экране',
+    lead: 'Цвет, углы, плотность и размер панелей меняются в настройках. Двигать их можно мышью прямо в игре.',
     names: [
       { id: 'graphite', name: 'Графит' }, { id: 'tavern', name: 'Таверна' }, { id: 'frost', name: 'Лёд' },
       { id: 'fel', name: 'Скверна' }, { id: 'arcane', name: 'Аркана' }, { id: 'ember', name: 'Жар' },
     ],
     alt: name => `Список колоды в теме «${name}»`,
   },
-  facts: {
-    title: 'Что ещё важно знать',
+  move: {
+    title: 'Партии из старого трекера переедут с вами',
+    text: [
+      'При первом запуске HearthPulse найдёт на компьютере историю Hearthstone Deck Tracker и Firestone и предложит её забрать. Старые файлы он только читает, поэтому прежний трекер останется как был.',
+      'На проверке 1 ноября 2026 года из Hearthstone Deck Tracker за 21 секунду перешли 559 партий из 560 и 83 колоды.',
+      'Firestone хранит историю на своём сервере. Из него переедет то, что лежит на компьютере.',
+    ],
+    alt: 'Карточка переноса в HearthPulse: найдены Hearthstone Deck Tracker с играми и колодами и Firestone с играми, под ними кнопка «Перенести». Hearthpulse не связан с HearthSim и Zero to Heroes.',
+  },
+  questions: {
+    title: 'Вопросы о трекере',
+    more: 'Справка HearthPulse',
     items: [
-      { title: 'Только читает', text: 'Трекер не меняет игру, не нажимает за вас и не показывает скрытых карт.' },
-      { title: 'Без Overwolf', text: 'Это отдельная программа. В ней нет рекламы и чужих оболочек.' },
-      { title: 'Коллекция у вас', text: 'Каких карт не хватает и сколько нужно пыли, считается на вашем компьютере.' },
-      { title: 'Все режимы', text: 'Стандартный, Вольный, Арена, Поля сражений и Потасовка. На русском и английском.' },
+      { title: 'Сколько он стоит?', text: 'Список колоды, муллиган, шансы на бой, повторы и своя статистика бесплатны, рекламы в программе нет. Дневной лимит возможен только у подсказок по статистике сообщества на Полях сражений, с подпиской они идут без лимита.' },
+      { title: 'Вмешивается ли он в игру?', text: 'Нет. Трекер читает журнал, который Hearthstone ведёт сама. На Windows и Linux он читает ещё и память игры, чтобы узнать ранг, рейтинг, коллекцию и лобби; это отключается в настройках. В игру он ничего не записывает, не нажимает за вас и не показывает скрытых карт.' },
+      { title: 'Нужен ли Overwolf?', text: 'Нет, это отдельная программа для Windows, macOS и Linux. На macOS в ней пока нет ранга, рейтинга, коллекции, достижений и оценок карт в драфте Арены.' },
+      { title: 'Что уходит с моего компьютера?', text: 'Записи партий попадают в общую статистику без имени, BattleTag и аккаунта. Если вы вошли в профиль, партии появятся и в нём. И то и другое выключается в настройках, а уже отправленные записи программа попросит сервер удалить. Коллекция и пыль остаются на компьютере.' },
+      { title: 'Какие режимы поддерживаются?', text: 'Стандартный, Вольный, Арена, Потасовка и Поля сражений в Соло и Дуэтах. Интерфейс есть на русском и английском.' },
+      { title: 'Подойдёт ли он для стримов?', text: 'Да. Панели выводятся отдельными окнами для OBS, а режим стримера прячет имя и рейтинг соперника и ваш BattleTag.' },
+      { title: 'Зачем заводить профиль сейчас?', text: 'С этим же аккаунтом вы войдёте в программу. После выхода в нём будут собираться ваши партии, а повторы вы добавите сами.' },
     ],
   },
-  final: { title: 'Профиль работает уже сейчас', text: 'Заведите его до выхода трекера: туда попадут ваши партии и повторы.' },
+  final: { title: 'Заведите профиль до выхода трекера', text: 'В январе войдёте в программу с тем же аккаунтом, и партии будут собираться в нём с первого дня.' },
 };
 
 const EN: TrackerCopy = {
-  title: 'HearthPulse: a Hearthstone deck tracker and overlay',
-  lead: 'See which cards to keep, what is left in your deck and your odds in the next fight, right over the board. Free, with no ads.',
-  profile: 'My profile',
-  stats: 'Stats on Manacost',
+  title: 'The Hearthstone tracker that helps right over the board',
+  lead: 'HearthPulse shows which cards to keep in the mulligan, what is left in your deck and your odds in a Battlegrounds fight. Free, with no ads.',
+  profile: 'Create a profile',
+  mine: 'My profile',
+  news: 'Release news on Telegram (in Russian)',
   launch: 'Out in January 2027 for Windows, macOS and Linux',
   hero: {
     title: 'Mulligan',
-    text: 'Every card gets a grade and shows how it changes the win rate of your exact deck.',
+    text: 'Cards get a grade, and you see how each one changes the win rate of your deck. If there is little data on it, the tracker uses a similar one.',
     scene: {
       alt: 'Hearthstone mulligan: three cards to choose from with tracker grades above them and the deck list on the right.',
       overlay: 'Overlay', pause: '', play: '',
     },
   },
   match: {
-    title: 'During the match',
-    lead: 'The tracker reads the game log and remembers everything you have already seen.',
+    title: 'You can stop counting cards',
+    lead: 'The tracker reads the game log and remembers every card played, yours and your opponent’s.',
     scene: {
       alt: 'A Hearthstone board in the middle of a game: Warrior against Priest, tracker panels on the sides.',
       overlay: 'Overlay', pause: 'Stop the tour', play: 'Play the tour',
@@ -128,25 +131,25 @@ const EN: TrackerCopy = {
     stops: [
       { title: 'Your deck', text: 'How many copies of each card are still to come. Played cards fade instead of leaving the list.' },
       { title: 'Opponent’s hand', text: 'The turn each card was drawn, right under it. “M” marks cards kept from the start.' },
-      { title: 'Likely deck', text: 'From the cards already played the tracker finds a matching meta list and shows what to expect.' },
+      { title: 'Likely deck', text: 'From the cards already played the tracker finds a matching meta list and shows what to expect. Turn it on in the settings.' },
     ],
   },
   battlegrounds: {
-    title: 'Battlegrounds',
-    lead: 'Help at every step, from the hero pick to the last fight. In Solo and in Duos.',
+    title: 'In Battlegrounds you see the odds before the fight ends',
+    lead: 'Help at every step, from the hero pick to the last fight. The best buy in the tavern is marked.',
     scene: {
       alt: 'A Battlegrounds fight: two warbands, the lobby on the left and the win odds at the top.',
       overlay: 'Overlay', pause: 'Stop the tour', play: 'Play the tour',
     },
     stops: [
       { title: 'Hero pick', text: 'The average place of each hero, adjusted for your rating and the minion types in the lobby.' },
-      { title: 'Fight odds', text: 'The tracker plays the fight up to four thousand times and counts wins, ties, losses and damage.' },
+      { title: 'Fight odds', text: 'The tracker plays the fight up to ten thousand times and counts wins, ties, losses and damage.' },
       { title: 'Enemy warband', text: 'What it looked like when you last met, how long ago that was and how your fight ended.' },
-      { title: 'Lobby', text: 'The tavern tier of every player and the minion type they are building.' },
+      { title: 'Lobby', text: 'The tavern tier of every player and their main minion type once their warband has been seen in a fight.' },
     ],
   },
   replay: {
-    title: 'Watch any game again in 3D',
+    title: 'Watch your games again in 3D',
     lead: 'The tracker keeps the whole game. The replay opens in a browser, and a shared link carries no names or BattleTags.',
     demo: {
       alt: 'A Battlegrounds fight in the HearthPulse 3D player with the timeline and controls below.',
@@ -155,34 +158,38 @@ const EN: TrackerCopy = {
       failed: 'This browser could not start 3D. Try opening the page on a computer.',
     },
   },
-  after: {
-    title: 'After the game',
-    lead: 'Your own stats build up by themselves, separately for every mode.',
-    open: 'Open the full screenshot',
-    shots: [
-      { ...STANDARD_SHOT, title: 'Standard and Wild', text: 'The win rate of every deck, your rank by day and the opponents that give you trouble.', alt: 'HearthPulse window, Standard: decks, win rate and rank chart (Russian interface).' },
-      { ...BATTLEGROUNDS_SHOT, title: 'Battlegrounds', text: 'Rating, average place, best heroes and your strongest warband for any period.', alt: 'HearthPulse window, Battlegrounds: strongest warband, rating chart and places (Russian interface).' },
-    ],
-  },
   themes: {
-    title: 'Fourteen themes',
-    lead: 'Change the colour, font, density and size of the panels in the settings, and drag them anywhere with the mouse.',
+    title: 'Fourteen themes, any place on the screen',
+    lead: 'Change the colour, corners, density and size of the panels in the settings. Drag them with the mouse right in the game.',
     names: [
       { id: 'graphite', name: 'Graphite' }, { id: 'tavern', name: 'Tavern' }, { id: 'frost', name: 'Frost' },
       { id: 'fel', name: 'Fel' }, { id: 'arcane', name: 'Arcane' }, { id: 'ember', name: 'Ember' },
     ],
     alt: name => `Deck list in the ${name} theme`,
   },
-  facts: {
-    title: 'Good to know',
+  move: {
+    title: 'Games from your old tracker move with you',
+    text: [
+      'On the first start HearthPulse looks for Hearthstone Deck Tracker and Firestone history on your computer and offers to bring it over. It only reads the old files, so your previous tracker stays as it was.',
+      'In our test on November 1, 2026, 559 of 560 games and 83 decks came over from Hearthstone Deck Tracker in 21 seconds.',
+      'Firestone keeps its history on its own server. What it has on your computer can be moved.',
+    ],
+    alt: 'The transfer card in HearthPulse: Hearthstone Deck Tracker found with games and decks, Firestone found with games, and a Transfer button below. Hearthpulse is not affiliated with HearthSim or Zero to Heroes.',
+  },
+  questions: {
+    title: 'Questions about the tracker',
+    more: 'HearthPulse help (in Russian)',
     items: [
-      { title: 'Read-only', text: 'The tracker never changes the game, never clicks for you and never shows hidden cards.' },
-      { title: 'No Overwolf', text: 'It is a program of its own, with no ads and no third-party shell.' },
-      { title: 'Your collection stays put', text: 'Missing cards and the dust they cost are counted on your computer.' },
-      { title: 'Every mode', text: 'Standard, Wild, Arena, Battlegrounds and Tavern Brawl. In English and Russian.' },
+      { title: 'How much does it cost?', text: 'The deck list, mulligan, fight odds, replays and your own stats are free, and the program has no ads. Only the hints from community stats in Battlegrounds may have a daily limit, which a subscription lifts.' },
+      { title: 'Does it interfere with the game?', text: 'No. The tracker reads the log that Hearthstone writes itself. On Windows and Linux it also reads the game’s memory for your rank, rating, collection and lobby; you can turn that off in the settings. It writes nothing to the game, never clicks for you and never shows hidden cards.' },
+      { title: 'Do I need Overwolf?', text: 'No, it is a program of its own for Windows, macOS and Linux. On macOS it has no rank, rating, collection, achievements or Arena draft scores yet.' },
+      { title: 'What leaves my computer?', text: 'Game records go to the shared stats without your name, BattleTag or account. If you are signed in, your games also appear in your profile. Both can be turned off in the settings, and the program then asks the server to delete the records already sent. Your collection and dust stay on your computer.' },
+      { title: 'Which modes does it support?', text: 'Standard, Wild, Arena, Tavern Brawl and Battlegrounds in Solo and Duos. The interface is in English and Russian.' },
+      { title: 'Is it good for streaming?', text: 'Yes. The panels open as separate windows for OBS, and streamer mode hides the opponent’s name and rating and your BattleTag.' },
+      { title: 'Why create a profile now?', text: 'You will sign in to the program with the same account. After the release your games will be kept there, and you can add replays yourself.' },
     ],
   },
-  final: { title: 'Profiles already work', text: 'Set yours up before the tracker is out: your games and replays will land there.' },
+  final: { title: 'Set up your profile before the release', text: 'In January you will sign in to the program with the same account, and it will keep your games from day one.' },
 };
 
 export const TRACKER_COPY: Record<LandingLang, TrackerCopy> = { ru: RU, en: EN };
