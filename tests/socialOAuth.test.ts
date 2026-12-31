@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { mkdtemp, rmdir } from 'node:fs/promises';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mock } from 'node:test';
 import {
   createSocialAuthorizationUrl,
   fetchSocialProfile,
@@ -36,6 +42,7 @@ assert.deepEqual(parseSocialProfile('yandex', { id: '42', display_name: 'Янд�
   subject: '42', name: 'Яндекс Игрок', username: 'yandex-player', email: 'player@yandex.test', photoUrl: '',
 });
 
+delete process.env.HEARTHPULSE_GO_SOCIAL;
 const requests: Array<{ url: string; init?: RequestInit }> = [];
 const profile = await fetchSocialProfile({
   provider: 'google', code: 'one-time-code', codeVerifier: 'proof', clientId: 'client-id', clientSecret: 'client-secret',
@@ -63,4 +70,98 @@ await fetchSocialProfile({
 });
 assert.equal((yandexRequests[1].init?.headers as Record<string, string>).Authorization, 'OAuth access-token');
 
+const directory = await mkdtemp(join(tmpdir(), 'hp-oauth-'));
+const socketPath = join(directory, 'identity.sock');
+const exchange = {
+  provider: 'google', code: 'one-time-code', codeVerifier: 'proof', clientId: 'client-id', clientSecret: 'client-secret',
+  redirectUri: 'https://hearthpulse.net/api/auth/google/callback',
+} as const;
+let directCalls = 0;
+const fetchImpl = async () => { directCalls++; return new Response(null, { status: 500 }); };
+let reply: (response: http.ServerResponse) => void;
+const received: unknown[] = [];
+const service = http.createServer(async (request, response) => {
+  assert.equal(request.method, 'POST');
+  assert.equal(request.url, '/v1/exchange');
+  assert.equal(request.headers['content-type'], 'application/json');
+  let body = '';
+  for await (const chunk of request) body += chunk;
+  received.push(JSON.parse(body));
+  response.setHeader('content-type', 'application/json');
+  reply(response);
+});
+const send = http.request;
+const transport = mock.method(http, 'request', (options: http.RequestOptions, callback: (response: http.IncomingMessage) => void) => {
+  assert.equal(options.socketPath, '/run/hp-identity-production.sock');
+  return send({ ...options, socketPath }, callback);
+});
+try {
+  service.listen(socketPath);
+  await once(service, 'listening');
+  process.env.HEARTHPULSE_GO_SOCIAL = '1';
+  for (const [provider, userInfo, expected] of [
+    ['google', { sub: 'g', name: 'G', email: 'G@example.test', picture: 'https://example.test/g' },
+      { subject: 'g', name: 'G', username: '', email: 'g@example.test', photoUrl: 'https://example.test/g' }],
+    ['discord', { id: '12', username: 'D', global_name: null, verified: false, email: 'd@example.test', avatar: 'a' },
+      { subject: '12', name: 'D', username: 'D', email: '', photoUrl: 'https://cdn.discordapp.com/avatars/12/a.png' }],
+    ['yandex', { id: '34', display_name: 'Игрок', login: 'Y', default_email: 'Y@example.test' },
+      { subject: '34', name: 'Игрок', username: 'Y', email: 'y@example.test', photoUrl: '' }],
+  ] as const) {
+    const payload = { ...exchange, provider, redirectUri: `https://hearthpulse.net/api/auth/${provider}/callback` };
+    reply = response => response.end(JSON.stringify(userInfo));
+    assert.deepEqual(await fetchSocialProfile({ ...payload, fetchImpl }), expected);
+    assert.deepEqual(received.pop(), payload);
+  }
+  for (const redirectUri of [
+    'https://example.test/api/auth/google/callback', exchange.redirectUri + '?extra', 'https://hearthpulse.net/api/auth/discord/callback',
+  ]) {
+    assert.equal(await fetchSocialProfile({ ...exchange, redirectUri, fetchImpl }), null);
+  }
+  assert.equal(transport.mock.callCount(), 3);
+
+  const valid = '{"sub":"g"}'.padEnd(65_536);
+  reply = response => response.end(valid);
+  assert.equal((await fetchSocialProfile({ ...exchange, fetchImpl }))?.subject, 'g');
+  for (const failure of [
+    response => response.writeHead(101, { connection: 'Upgrade', upgrade: 'other' }).end(),
+    response => response.writeHead(307, { location: '/v1/exchange' }).end(valid),
+    response => response.writeHead(201).end(valid),
+    response => response.end('{'),
+    response => response.end('{"id":"wrong-provider"}'),
+    response => response.end('{"sub":" "}'),
+    response => response.end('{"sub":123}'),
+    response => response.end('{"sub":"g","name":{}}'),
+    response => response.end('{"sub":"g","access_token":"unexpected"}'),
+    response => response.end(JSON.stringify({ sub: 'g'.repeat(257) })),
+    response => response.end(JSON.stringify({ sub: 'g\n1' })),
+    response => response.end(Buffer.concat([Buffer.from('{"sub":"'), Buffer.from([255]), Buffer.from('"}')])),
+    response => { response.write(valid); response.end(' '); },
+    response => { response.writeHead(200, { 'content-length': 100 }); response.end('{"sub":"g"}'); },
+  ] satisfies Array<typeof reply>) {
+    reply = failure;
+    const before = transport.mock.callCount();
+    const result = await Promise.race([
+      fetchSocialProfile({ ...exchange, fetchImpl }),
+      new Promise(resolve => setTimeout(resolve, 2_000, 'exchange stalled').unref()),
+    ]);
+    assert.equal(result, null);
+    assert.equal(transport.mock.callCount(), before + 1);
+  }
+
+  reply = response => response.destroy();
+  assert.equal(await fetchSocialProfile({ ...exchange, fetchImpl }), null);
+
+  const deadline = new AbortController();
+  const timer = mock.method(AbortSignal, 'timeout', () => deadline.signal);
+  reply = response => { response.write('{"sub":'); setImmediate(() => deadline.abort()); };
+  assert.equal(await fetchSocialProfile({ ...exchange, fetchImpl }), null);
+  assert.deepEqual(timer.mock.calls.map(call => call.arguments), [[15_000]]);
+  assert.equal(directCalls, 0);
+} finally {
+  delete process.env.HEARTHPULSE_GO_SOCIAL;
+  mock.restoreAll();
+  service.closeAllConnections();
+  await new Promise<void>(resolve => service.close(() => resolve()));
+  await rmdir(directory);
+}
 console.log('social OAuth contracts passed');
