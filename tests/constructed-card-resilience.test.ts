@@ -530,6 +530,32 @@ try {
       heroes: [637],
       cards: Array.from({ length: 30 }, (_, index) => [index + 1, 1] as [number, number]),
     });
+    // Only the last page contains the requested card. Truncating at the old limit must fail.
+    for (const count of [25_958, 30_000, 30_001]) {
+      const offsets: number[] = [];
+      const large = serviceHarness({
+        directory: deckPaginationDirectory,
+        now: () => deckNow,
+        decks: url => {
+          const offset = Number(url.searchParams.get('offset'));
+          offsets.push(offset);
+          const data = Array.from({ length: Math.min(200, count - offset) }, (_, index) => ({
+            id: 'deck-' + (offset + index),
+            deck_code: offset + index === count - 1 ? deckCode : '',
+          }));
+          return { data, meta: { count, limit: 200, offset } };
+        },
+      });
+      const detail = await large.service.loadCardDetail('standard', 'CARD_1');
+      if (count === 30_001) {
+        assert.equal(detail?.partial, true);
+        assert.deepEqual(offsets, [0], 'reject oversized sources before fetching additional pages');
+      } else {
+        assert.equal(detail?.partial, false, 'a complete large source must retain deck enrichment');
+        assert.equal(detail?.card.decks[0]?.id, 'deck-' + (count - 1));
+      }
+    }
+
     const rows = Array.from({ length: 250 }, (_, index) => ({
       id: `deck-${index + 1}`,
       archetype: 'Troublemaker Rogue',

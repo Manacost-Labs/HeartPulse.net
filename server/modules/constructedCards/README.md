@@ -48,3 +48,8 @@ source that contain a card for «Колоды с этой картой». A deck
 when its deckstring holds as many cards as the game requires: 30, 40 with
 Prince Renathal or Timethief Rafaam, 20 with Azalina Soulsever. Metastats sends
 partial lists, and «Копировать код» must import a deck the game can build.
+
+Card details share one Standard and Wild deck source. The loader accepts up
+to 30,000 rows (150 pages of 200), including catalogs above the former 20,000
+limit. It checks every page and stable deck identity before caching the result.
+A larger count stops the load after the first page and marks the detail partial.
