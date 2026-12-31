@@ -132,8 +132,13 @@ assert.match(apiLocation, /proxy_no_cache\s+1;/);
 assert.match(apiLocation, /proxy_cache_bypass\s+1;/);
 const socialCallback = application.match(/location ~\*? \^\/api\/auth\/[^\n]*callback[^\n]*\{[\s\S]*?\n    \}/)?.[0];
 assert.ok(socialCallback, 'social callbacks must not inherit the API request log and retry policy');
-assert.match(socialCallback, /proxy_pass\s+https:\/\/hs_arena_origin;/);
-assert.doesNotMatch(socialCallback, /proxy_set_header\s/, 'inherit the complete upstream header list');
+assert.match(socialCallback, /proxy_pass\s+https:\/\/hearthpulse_identity_origin;/);
+assert.match(socialCallback, /proxy_ssl_verify\s+on;/);
+assert.match(socialCallback, /proxy_ssl_name\s+arena\.hs-manacost\.ru;/);
+assert.match(socialCallback, /proxy_ssl_server_name\s+on;/);
+assert.match(socialCallback, /proxy_ssl_trusted_certificate\s+\/etc\/nginx\/ssl\/hearthpulse-identity-origin-ca\.crt;/);
+assert.match(socialCallback, /proxy_set_header\s+Connection close;/);
+assert.match(socialCallback, /proxy_set_header\s+Forwarded "";/);
 assert.match(socialCallback, /access_log\s+off;/);
 assert.match(socialCallback, /error_log\s+\/dev\/null\s+crit;/);
 assert.match(socialCallback, /proxy_next_upstream\s+off;/);
@@ -448,7 +453,8 @@ ${declarations}
     listen 127.0.0.1:${port};
     proxy_http_version 1.1;
 ${serverHeaders}
-    ${socialCallback.replace('https://hs_arena_origin', 'http://callback_fixture')}
+    ${socialCallback.replace('https://hearthpulse_identity_origin', 'http://callback_fixture')
+      .replace(/proxy_ssl_.*?;/g, '')}
     location /api/ {${apiLocation.replace('https://hs_arena_origin', 'http://callback_fixture')}
     }
     location = /_epoch { add_header X-Epoch $shipped_document_epoch always; return 204; }

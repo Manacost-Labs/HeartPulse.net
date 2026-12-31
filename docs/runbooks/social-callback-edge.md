@@ -2,7 +2,8 @@
 
 The HTTPS vhost for `hearthpulse.net` sends the exact paths
 `/api/auth/google/callback`, `/api/auth/discord/callback` and
-`/api/auth/yandex/callback` to `hs_arena_origin` with the original query.
+`/api/auth/yandex/callback` to `hearthpulse_identity_origin` with the original query. Each request uses
+a fresh connection with certificate verification for `arena.hs-manacost.ru`.
 The query can contain a single-use code and state. The callback location
 disables access logging, discards errors and never retries another peer.
 Redirects and errors carry `Cache-Control: private, no-store` and
