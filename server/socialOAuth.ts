@@ -1,3 +1,5 @@
+import http from 'node:http';
+
 export const SOCIAL_PROVIDERS = ['google', 'discord', 'yandex'] as const;
 export type SocialProvider = typeof SOCIAL_PROVIDERS[number];
 
@@ -66,15 +68,74 @@ export function createSocialAuthorizationUrl(input: {
   return url.toString();
 }
 
-export async function fetchSocialProfile(input: {
+type SocialExchange = {
   provider: SocialProvider;
   code: string;
   codeVerifier: string;
   clientId: string;
   clientSecret: string;
   redirectUri: string;
-  fetchImpl?: typeof fetch;
-}): Promise<SocialProfile | null> {
+};
+
+const USER_INFO_FIELDS: Record<SocialProvider, string[]> = {
+  google: ['sub', 'name', 'email', 'picture'],
+  discord: ['id', 'username', 'global_name', 'verified', 'email', 'avatar'],
+  yandex: ['id', 'display_name', 'login', 'default_email'],
+};
+
+function parseGoProfile(provider: SocialProvider, value: unknown): SocialProfile | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const identifier = provider === 'google' ? 'sub' : 'id';
+  if (!Object.hasOwn(value, identifier)) return null;
+  for (const [key, field] of Object.entries(value)) {
+    if (!USER_INFO_FIELDS[provider].includes(key)) return null;
+    if (field !== null && typeof field !== (key === 'verified' ? 'boolean' : 'string')) return null;
+  }
+  const profile = parseSocialProfile(provider, value);
+  const subject = (value as Record<string, unknown>)[identifier];
+  // A truncated or normalized identifier must never resolve to a different account.
+  return profile && profile.subject === subject ? profile : null;
+}
+
+async function exchangeWithGo({ provider, code, codeVerifier, clientId, clientSecret, redirectUri }: SocialExchange): Promise<SocialProfile | null> {
+  if (!isSocialProvider(provider) || redirectUri !== `https://hearthpulse.net/api/auth/${provider}/callback`) return null;
+  try {
+    const response = await new Promise<http.IncomingMessage>((resolve, reject) => {
+      const request = http.request({
+        socketPath: '/run/hp-identity-production.sock',
+        path: '/v1/exchange',
+        method: 'POST',
+        agent: false,
+        signal: AbortSignal.timeout(15_000),
+        headers: { 'Content-Type': 'application/json' },
+      }, resolve);
+      request.on('error', reject);
+      // An unsolicited HTTP 101 can close the request without a response or error event.
+      request.once('close', reject);
+      request.end(JSON.stringify({ provider, code, codeVerifier, clientId, clientSecret, redirectUri }));
+    });
+    if (response.statusCode !== 200) {
+      response.destroy();
+      return null;
+    }
+
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of response) {
+      size += chunk.length;
+      if (size > 65_536) return null;
+      chunks.push(chunk);
+    }
+    const body = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
+    return parseGoProfile(provider, JSON.parse(body));
+  } catch {
+    // Transport and JSON errors can contain private payloads. The code may already be consumed.
+    return null;
+  }
+}
+
+export async function fetchSocialProfile(input: SocialExchange & { fetchImpl?: typeof fetch }): Promise<SocialProfile | null> {
+  if (process.env.HEARTHPULSE_GO_SOCIAL === '1') return exchangeWithGo(input);
   const config = PROVIDER_CONFIG[input.provider];
   const fetchImpl = input.fetchImpl ?? fetch;
   const tokenResponse = await fetchImpl(config.tokenEndpoint, {
