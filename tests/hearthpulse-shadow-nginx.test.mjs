@@ -130,6 +130,14 @@ const apiLocation = application.match(/location \/api\/ \{([\s\S]*?)\n    \}/)?.
 assert.ok(apiLocation, 'Express responses must stay outside the document cache');
 assert.match(apiLocation, /proxy_no_cache\s+1;/);
 assert.match(apiLocation, /proxy_cache_bypass\s+1;/);
+const socialCallback = application.match(/location ~\*? \^\/api\/auth\/[^\n]*callback[^\n]*\{[\s\S]*?\n    \}/)?.[0];
+assert.ok(socialCallback, 'social callbacks must not inherit the API request log and retry policy');
+assert.match(socialCallback, /proxy_pass\s+https:\/\/hs_arena_origin;/);
+assert.doesNotMatch(socialCallback, /proxy_set_header\s/, 'inherit the complete upstream header list');
+assert.match(socialCallback, /access_log\s+off;/);
+assert.match(socialCallback, /error_log\s+\/dev\/null\s+crit;/);
+assert.match(socialCallback, /proxy_next_upstream\s+off;/);
+assert.match(socialCallback, /proxy_cache\s+off;/);
 const publicMediaLocation = application.match(/location ~ \^\/api\/\(\?:article-cover\$\|public-resource\/\) \{([\s\S]*?)\n    \}/)?.[1];
 assert.ok(publicMediaLocation, 'public article covers and wiki art must be kept on the edge');
 assert.match(publicMediaLocation, /proxy_cache\s+hs_arena_cache;/);
@@ -329,6 +337,31 @@ http {
   }
 }
 
+async function verifySocialCallbacks(get, hits, root) {
+  for (const provider of ['google', 'discord', 'yandex']) {
+    const path = `/api/auth/${provider}/callback`;
+    for (const [code, status] of [['edge-test', 302], ['edge-disconnect', 502]]) {
+      const result = await get(`${path}?code=${code}&state=edge-state`, { Host: 'hearthpulse.net' });
+      assert.equal(result.status, status);
+      assert.equal(result.headers['cache-control'], 'private, no-store');
+      assert.equal(result.headers['referrer-policy'], 'no-referrer');
+      assert.equal(result.headers['strict-transport-security'], 'max-age=31536000');
+      assert.equal(result.headers['x-content-type-options'], 'nosniff');
+      assert.equal(result.headers['x-frame-options'], 'SAMEORIGIN');
+      if (status === 302) assert.deepEqual(result.headers['set-cookie'], ['session=fixture']);
+    }
+    assert.equal(hits.get(path), 2, 'a dropped connection must not replay the authorization code');
+  }
+  for (const path of ['/api/auth/google/start', '/api/auth/patreon/callback', '/api/auth/google/callback/extra']) {
+    const result = await get(path);
+    assert.equal(result.headers['referrer-policy'], 'strict-origin-when-cross-origin');
+  }
+  const access = readFileSync(join(root, 'access.log'), 'utf8');
+  assert.match(access, /\/api\/auth\/google\/start/);
+  assert.doesNotMatch(access, /edge-state/);
+  assert.doesNotMatch(readFileSync(join(root, 'error.log'), 'utf8'), /edge-state/);
+}
+
 // A temporary nginx runs the real document location and its maps against a
 // stub origin. Each path answers with a counter, so a repeated body proves a
 // stored copy and a new body proves a trip to the origin.
@@ -348,6 +381,14 @@ async function verifyEdgeDocumentCache() {
     const url = new URL(incoming.url, 'http://origin');
     const count = (hits.get(url.pathname) ?? 0) + 1;
     hits.set(url.pathname, count);
+    if (url.searchParams.get('state') === 'edge-state') {
+      assert.equal(incoming.headers.host, 'arena.hs-manacost.ru');
+      assert.equal(incoming.headers['x-forwarded-host'], 'hearthpulse.net');
+      if (url.searchParams.get('code') === 'edge-disconnect') return response.destroy();
+      response.writeHead(302, { Location: '/', 'Set-Cookie': 'session=fixture',
+        'Cache-Control': 'public, max-age=60', 'Referrer-Policy': 'unsafe-url' }).end();
+      return;
+    }
     if (later.get(url.pathname) === 'failing') {
       response.writeHead(502, { 'Content-Type': 'text/plain' }).end('down');
       return;
@@ -388,7 +429,7 @@ async function verifyEdgeDocumentCache() {
   map $http_x_test_epoch $hearthpulse_document_epoch { default $http_x_test_epoch; }`;
   // The canonical server's own upstream headers, including the Next-internal ones it blanks.
   const serverHeaders = application.slice(canonicalServerStart, application.indexOf('location = /_proxy_health', canonicalServerStart))
-    .split('\n').filter(line => /^\s+proxy_set_header\s/.test(line) && !/\sHost\s/.test(line)).join('\n');
+    .split('\n').filter(line => /^\s+proxy_(?:set_header|hide_header|next_upstream)\s/.test(line)).join('\n');
   assert.match(serverHeaders, /proxy_set_header X-Middleware-Prefetch "";/,
     'Next-internal request headers outside the cache key must not reach the origin');
   writeFileSync(config, `worker_processes 1;
@@ -398,10 +439,18 @@ http {
   access_log ${join(root, 'access.log')} combined;
   error_log ${join(root, 'error.log')} warn;
 ${declarations}
+  # Both peers hit the same counter so an accidental retry is observable.
+  upstream callback_fixture {
+    server 127.0.0.1:${upstream.address().port} max_fails=0;
+    server 127.0.0.1:${upstream.address().port} backup;
+  }
   server {
     listen 127.0.0.1:${port};
     proxy_http_version 1.1;
 ${serverHeaders}
+    ${socialCallback.replace('https://hs_arena_origin', 'http://callback_fixture')}
+    location /api/ {${apiLocation.replace('https://hs_arena_origin', 'http://callback_fixture')}
+    }
     location = /_epoch { add_header X-Epoch $shipped_document_epoch always; return 204; }
     ${location}
   }
@@ -544,6 +593,8 @@ ${serverHeaders}
     const failing = await get('/failing/', nextEpoch);
     assert.equal(failing.status, 502, 'an origin failure is never answered with a document of an earlier epoch');
     assert.equal(failing.headers['x-proxy-cache'], 'MISS');
+
+    await verifySocialCallbacks(get, hits, root);
   } finally {
     processState.kill('SIGTERM');
     await new Promise(resolve => processState.once('exit', resolve));
