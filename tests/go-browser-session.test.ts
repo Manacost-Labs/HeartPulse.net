@@ -1,6 +1,7 @@
+import { subscriptionOwners, bindingOf, validBoostyAccess } from '../server/app/goSubscriptions.js';
 import { createBlockOutbox } from '../server/app/goAccountControl.js';
 import { DatabaseSync } from 'node:sqlite';
-import { provisionGoProfile } from '../server/app/goProfile.js';
+import { provisionGoProfile, updateGoProfile } from '../server/app/goProfile.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -10,6 +11,15 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import express from 'express';
 import { goBrowserSessions } from '../server/app/goBrowserSession.js';
+import { createPatreonSubscriptionService } from '../server/patreonSubscription.js';
+
+const graceUntil = '2027-01-03T00:00:00.000Z';
+const deadline = Date.parse(graceUntil);
+assert.equal(validBoostyAccess({ hasAccess: false, levelName: 'Алмаз' }, deadline), false);
+assert.equal(validBoostyAccess({ hasAccess: true, grace: true }, deadline), false);
+assert.equal(validBoostyAccess({ hasAccess: true, grace: true, graceUntil }, deadline - 1), true);
+assert.equal(validBoostyAccess({ hasAccess: true, grace: true, graceUntil }, deadline), false);
+assert.equal(validBoostyAccess({ hasAccess: true }, deadline), true);
 
 const key = randomBytes(32).toString('base64url');
 const folder = await mkdtemp(join(tmpdir(), 'hp-sessions-'));
@@ -18,9 +28,20 @@ const valid = { sub: 'member', authenticatedAt: Date.now() - 300, expiresAt: Dat
 let calls = 0;
 let code = 200;
 let data = JSON.stringify(valid);
+let ownership = { accountId: 'member', telegramId: '', oidcLinked: true };
+const evidence = { found: true, active: true, stale: false, levelName: 'Алмаз', price: 150,
+  willRenew: false, dates: { nextPaymentAt: null } };
+const paid = { accountId: 'member', boostyEmail: 'sub@example.test', subscription: evidence };
+let accessReply: unknown = paid;
 const backend = http.createServer(async (req, res) => {
-  calls++;
-  assert.equal(req.url, '/internal/v1/browser-session');
+  const reverse = req.url === '/internal/v1/account-control/telegram-owner';
+  const access = req.url === '/internal/v1/boosty/check';
+  const telegram = req.url === '/internal/v1/account-control/telegram';
+  const boosty = req.url === '/internal/v1/account-control/boosty';
+  if (!reverse && !telegram && !boosty && !access) {
+    calls++;
+    assert.equal(req.url, '/internal/v1/browser-session');
+  }
   assert.equal(req.method, 'POST');
   assert.equal(req.headers.host, 'hearthpulse.net');
   assert.equal(req.headers.cookie, undefined);
@@ -28,6 +49,24 @@ const backend = http.createServer(async (req, res) => {
   assert.equal(req.headers['x-identity-client-ip'], '127.0.0.1');
   let body = '';
   for await (const chunk of req) body += chunk;
+  if (access) {
+    assert.deepEqual(JSON.parse(body), { accountId: 'member' });
+    res.writeHead(code, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(accessReply));
+    return;
+  }
+  if (boosty) {
+    assert.deepEqual(JSON.parse(body), { accountId: 'member' });
+    res.writeHead(code, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ accountId: 'member', boostyEmail: 'sub@example.test' }));
+    return;
+  }
+  if (telegram || reverse) {
+    assert.deepEqual(JSON.parse(body), reverse ? { telegramId: '12345678901234567890' } : { accountId: 'member' });
+    res.writeHead(code, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(ownership));
+    return;
+  }
   assert.deepEqual(JSON.parse(body), { tokens: ['expired', 'here'] });
   res.writeHead(code, { 'Content-Type': 'application/json' });
   res.end(data);
@@ -50,6 +89,10 @@ site.get('/', (req, res) => {
   assert.equal(go.project(req, id => ({ id, blockedAt: 'then' }), () => null), null);
   const projected = go.project(req, id => ({ id, role: 'member' }), (_request, token) => token === 'here' ? 'viewer' : null);
   assert.equal(projected?.user.id, 'member');
+  const current = go.project(req, id => ({ id, telegramId: 'old', telegramUsername: 'stale' }), () => null);
+  assert.equal(current?.user.telegramId, ownership.telegramId || undefined);
+  assert.equal(current?.user.telegramUsername, undefined);
+  assert.equal(current?.user.telegramOidcLinked, ownership.oidcLinked);
   assert.equal(projected?.viewerSession, 'viewer');
   assert.equal(projected?.expiresAt(), valid.expiresAt);
   res.json({ id: match.sub, expiresAt: match.expiresAt });
@@ -91,6 +134,86 @@ try {
     data = JSON.stringify({ ...valid, ...bad });
     await run(503);
   }
+  for (const invalid of [{ accountId: 'other' }, { telegramId: '01' }, { telegramId: 123 },
+      { telegramId: '1x' }, { oidcLinked: 'true' }, { role: 'admin' }]) {
+    const saved = ownership;
+    ownership = { ...saved, ...invalid } as typeof ownership;
+    await assert.rejects(go.withTelegram({ id: 'member', telegramId: 'stale' }));
+    ownership = saved;
+  }
+  ownership = { accountId: 'member', telegramId: '12345678901234567890', oidcLinked: false };
+  const numeric = ownership.telegramId;
+  assert.equal(await go.telegramAccount(numeric), 'member');
+  for (const invalid of ['', '0', '01', ' 12', '12a']) assert.equal(await go.telegramAccount(invalid), null);
+  ownership.telegramId = '777';
+  await assert.rejects(go.telegramAccount(numeric));
+  ownership.telegramId = numeric;
+  code = 404;
+  assert.equal(await go.telegramAccount(numeric), null);
+  code = 503;
+  await assert.rejects(go.telegramAccount(numeric));
+  code = 200;
+  let blockedAt: string | undefined;
+  let subject: string | null = null;
+  const owners = subscriptionOwners<{ id: string; blockedAt?: string; telegramId?: string }>(
+    go, id => ({ id, blockedAt, telegramId: 'stale' }), () => subject,
+  );
+  const exact = await owners.ecosystemOwner('', '', numeric, () => null);
+  assert.equal(exact?.id, 'member');
+  assert.equal(exact?.telegramId, numeric);
+  assert.equal(await owners.ecosystemOwner('member', '', '123', () => null), null);
+  assert.equal(await owners.ecosystemOwner('', '', 'xyz', () => null), null);
+  const binding = await owners.currentBinding('member');
+  assert.equal(binding, bindingOf({ id: 'member', telegramId: ownership.telegramId, boostyEmail: 'sub@example.test' }));
+  for (const change of [{ id: 'other' }, { telegramId: '11111111' }, { boostyEmail: 'other@example.test' }]) {
+    assert.notEqual(binding, bindingOf({ id: 'member', telegramId: ownership.telegramId, boostyEmail: 'sub@example.test', ...change }));
+  }
+  const linking = owners.currentBinding('member');
+  subject = 'private-patron-A';
+  const linked = await linking;
+  assert.ok(linked && linked !== binding);
+  const snapshot = await owners.subscriptionOwner({ id: 'member', blockedAt });
+  assert.equal(bindingOf(snapshot), linked);
+  assert.ok(!JSON.stringify(snapshot).includes(subject));
+  subject = 'private-patron-B';
+  assert.notEqual(bindingOf(await owners.subscriptionOwner(snapshot)), bindingOf(snapshot));
+  subject = null;
+  assert.equal(await owners.currentBinding('member'), binding);
+  const legacy = subscriptionOwners(null, () => snapshot, () => assert.fail('disabled mode queried Patreon'));
+  assert.equal(await legacy.subscriptionOwner(snapshot), snapshot);
+  let profile = { id: 'member', email: 'latest@example.test', telegramId: '23', blockedAt: '' };
+  const local = subscriptionOwners(null, () => profile, () => assert.fail('disabled mode queried Patreon'));
+  const earlier = { ...profile, email: 'previous@example.test' };
+  const resolved = await local.subscriptionOwner(earlier);
+  assert.equal(resolved.email, profile.email);
+  const oldBinding = bindingOf(resolved);
+  profile = { ...profile, email: 'updated@example.test' };
+  assert.notEqual(await local.currentBinding(profile.id), oldBinding);
+  profile = { ...profile, blockedAt: 'blocked' };
+  await assert.rejects(local.subscriptionOwner(earlier));
+  const pending = owners.currentBinding('member');
+  blockedAt = '2026-01-01';
+  assert.equal(await pending, null, 'blocked mid-request');
+  assert.equal(await owners.currentBinding('member'), null);
+  blockedAt = undefined;
+  assert.equal(await go.boostyAddress('member'), 'sub@example.test');
+  const lookup = () => go.checkBoosty('member', 'sub@example.test');
+  assert.deepEqual(await lookup(), evidence);
+  for (const bad of [{ accountId: 'different' }, { boostyEmail: 'other@example.test' },
+    { subscription: null }, { subscription: { ...evidence, active: 'true' } },
+    { subscription: { ...evidence, found: false } }, { subscription: { ...evidence, stale: true } },
+    { subscription: { ...evidence, price: -1 } }, { subscription: { ...evidence, dates: {} } },
+    { subscription: { ...evidence, willRenew: 1 } }, { subscription: { ...evidence, extra: 'unexpected' } }]) {
+    accessReply = { ...paid, ...bad };
+    await assert.rejects(lookup());
+  }
+  accessReply = paid;
+  const bot = await go.withTelegram({ id: 'member' });
+  assert.equal(bot.telegramId, ownership.telegramId);
+  assert.equal(bot.telegramOidcLinked, false);
+  code = 404;
+  await assert.rejects(go.withTelegram({ id: 'member', telegramId: 'stale' }));
+  code = 200;
   assert.equal(calls, 8);
   data = 'null';
   await run(503);
@@ -107,6 +230,21 @@ try {
 // session data crosses this process boundary.
 if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
   const service = goBrowserSessions({ HEARTHPULSE_GO_SESSIONS: '1', IDENTITY_APP_KEY: process.env.IDENTITY_APP_KEY }, process.env.TEST_SOCKET)!;
+  assert.equal(await service.boostyAddress('owner'), '');
+  if (process.env.TEST_BOOSTY === '1') {
+    const checked = await service.checkBoosty('boosty-owner', 'paid+test@example.test');
+    assert.equal(checked.active, true);
+    assert.equal(checked.willRenew, false);
+    assert.equal(checked.levelName, 'Алмаз');
+    assert.equal(checked.dates?.nextPaymentAt, null);
+  }
+  if (process.env.TEST_TELEGRAM_OWNER === '1') {
+    assert.equal(await service.telegramAccount('12345678901234567890'), 'boosty-owner');
+    assert.equal(await service.telegramAccount('404'), null);
+  }
+  const fresh = await service.withTelegram({ id: 'owner', telegramId: 'stale' });
+  assert.equal(fresh.telegramId, undefined);
+  assert.equal(fresh.telegramOidcLinked, false);
   const state = await service.patreon.begin(process.env.TEST_SESSION);
   const linked = await service.patreon.finish(state, process.env.TEST_SESSION, 'fixture-23');
   assert.deepEqual(linked, { accountId: 'owner', sessionToken: '' });
@@ -120,6 +258,39 @@ if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
   assert.ok(continued);
   assert.equal(service.read(req)?.sub, 'owner');
   assert.ok(service.read(req)?.token === process.env.TEST_SESSION);
+}
+
+const connections = new DatabaseSync(':memory:');
+const originalFetch = globalThis.fetch;
+try {
+  connections.exec(`CREATE TABLE patreon_connections (user_id TEXT PRIMARY KEY, patreon_user_id TEXT UNIQUE NOT NULL,
+    access_token_ciphertext TEXT, refresh_token_ciphertext TEXT, token_expires_at INTEGER, connected_at TEXT, updated_at TEXT)`);
+  const service = createPatreonSubscriptionService({
+    database: () => connections, client: { clientId: 'fixture', clientSecret: 'fixture' },
+    cipher: { encrypt: value => value, decrypt: value => value }, campaignId: '', fullAccessTierIds: [],
+    allEntitlements: () => ({}), emptyEntitlements: () => ({}),
+  });
+  const account = { id: 'member' };
+  const link = (id: string, expiresAt = 1) => service.saveAuthorization(account, {
+    identity: { data: { id } }, token: { accessToken: 'fixture', refreshToken: 'fixture', expiresAt },
+  });
+  globalThis.fetch = async (_url, init) => init?.method === 'POST'
+    ? Response.json({ access_token: 'late', refresh_token: 'late', expires_in: 3600 })
+    : Response.json({ data: { id: 'first' } });
+  for (const expiry of [1, Date.now() + 60_000]) {
+    link('first', expiry);
+    const checking = service.checkSubscription(account);
+    link('second');
+    const result = await checking;
+    assert.equal(connections.prepare('SELECT token_expires_at FROM patreon_connections').get()?.token_expires_at, 1);
+    assert.throws(result, /Patreon authorization changed/);
+  }
+  link('first');
+  assert.equal((await service.checkSubscription(account))().checked, true);
+  assert.ok(Number(connections.prepare('SELECT token_expires_at FROM patreon_connections').get()?.token_expires_at) > Date.now());
+} finally {
+  globalThis.fetch = originalFetch;
+  connections.close();
 }
 
 const db = new DatabaseSync(':memory:');
@@ -151,6 +322,35 @@ try {
     newsletterOptIn: false }), mailing);
   assert.equal(db.prepare('SELECT newsletter_opt_in FROM users WHERE id=?').get(former)?.newsletter_opt_in, 1);
   assert.equal(db.prepare('SELECT consented_at FROM mailing_contacts WHERE user_id=?').get(former)?.consented_at, 'then');
+  const declined = 'hp_' + 'Y'.repeat(26);
+  db.exec(`INSERT INTO mailing_contacts (id,email,consent_status,unsubscribed_at,suppressed_reason,first_seen_at)
+    VALUES ('late','late@example.test','unsubscribed','then','user-unsubscribed','2000')`);
+  await provisionGoProfile(db, declined, async () => ({ ...profile, sub: declined, email: 'late@example.test' }), mailing);
+  assert.equal(db.prepare('SELECT newsletter_opt_in FROM users WHERE id=?').get(declined)?.newsletter_opt_in, 0);
+  const late = db.prepare('SELECT * FROM mailing_contacts WHERE user_id=?').get(declined);
+  assert.equal(late?.consent_status, 'unsubscribed');
+  assert.equal(late?.unsubscribed_at, 'then');
+  assert.equal(late?.suppressed_reason, 'user-unsubscribed');
+  assert.equal(late?.verified_at, null);
+  db.exec(`ALTER TABLE users ADD COLUMN contact_vk_url TEXT;
+    ALTER TABLE users ADD COLUMN contact_telegram TEXT;
+    ALTER TABLE users ADD COLUMN contact_email TEXT;
+    ALTER TABLE users ADD COLUMN blocked_at TEXT`);
+  const reload = (id: string) => db.prepare('SELECT id FROM users WHERE id=?').get(id) ?? null;
+  const consent = (user: Record<string, unknown>, enabled: boolean) => {
+    db.prepare('UPDATE mailing_contacts SET consent_status=? WHERE user_id=?')
+      .run(enabled ? 'subscribed' : 'unsubscribed', String(user.id));
+  };
+  assert.throws(() => updateGoProfile(db, sub, { country: 'KZ', newsletterOptIn: false }, reload, (user, enabled) => {
+    consent(user, enabled);
+    throw new Error('test mailing failure');
+  }), /test mailing failure/);
+  assert.equal(db.prepare('SELECT country FROM users WHERE id=?').get(sub)?.country, 'RU');
+  assert.equal(db.prepare('SELECT consent_status FROM mailing_contacts WHERE user_id=?').get(sub)?.consent_status, 'subscribed');
+  assert.equal(db.isTransaction, false);
+  assert.equal(updateGoProfile(db, declined, { newsletterOptIn: true }, reload, consent)?.id, declined);
+  assert.equal(db.prepare('SELECT consent_status FROM mailing_contacts WHERE user_id=?').get(declined)?.consent_status, 'subscribed');
+  assert.equal(db.prepare('SELECT newsletter_opt_in FROM users WHERE id=?').get(declined)?.newsletter_opt_in, 1);
   const rollback = 'hp_' + 'W'.repeat(26);
   await assert.rejects(provisionGoProfile(db, rollback, async () => ({ ...profile, sub: rollback,
     email: 'rollback@example.test' }), { ...mailing, contactId: () => { throw new Error('test'); } }));
@@ -180,7 +380,6 @@ try {
       assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(process.env.TEST_NATIVE_ID!)?.role, 'user');
     }
     const account = process.env.TEST_NATIVE_ID!;
-    db.exec('ALTER TABLE users ADD COLUMN blocked_at TEXT');
     const queue = service.startBlockDelivery(db);
     try {
       for (const blocked of [true, false]) {

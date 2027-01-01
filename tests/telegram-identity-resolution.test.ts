@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { SubscriptionRefreshSuperseded } from '../server/app/goSubscriptions.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   assertTelegramAuthEnvironment,
   assertTelegramOidcAudience,
   createTelegramBotLinkService,
+  telegramLinkedMessage,
   createTelegramAuthUserResolver,
   telegramLinkCodeTtlMs,
   TelegramAuthIdentityError,
@@ -158,6 +160,12 @@ function testUser(id: string, overrides: Partial<TestUser> = {}): TestUser {
   const result = link({ code: 'TG-valid', payload: { id: '621' } });
   assert.equal(result.user.id, target.id);
   assert.equal(persistedSessionHash, 'active-session-hash');
+  const message = await telegramLinkedMessage(async () => { throw new SubscriptionRefreshSuperseded(); });
+  assert.match(message, /^Telegram привязан/);
+  assert.doesNotMatch(message, /новый код|не удалось привязать|не нашёл/i);
+  assert.equal(await telegramLinkedMessage(async () => ({ hasAccess: false, stale: true })), message);
+  assert.match(await telegramLinkedMessage(async () => ({ hasAccess: true })), /доступ на сайте обновлён/);
+  assert.match(await telegramLinkedMessage(async () => ({ hasAccess: false })), /VIP-каналах/);
 }
 
 {

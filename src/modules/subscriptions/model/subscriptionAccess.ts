@@ -20,6 +20,8 @@ export type SubscriptionStatus = SubscriptionAccess & {
   message: string;
   boosty: {
     checked?: boolean;
+    stale?: boolean;
+    providerUnavailable?: boolean;
     found?: boolean;
     hasAccess?: boolean;
     email?: string;

@@ -12,7 +12,7 @@ const client = { id: 'manacost-reader-staging', secret: 's'.repeat(43), redirect
 const productionClient = { id: 'manacost-reader-production', secret: 'p'.repeat(43), redirectUri: 'https://hs-manacost.ru/reader-auth/callback' };
 const now = Date.parse('2026-09-08T12:00:00.000Z');
 
-function fixture(clients = [client]) {
+function fixture(clients = [client], currentBinding?: (subject: string) => Promise<string | null>) {
   const database = new DatabaseSync(':memory:');
   database.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, blocked_at TEXT);
     CREATE TABLE subscriptions (user_id TEXT PRIMARY KEY, has_access INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'none', message TEXT NOT NULL DEFAULT '', checked_at TEXT, stale INTEGER, boosty_json TEXT, telegram_json TEXT, patreon_json TEXT, updated_at TEXT NOT NULL DEFAULT '');
@@ -42,7 +42,7 @@ function fixture(clients = [client]) {
   insert.run('free', fresh, 0, '{}', '{}', '{}');
   database.exec("INSERT INTO manual_subscription_grants VALUES ('free', 1)");
   const app = express();
-  app.use('/identity', createReaderEntitlementsRouter({ database, clients, allowedSources: ['boosty', 'patreon'], now: () => now }));
+  app.use('/identity', createReaderEntitlementsRouter({ database, clients, currentBinding, allowedSources: ['boosty', 'patreon'], now: () => now }));
   const server = createServer(app);
   return { database, server };
 }
@@ -201,4 +201,40 @@ test('reader entitlement route is absent while its independent feature flag is o
   const app = express(); let opened = false;
   const result = registerBrowserIdentity({ app, getDatabase: () => { opened = true; throw new Error('must stay closed'); }, authCookieName: 'login', environment: {} });
   assert.equal(result, undefined); assert.equal(opened, false);
+});
+
+test('Reader requires current provider ownership for Go subscription rows', async () => {
+  let binding: string | null = 'new';
+  let block = false;
+  const { database, server } = fixture([client], async () => {
+    if (block) database.exec("UPDATE users SET blocked_at='2026-09-08' WHERE id='boosty-paid'");
+    return binding;
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  try {
+    const read = async () => {
+      const response = await fetch(`http://127.0.0.1:${address.port}/identity/reader-entitlements`, {
+        method: 'POST', headers: { authorization: basic(), 'content-type': 'application/json' },
+        body: JSON.stringify({ subjects: ['boosty-paid'] }),
+      });
+      assert.equal(response.status, 200);
+      return (await response.json()).entitlements[0].paid;
+    };
+    assert.equal(await read(), false, 'unbound legacy cache');
+    database.prepare('UPDATE subscriptions SET telegram_json=? WHERE user_id=?')
+      .run(JSON.stringify({ ownerBinding: 'old' }), 'boosty-paid');
+    assert.equal(await read(), false, 'replaced contact');
+    binding = 'old';
+    assert.equal(await read(), true);
+    binding = null;
+    assert.equal(await read(), false, 'no owner');
+    binding = 'old';
+    block = true;
+    assert.equal(await read(), false, 'blocked during lookup');
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    database.close();
+  }
 });

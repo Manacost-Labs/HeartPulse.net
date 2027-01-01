@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import express from 'express';
-import { createSubscriptionRouter } from '../server/subscriptionRoutes.js';
+import { mock } from 'node:test';
+import { createSubscriptionEmailConfirmation, createSubscriptionRouter } from '../server/subscriptionRoutes.js';
 
 let fail = false;
 const forceCalls: boolean[] = [];
@@ -23,6 +24,29 @@ app.use('/api', createSubscriptionRouter({
   setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
 }));
 
+let confirmed = 0;
+let attempted = 0;
+app.post('/api/subscription/email/confirm', createSubscriptionEmailConfirmation({
+  confirm(request, response) {
+    response.set('Cache-Control', 'private, no-store');
+    if (!request.headers['x-test-user']) return void response.sendStatus(401);
+    if (request.query.storage === 'failed') throw new Error('test storage failure');
+    confirmed++;
+    return { id: 'user-1', privateField: 'private' };
+  },
+  serialize: user => ({ id: user.id }),
+  refreshSubscription: async (user, force) => {
+    attempted++;
+    assert.equal(user.id, 'user-1');
+    assert.equal(force, true);
+    if (fail) throw new Error('Patreon authorization changed');
+    return { ...fallback('ok'), stale: false, hasAccess: true };
+  },
+  unavailableStatus: fallback,
+}));
+app.use(((error, _request, response, _next) => {
+  response.sendStatus(error.message === 'test storage failure' ? 503 : 500);
+}) satisfies express.ErrorRequestHandler);
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
 const address = server.address();
@@ -47,7 +71,24 @@ try {
   assert.equal(refresh.status, 200);
   assert.deepEqual(forceCalls, [false, true]);
 
+  const confirm = (authenticated = true) => api('/subscription/email/confirm', 'POST', authenticated);
+  assert.equal((await confirm(false)).status, 401);
+  assert.equal((await api('/subscription/email/confirm?storage=failed', 'POST')).status, 503);
+  assert.equal(confirmed, 0);
+  assert.equal(attempted, 0);
+  const updated = await confirm();
+  assert.equal(updated.status, 200);
+  assert.equal((await updated.json()).subscription.hasAccess, true);
   fail = true;
+  const linked = await confirm();
+  assert.equal(linked.status, 200);
+  assert.equal(linked.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(await linked.json(), {
+    success: true, user: { id: 'user-1' },
+    subscription: fallback('Не удалось проверить подписку. Попробуйте ещё раз.'),
+  });
+  assert.equal(confirmed, 2);
+  assert.equal(attempted, 2);
   const unavailable = await api('/subscription/status');
   assert.equal(unavailable.status, 503);
   const unavailablePayload = await unavailable.json() as any;
@@ -57,4 +98,30 @@ try {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 }
 
+// Even a successful confirmation can outlive the browser deadline if two provider calls stall.
+const responses: unknown[] = [];
+let rejectRefresh!: (error: Error) => void;
+const slow = new Promise<ReturnType<typeof fallback>>((_, reject) => { rejectRefresh = reject; });
+const handler = createSubscriptionEmailConfirmation({
+  confirm: () => ({ id: 'verified' }),
+  serialize: user => user,
+  refreshSubscription: () => slow,
+  unavailableStatus: fallback,
+});
+mock.timers.enable({ apis: ['setTimeout'] });
+try {
+  const response = { json: (body: unknown) => responses.push(body) } as unknown as express.Response;
+  handler({} as express.Request, response, assert.fail);
+  mock.timers.tick(5_000);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(responses, [{
+    success: true, user: { id: 'verified' },
+    subscription: fallback('Не удалось проверить подписку. Попробуйте ещё раз.'),
+  }]);
+  rejectRefresh(new Error('late provider failure'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(responses.length, 1);
+} finally {
+  mock.timers.reset();
+}
 console.log('subscription router contract tests passed');

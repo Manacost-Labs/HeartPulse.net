@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
+import { createPatreonSubscriptionService } from '../server/patreonSubscription.js';
+import { subscriptionRefreshes, boundSubscription, usageSection, bindingOf, subscriptionOwners } from '../server/app/goSubscriptions.js';
+import { writeSubscriptionCacheRow } from '../server/modules/subscription/public.js';
 import type { ApplicationAuthManager, ApplicationToken } from '../server/modules/applicationAuth/public.js';
 import {
   appUsageConfig,
@@ -38,6 +41,171 @@ const accessTokens = {
     return value === 'free' || value === 'paid' || value === 'other' ? token(value) : null;
   },
 } as unknown as Pick<ApplicationAuthManager, 'authenticate'>;
+const owner = { id: 'paid', telegramId: '23', boostyEmail: 'new@example.test' };
+database.exec(`CREATE TABLE patreon_connections (user_id TEXT PRIMARY KEY, patreon_user_id TEXT UNIQUE NOT NULL,
+  access_token_ciphertext TEXT, refresh_token_ciphertext TEXT, token_expires_at INTEGER, connected_at TEXT, updated_at TEXT);
+  CREATE TABLE subscriptions (user_id TEXT PRIMARY KEY, has_access INTEGER, source TEXT, message TEXT,
+  checked_at TEXT, stale INTEGER, boosty_json TEXT, telegram_json TEXT, patreon_json TEXT, updated_at TEXT)`);
+const patreon = createPatreonSubscriptionService({
+  database: () => database, client: null, cipher: { encrypt: value => value, decrypt: value => value },
+  campaignId: '', fullAccessTierIds: [],
+  allEntitlements: () => ({ battlegrounds: true }), emptyEntitlements: () => ({ battlegrounds: false }),
+});
+let unavailable = false;
+const owners = subscriptionOwners({
+  withTelegram: async user => ({ ...user, telegramId: owner.telegramId, telegramUsername: undefined, telegramOidcLinked: false }),
+  boostyAddress: async () => owner.boostyEmail, telegramAccount: async () => owner.id,
+}, () => unavailable ? null : owner, patreon.subjectFor);
+const paidStatus = {
+  hasAccess: true, entitlements: { battlegrounds: true }, stale: false,
+  boosty: {} as Record<string, unknown>, telegram: {} as Record<string, unknown>, patreon: {},
+};
+let current = paidStatus;
+let refreshes = 0;
+let failRefresh = false;
+function cache(ownerBinding: string, status: typeof paidStatus) {
+  const checkedAt = new Date().toISOString();
+  writeSubscriptionCacheRow(database, { ...status, userId: owner.id, telegram: { ...status.telegram, ownerBinding },
+    source: status.hasAccess ? 'patreon' : 'none', message: '', checkedAt, updatedAt: checkedAt, stale: false });
+}
+async function refresh(user: { id: string }) {
+  refreshes += 1;
+  if (failRefresh) throw new Error('refresh unavailable');
+  cache(bindingOf(user), current);
+  return current;
+}
+async function subscription(id: string) {
+  if (!strict) {
+    const row = database.prepare('SELECT has_access FROM subscriptions WHERE user_id = ?').get(id);
+    return row ? { ...paidStatus, hasAccess: Boolean(row.has_access) } : null;
+  }
+  return boundSubscription(id, owners.currentSubscriptionOwner, (_, user) => {
+    const row = database.prepare('SELECT * FROM subscriptions WHERE user_id = ?').get(id);
+    if (!row) return null;
+    const telegram = JSON.parse(String(row.telegram_json));
+    if (telegram.ownerBinding !== bindingOf(user)) return null;
+    return { hasAccess: !!row.has_access, entitlements: { battlegrounds: !!row.has_access }, stale: !!row.stale,
+      telegram, boosty: JSON.parse(String(row.boosty_json)), patreon: JSON.parse(String(row.patreon_json)) };
+  }, refresh);
+}
+let strict = true;
+async function checkLateRefresh() {
+  const run = subscriptionRefreshes<typeof paidStatus>();
+  const binding = await owners.currentBinding(owner.id);
+  assert.ok(binding);
+  for (strict of [false, true]) {
+    const key = strict ? binding : owner.id;
+    let release!: () => void;
+    const stalled = new Promise<void>(resolve => { release = resolve; });
+    const first = run(owner.id, key, true, async assertCurrent => {
+      await stalled;
+      assertCurrent();
+      const failed = { ...paidStatus, hasAccess: false, boosty: { stale: true } };
+      cache(binding, failed);
+      return failed;
+    });
+    const paid = async (assertCurrent: () => void) => {
+      assertCurrent();
+      cache(binding, paidStatus);
+      return paidStatus;
+    };
+    // A forced retry finishes after the confirmation response but before the first provider returns.
+    await run(owner.id, key, true, paid);
+    release();
+    await assert.rejects(first, /superseded/);
+    const response = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).unlimited, true);
+    assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+    assert.equal(database.prepare('SELECT has_access FROM subscriptions').get()?.has_access, 1);
+    const ordinary = run(owner.id, key, false, paid);
+    assert.equal(run(owner.id, key, false, async () => assert.fail('duplicate')), ordinary);
+    await ordinary;
+  }
+}
+async function checkReauthorization() {
+  const service = createPatreonSubscriptionService({
+    database: () => database, client: { clientId: 'fixture', clientSecret: 'fixture' },
+    cipher: { encrypt: value => value, decrypt: value => value }, campaignId: 'campaign', fullAccessTierIds: ['paid'],
+    allEntitlements: () => ({ battlegrounds: true }), emptyEntitlements: () => ({ battlegrounds: false }),
+  });
+  const link = (token: string, expiresAt: number) => service.saveAuthorization(owner, {
+    identity: { data: { id: 'same' } }, token: { accessToken: token, refreshToken: token, expiresAt },
+  });
+  const original = globalThis.fetch;
+  try {
+    for (strict of [false, true]) {
+      let release!: (response: Response) => void;
+      let exchanges = 0;
+      let delayed = new Promise<Response>(resolve => { release = resolve; });
+      globalThis.fetch = async (url, init) => {
+        if (String(url).startsWith(base + '/')) return original(url, init);
+        assert.equal(new URL(String(url)).origin, 'https://www.patreon.com');
+        if (init?.method === 'POST') {
+          exchanges++;
+          return (await delayed).clone();
+        }
+        if (exchanges === 1 && String(new Headers(init?.headers).get('authorization')) === 'Bearer active') {
+          return Response.json({ data: { id: 'same' }, included: [] });
+        }
+        return Response.json({ data: { id: 'same' }, included: [{
+          id: 'm', type: 'member', attributes: { patron_status: 'active_patron' },
+          relationships: { campaign: { data: { id: 'campaign' } }, currently_entitled_tiers: { data: [{ id: 'paid' }] } },
+        }] });
+      };
+      link('expired', 1);
+      const key = await owners.currentBinding(owner.id);
+      assert.ok(key);
+      const run = subscriptionRefreshes<void>();
+      cache(key, { ...paidStatus, hasAccess: false });
+      const forced = () => run(owner.id, key, true, async assertCurrent => {
+        const resolvePatreon = await service.checkSubscription(owner);
+        assertCurrent();
+        const patreon = resolvePatreon();
+        assert.equal(patreon.hasAccess, false);
+        const boosty = { hasAccess: true };
+        cache(key, { ...paidStatus, hasAccess: boosty.hasAccess, boosty, patreon });
+      });
+      const both = Promise.allSettled([forced(), forced()]);
+      await new Promise(resolve => setImmediate(resolve));
+      release(Response.json({ access_token: 'active', refresh_token: 'rotated', expires_in: 3600 }));
+      const results = await both;
+      assert.deepEqual(results.map(r => r.status), ['rejected', 'fulfilled']);
+      assert.equal(exchanges, 1);
+      const stored = database.prepare('SELECT boosty_json, has_access FROM subscriptions WHERE user_id = ?').get(owner.id);
+      assert.equal(stored?.has_access, 1);
+      assert.equal(JSON.parse(String(stored?.boosty_json)).hasAccess, true);
+      assert.equal(database.prepare('SELECT refresh_token_ciphertext FROM patreon_connections').get()?.refresh_token_ciphertext, 'rotated');
+      const game = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+      assert.equal((await game.json()).unlimited, true);
+      assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+
+      delayed = new Promise<Response>(resolve => { release = resolve; });
+      link('expired-again', 1);
+      const update = async () => {
+        const detail = (await service.checkSubscription(owner))();
+        cache(key, { ...paidStatus, hasAccess: detail.hasAccess === true, patreon: detail });
+      };
+      const older = update();
+      link('new', Date.now() + 60_000);
+      const beforeRelink = await service.checkSubscription(owner);
+      link('newer', Date.now() + 60_000);
+      await update();
+      assert.throws(beforeRelink, /Patreon authorization changed/);
+      assert.equal(database.prepare('SELECT has_access FROM subscriptions').get()?.has_access, 1);
+      release(Response.json({ access_token: 'late', refresh_token: 'late', expires_in: 3600 }));
+      await assert.rejects(older, /Patreon authorization changed/);
+      const answer = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+      assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+      assert.equal((await answer.json()).unlimited, true);
+      assert.equal(database.prepare('SELECT has_access FROM subscriptions').get()?.has_access, 1);
+      assert.equal(database.prepare('SELECT refresh_token_ciphertext FROM patreon_connections').get()?.refresh_token_ciphertext, 'newer');
+    }
+  } finally {
+    globalThis.fetch = original;
+    strict = true;
+  }
+}
 let clock = Date.UTC(2026, 10, 2, 12);
 
 async function serve(config: AppUsageConfig) {
@@ -45,7 +213,7 @@ async function serve(config: AppUsageConfig) {
   app.use(express.json());
   app.use('/api', createAppUsageRouter({
     accessTokens, repository, config, setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
-    hasSection: (userId, section) => userId === 'paid' && section === 'battlegrounds', now: () => clock,
+    hasSection: async (userId, section) => userId === 'paid' && await usageSection(subscription(userId), section, strict), now: () => clock,
   }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
@@ -101,6 +269,64 @@ try {
     assert.deepEqual([paid.allowed, paid.unlimited], [true, true]);
   }
   assert.equal(Number((database.prepare("SELECT COUNT(*) AS n FROM app_usage_claims WHERE user_id = 'paid'").get() as { n: number }).n), 0);
+
+  unavailable = true;
+  const outage = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+  assert.equal(outage.status, 503);
+  assert.equal((await outage.json()).error.code, 'SUBSCRIPTION_UNAVAILABLE');
+  assert.equal((await fetch(base, { headers: { authorization: 'Bearer paid' } })).status, 503);
+  assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+  unavailable = false;
+
+  // The old email has a cached denial. A new binding must fetch fresh evidence.
+  const denial = { ...paidStatus, hasAccess: false, entitlements: { battlegrounds: false } };
+  cache(bindingOf({ ...owner, boostyEmail: 'old@example.test' }), denial);
+  const calls = refreshes;
+  const replay = { feature: BG_POOL_STATS, gameId: randomUUID() };
+  assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
+  assert.equal(refreshes, calls + 1);
+  const authorization = (id: string) => ({ identity: { data: { id } },
+    token: { accessToken: 'fixture', refreshToken: 'fixture', expiresAt: 1 } });
+  failRefresh = true;
+  for (const [subject, prior] of [['patron-A', denial], ['patron-B', paidStatus]] as const) {
+    const before = await owners.currentBinding(owner.id);
+    assert.ok(before);
+    cache(before, prior);
+    patreon.saveAuthorization(owner, authorization(subject));
+    await assert.rejects(refresh(await owners.subscriptionOwner(owner)), /refresh unavailable/);
+    assert.equal((await claim('paid', replay)).status, 503, 'ignore evidence for the previous Patreon subject');
+    assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+    assert.notEqual(await owners.currentBinding(owner.id), before);
+    assert.throws(() => patreon.saveAuthorization({ id: 'other' }, authorization(subject)), /already linked/);
+  }
+  failRefresh = false;
+  const unlinked = (await patreon.checkSubscription({ id: 'free' }))();
+  assert.equal(unlinked.connected, false);
+  assert.ok(!unlinked.stale);
+  const linked = (await patreon.checkSubscription({ id: 'paid' }))();
+  assert.equal(linked.connected, true);
+  assert.equal(linked.stale, true);
+  assert.equal(linked.hasAccess, false);
+  for (const detail of [
+    { boosty: { stale: true, graceExpiredAt: '2026-10-25T00:00:00Z' } },
+    { telegram: { checked: true, chats: [{ ok: true }, { ok: false }] } },
+    { telegram: { configured: false, stale: true } },
+    { patreon: linked },
+  ]) {
+    database.exec('DELETE FROM subscriptions');
+    current = { ...paidStatus, ...detail, stale: true, hasAccess: false, entitlements: { battlegrounds: false } };
+    const before = refreshes;
+    assert.equal((await claim('paid', replay)).status, 503);
+    assert.equal((await claim('paid', replay)).status, 503);
+    assert.equal(refreshes, before + 1, 'a repeated claim observes the outage without retrying the provider');
+    assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+  }
+  current = paidStatus;
+  database.exec('DELETE FROM subscriptions');
+  assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
+
+  await checkReauthorization();
+  await checkLateRefresh();
 
   // The next UTC day starts again; old claims are pruned after a week.
   clock += 86_400_000;

@@ -47,9 +47,9 @@ app.use('/api', createEcosystemInternalRouter({
     }
     next();
   },
-  resolveUser: request => users.get(String(request.query.userId ?? '')) ?? null,
+  resolveUser: async request => users.get(String(request.query.userId ?? '')) ?? null,
   serializeUser: user => ({ id: user.id, name: user.name }),
-  readSubscription: userId => storedSubscriptions.get(userId) ?? null,
+  readSubscription: async userId => storedSubscriptions.get(userId) ?? null,
   emptySubscription: () => ({ hasAccess: false, source: 'none' }),
   refreshSubscription: async (user, force) => {
     refreshCalls.push({ userId: user.id, force });

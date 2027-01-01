@@ -2,11 +2,26 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { encodeSignedStateCookie } from '../server/authRedirect.js';
 import { registerPatreonOAuthRoutes } from '../server/patreonOAuthRoutes.js';
+import { subscriptionRefreshes } from '../server/app/goSubscriptions.js';
+
+async function overlappingRefresh() {
+  const run = subscriptionRefreshes<void>();
+  let finish!: () => void;
+  const waiting = new Promise<void>(resolve => { finish = resolve; });
+  const earlier = run('owner', 'same', true, async assertCurrent => {
+    await waiting;
+    assertCurrent();
+  });
+  await run('owner', 'same', true, async check => check());
+  finish();
+  return earlier;
+}
 
 const client = { clientId: 'patreon-client', clientSecret: 'test-only-patreon-secret' };
 const linkedUser = { id: 'user-42' };
 const app = express();
 let saved = 0;
+let failedStage = '';
 let refreshed = 0;
 let provisioned = 0;
 let authCookies = 0;
@@ -30,10 +45,15 @@ registerPatreonOAuthRoutes(app, {
     provisioned += 1;
     return { user: linkedUser, token: 'session-token' };
   },
-  saveAuthorization: () => { saved += 1; },
+  saveAuthorization: () => {
+    if (failedStage === 'save') throw new Error('storage error');
+    saved += 1;
+  },
   refreshSubscription: async (_user, force) => {
     assert.equal(force, true);
     refreshed += 1;
+    if (failedStage === 'refresh') throw new Error('subscription owner unavailable');
+    if (provisioned) await overlappingRefresh();
   },
   exchangeAuthorization: async () => ({
     token: { accessToken: 'access', refreshToken: 'refresh', expiresAt: Date.now() + 3_600_000 },
@@ -120,6 +140,13 @@ try {
   assert.equal(authCookies, 1);
   assert.equal(saved, 2);
   assert.equal(refreshed, 2);
+  for (failedStage of ['save', 'refresh']) {
+    const failed = await fetch(`${origin}/api/auth/patreon/callback?state=login-state&code=code`, {
+      redirect: 'manual', headers: { 'X-Patreon-State': loginState },
+    });
+    assert.equal(failed.headers.get('location'), '/?login&patreon=error');
+    assert.equal(authCookies, 1, 'only a superseded check permits the completed login');
+  }
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 }
@@ -144,7 +171,7 @@ registerPatreonOAuthRoutes(integrated, {
   setAuthCookie: (_req, _res, token) => { assert.equal(token, 'B'.repeat(26)); sessionsGo++; },
   provisionUser: () => assert.fail('legacy provisioning called'),
   saveAuthorization: user => { assert.equal(user.id, linkedUser.id); savedGo++; },
-  refreshSubscription: async () => {},
+  refreshSubscription: overlappingRefresh,
   exchangeAuthorization: async () => {
     exchanges++;
     return { token: { accessToken: 'access', refreshToken: 'refresh', expiresAt: 1 }, identity: { data: { id: subject } } };

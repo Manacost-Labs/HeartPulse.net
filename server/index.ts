@@ -1,3 +1,5 @@
+import { subscriptionRefreshes, subscriptionOwners, bindingOf, validBoostyAccess, boundSubscription, usageSection } from './app/goSubscriptions.js';
+import { updateGoProfile } from './app/goProfile.js';
 import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
 import {
@@ -273,7 +275,7 @@ import { fetchRemoteAdminImage } from './adminRemoteImage.js';
 import { createAdminAuditLog } from './adminAuditLog.js';
 import { createAdminImageGenerationRouter } from './adminImageGenerationRoutes.js';
 import { createPublicApiCardSources, registerPublicApi } from './app/registerPublicApi.js';
-import { normalizeBoostyRenewal, startSubscriptionRefreshJob, writeSubscriptionCacheRow } from './modules/subscription/public.js';
+import { normalizeBoostyRenewal, refreshSubscriptionBatch, startSubscriptionRefreshJob, writeSubscriptionCacheRow } from './modules/subscription/public.js';
 import {
   fetchHsReplayArenaDataset,
   firestoneArenaMatchupsDataset,
@@ -283,7 +285,7 @@ import {
 import { DEFAULT_HS_DATA_API_ORIGIN, HS_DATA_API_TIMEOUT_MS, hsDataApiOrigin } from './hsDataApiOrigin.js';
 import { fetchKolodaArchetypeDictionary } from './kolodaArchetypeTranslationsClient.js';
 import { createContestRouter } from './contestRoutes.js';
-import { createSubscriptionRouter } from './subscriptionRoutes.js';
+import { createSubscriptionEmailConfirmation, createSubscriptionRouter } from './subscriptionRoutes.js';
 import { createAccountSignInsRouter, createSqliteLinkedProviderReader } from './modules/accountSignIns/public.js';
 import { createAccountSessionsRouter, createSqliteAccountSessionStore, ensureAccountSessionColumns, recordSessionActivity } from './modules/accountSessions/public.js';
 import { createEcosystemInternalRouter } from './modules/ecosystem/public.js';
@@ -298,6 +300,7 @@ import {
   consumeTelegramLinkTokenAndClaimIdentities,
   createTelegramAuthIntentCookieManager,
   createTelegramBotLinkService,
+  telegramLinkedMessage,
   createTelegramOidcFlow,
   ensureTelegramAuthDatabaseConstraints,
   createTelegramAuthUserResolver,
@@ -725,6 +728,8 @@ interface AdminUser {
   newsletterOptIn?: boolean;
   avatarInitials?: string;
   telegramId?: string;
+  telegramOidcLinked?: boolean;
+  boostyEmail?: string;
   telegramUsername?: string;
   photoUrl?: string;
   contactVkUrl?: string;
@@ -1596,8 +1601,8 @@ function authUserFromRow(row: any): AdminUser {
     country: String(row.country ?? ''),
     newsletterOptIn: Boolean(row.newsletter_opt_in),
     avatarInitials: String(row.avatar_initials ?? ''),
-    telegramId: row.telegram_id ? String(row.telegram_id) : undefined,
-    telegramUsername: row.telegram_username ? String(row.telegram_username) : undefined,
+    telegramId: !goSessions && row.telegram_id ? String(row.telegram_id) : undefined,
+    telegramUsername: !goSessions && row.telegram_username ? String(row.telegram_username) : undefined,
     photoUrl: row.avatar_url ? String(row.avatar_url) : undefined,
     contactVkUrl: String(row.contact_vk_url ?? ''),
     contactTelegram: String(row.contact_telegram ?? ''),
@@ -1748,7 +1753,7 @@ function telegramLinkCodeFromMessage(text: unknown): string {
 }
 
 function publicUser(user: AdminUser) {
-  const telegramLinked = Boolean(user.telegramId || dbGet(`
+  const telegramLinked = goSessions ? Boolean(user.telegramId || user.telegramOidcLinked) : Boolean(user.telegramId || dbGet(`
     SELECT 1 AS linked
     FROM identities
     WHERE user_id = ? AND provider IN ('telegram', 'telegram_oidc')
@@ -2161,6 +2166,7 @@ function normalizeEntitlements(value: unknown): SubscriptionEntitlements {
 
 function normalizeBoostySubscriptionDetail(detail: Record<string, any>): Record<string, any> {
   if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return {};
+  if (goSessions && !validBoostyAccess(detail)) return { ...detail, hasAccess: false, entitlements: emptyEntitlements() };
   const levelName = String(detail.levelName || '');
   const levelEntitlements = levelName ? boostyEntitlementsForLevel(levelName) : emptyEntitlements();
   const entitlements = hasAnyEntitlement(levelEntitlements)
@@ -2179,8 +2185,10 @@ function normalizeTelegramSubscriptionDetail(detail: Record<string, any>): Recor
     normalizeEntitlements(detail.entitlements),
     detail.hasAccess ? allEntitlements() : emptyEntitlements(),
   );
+  const publicDetail = { ...detail };
+  delete publicDetail.ownerBinding;
   return {
-    ...detail,
+    ...publicDetail,
     entitlements,
     hasAccess: Boolean(detail.hasAccess) && hasAnyEntitlement(entitlements),
   };
@@ -3246,7 +3254,7 @@ function deriveStoredEntitlements(
   );
   if (hasAnyEntitlement(stored)) return stored;
 
-  const derivedBoosty = normalizedBoosty.levelName ? boostyEntitlementsForLevel(String(normalizedBoosty.levelName)) : emptyEntitlements();
+  const derivedBoosty = normalizedBoosty.levelName && (!goSessions || normalizedBoosty.hasAccess) ? boostyEntitlementsForLevel(String(normalizedBoosty.levelName)) : emptyEntitlements();
   const derivedTelegram = normalizedTelegram.hasAccess || source.includes('telegram') ? allEntitlements() : emptyEntitlements();
   const derivedPatreon = normalizedPatreon.hasAccess ? allEntitlements() : emptyEntitlements();
   const derived = mergeEntitlements(derivedBoosty, derivedTelegram, derivedPatreon);
@@ -3255,7 +3263,7 @@ function deriveStoredEntitlements(
   return emptyEntitlements();
 }
 
-const subscriptionRefreshInFlight = new Map<string, Promise<SubscriptionStatus>>();
+const runSubscriptionRefresh = subscriptionRefreshes<SubscriptionStatus>();
 
 function activeManualSubscriptionGrant(userId: string): { grantedBy: string; grantedAt: string; expiresAt: string | null } | null {
   const row = dbGet<any>(`
@@ -3290,7 +3298,7 @@ function applyManualSubscriptionGrant(userId: string, status: SubscriptionStatus
   };
 }
 
-function readSubscriptionStatus(userId: string): SubscriptionStatus | null {
+function readSubscriptionStatus(userId: string, owner?: AdminUser): SubscriptionStatus | null {
   const row = dbGet<any>('SELECT * FROM subscriptions WHERE user_id = ?', userId);
   if (!row) return applyManualSubscriptionGrant(userId, null);
   const checkedAt = row.checked_at ? String(row.checked_at) : null;
@@ -3298,7 +3306,11 @@ function readSubscriptionStatus(userId: string): SubscriptionStatus | null {
   const providerMarkedStale = Boolean(row.stale);
   const shouldRetryStaleProvider = providerMarkedStale && age > SUBSCRIPTION_STALE_RETRY_MS;
   const boosty = normalizeBoostySubscriptionDetail(safeJsonObject(row.boosty_json));
-  const telegram = normalizeTelegramSubscriptionDetail(safeJsonObject(row.telegram_json));
+  const detail = safeJsonObject(row.telegram_json);
+  if (goSessions && (!owner || owner.id !== userId || detail.ownerBinding !== bindingOf(owner))) {
+    return applyManualSubscriptionGrant(userId, null);
+  }
+  const telegram = normalizeTelegramSubscriptionDetail(detail);
   const patreon = normalizePatreonSubscriptionDetail(safeJsonObject(row.patreon_json));
   const hasAccess = Boolean(row.has_access);
   const source = String(row.source || 'none');
@@ -3307,7 +3319,7 @@ function readSubscriptionStatus(userId: string): SubscriptionStatus | null {
     hasAccess: hasAnyEntitlement(entitlements),
     source,
     checkedAt,
-    stale: age > SUBSCRIPTION_REFRESH_MS || shouldRetryStaleProvider,
+    stale: age > SUBSCRIPTION_REFRESH_MS || shouldRetryStaleProvider || Boolean(goSessions && (!Number.isFinite(age) || age < 0)),
     message: String(row.message || ''),
     entitlements,
     boosty,
@@ -3329,6 +3341,7 @@ function writeSubscriptionStatus(user: AdminUser, status: SubscriptionStatus) {
   const nowIso = new Date().toISOString();
   const boosty = normalizeBoostySubscriptionDetail(status.boosty);
   const telegram = normalizeTelegramSubscriptionDetail(status.telegram);
+  if (goSessions) telegram.ownerBinding = bindingOf(user);
   const patreon = normalizePatreonSubscriptionDetail(status.patreon);
   const entitlements = mergeEntitlements(status.entitlements, boosty.entitlements, telegram.entitlements, patreon.entitlements);
   const hasAccess = hasAnyEntitlement(entitlements);
@@ -3436,6 +3449,25 @@ async function fetchBoostySubscribers(includeInactive = true): Promise<Record<st
 }
 
 async function checkBoostySubscription(user: AdminUser): Promise<Record<string, any>> {
+  if (goSessions) {
+    if (!user.email) {
+      return { configured: true, checked: true, hasAccess: false, found: false,
+        message: 'Подтвердите адрес почты для проверки Boosty.' };
+    }
+    try {
+      const result = await goSessions.checkBoosty(user.id, user.email);
+      const entitlements = result.active ? boostyEntitlementsForLevel(result.levelName) : emptyEntitlements();
+      const hasAccess = hasAnyEntitlement(entitlements);
+      return { configured: true, checked: true, found: result.found, stale: result.stale, email: user.email,
+        levelName: result.levelName, price: result.price, hasAccess, entitlements,
+        ...normalizeBoostyPaymentDates(result), ...normalizeBoostyRenewal(result),
+        message: result.stale ? 'Boosty временно недоступен.' : hasAccess
+          ? 'Подписка Boosty подтверждена.' : 'Нет активной подписки Boosty с доступом к разделам.' };
+    } catch {
+      return { configured: true, checked: false, hasAccess: false, found: false, stale: true,
+        providerUnavailable: true, message: 'Boosty временно недоступен.' };
+    }
+  }
   const khaBoosty = khaBoostySubscriptionDetail(user, findKhaVipProfileForUser(user));
   if (khaBoosty) return khaBoosty;
 
@@ -3500,7 +3532,8 @@ async function checkBoostySubscription(user: AdminUser): Promise<Record<string, 
 
 async function checkTelegramSubscription(user: AdminUser): Promise<Record<string, any>> {
   if (!KHA_VIP_BOT_TOKEN) {
-    return { configured: false, checked: false, hasAccess: false, message: 'VIP Telegram-бот не настроен.' };
+    return { configured: false, checked: false, hasAccess: false, ...(goSessions && user.telegramId ? { stale: true } : {}),
+      message: 'VIP Telegram-бот не настроен.' };
   }
   if (!user.telegramId) {
     return { configured: true, checked: false, hasAccess: false, message: 'Для проверки Telegram войдите через Telegram.' };
@@ -3516,6 +3549,8 @@ async function checkTelegramSubscription(user: AdminUser): Promise<Record<string
       if (!response.ok || data?.ok === false) throw new Error(data?.description || `HTTP ${response.status}`);
       const member = data?.result ?? {};
       const status = String(member.status || '');
+      if (goSessions && (data?.ok !== true || !['member', 'administrator', 'creator', 'restricted', 'left', 'kicked'].includes(status)
+        || (status === 'restricted' && typeof member.is_member !== 'boolean'))) throw new Error('Invalid Telegram membership');
       const isMember = ['member', 'administrator', 'creator'].includes(status)
         || (status === 'restricted' && Boolean(member.is_member));
       hasAccess ||= isMember;
@@ -3533,6 +3568,7 @@ async function checkTelegramSubscription(user: AdminUser): Promise<Record<string
     entitlements: hasAccess ? allEntitlements() : emptyEntitlements(),
     telegramId: user.telegramId,
     username: user.telegramUsername ?? '',
+    ...(goSessions ? { stale: !hasAccess && (!chats.length || chats.some(chat => !chat.ok)) } : {}),
     chats,
     message: hasAccess
       ? 'Telegram VIP-канал подтверждён.'
@@ -3546,19 +3582,19 @@ function savePatreonAuthorization(user: AdminUser, authorization: PatreonAuthori
 function provisionPatreonLogin(authorization: PatreonAuthorization): { user: AdminUser; token: string } | null {
   return provisionPatreonAccount({ authorization, database: db, loadStore: loadAuthStore, saveStore: saveAuthStore, createSession: createAuthSession, identityOwner, sha256, hashSecret }) as { user: AdminUser; token: string } | null;
 }
-async function checkPatreonSubscription(user: AdminUser): Promise<Record<string, unknown>> {
-  return patreonSubscriptionService.checkSubscription(user);
-}
-async function refreshSubscriptionForUserNow(user: AdminUser): Promise<SubscriptionStatus> {
-  const previous = readSubscriptionStatus(user.id);
-  const [rawBoosty, rawTelegram, rawPatreon] = await Promise.all([
-    checkBoostySubscription(user),
+async function refreshSubscriptionForUserNow(user: AdminUser, assertCurrent: () => void): Promise<SubscriptionStatus> {
+  const previous = readSubscriptionStatus(user.id, user);
+  const [rawBoosty, rawTelegram, resolvePatreon] = await Promise.all([
+    checkBoostySubscription(goSessions ? { ...user, email: user.boostyEmail ?? '' } : user),
     checkTelegramSubscription(user),
-    checkPatreonSubscription(user),
+    patreonSubscriptionService.checkSubscription(user),
   ]);
+  const current = await subscriptionOwner(user);
+  assertCurrent();
+  if (bindingOf(current) !== bindingOf(user)) throw new Error('Subscription owner changed');
   const boosty = applyBoostyGracePeriod(rawBoosty, previous);
   const telegram = normalizeTelegramSubscriptionDetail(rawTelegram);
-  const patreon = normalizePatreonSubscriptionDetail(rawPatreon);
+  const patreon = normalizePatreonSubscriptionDetail(resolvePatreon());
   writeSubscriptionCheck(user, 'boosty', Boolean(boosty.hasAccess), boosty);
   writeSubscriptionCheck(user, 'telegram', Boolean(telegram.hasAccess), telegram);
   writeSubscriptionCheck(user, 'patreon', Boolean(patreon.hasAccess), patreon);
@@ -3593,17 +3629,21 @@ async function refreshSubscriptionForUserNow(user: AdminUser): Promise<Subscript
   return applyManualSubscriptionGrant(user.id, status) ?? status;
 }
 
+const { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner } = subscriptionOwners(goSessions, findAuthUserById, patreonSubscriptionService.subjectFor);
+
+async function currentSubscription(id: string) {
+  if (!goSessions) return readSubscriptionStatus(id);
+  return boundSubscription(id, currentSubscriptionOwner, readSubscriptionStatus, refreshSubscriptionForUser);
+}
+
 async function refreshSubscriptionForUser(user: AdminUser, force = false): Promise<SubscriptionStatus> {
+  const owner = await subscriptionOwner(user);
+  const key = bindingOf(owner);
   if (!force) {
-    const cached = readSubscriptionStatus(user.id);
+    const cached = readSubscriptionStatus(owner.id, owner);
     if (cached && !cached.stale) return cached;
-    const pending = subscriptionRefreshInFlight.get(user.id);
-    if (pending) return pending;
   }
-  const promise = refreshSubscriptionForUserNow(user)
-    .finally(() => subscriptionRefreshInFlight.delete(user.id));
-  if (!force) subscriptionRefreshInFlight.set(user.id, promise);
-  return promise;
+  return runSubscriptionRefresh(owner.id, key, force, assertCurrent => refreshSubscriptionForUserNow(owner, assertCurrent));
 }
 
 async function refreshSubscriptionAfterTelegramAuth(user: AdminUser): Promise<void> {
@@ -3781,6 +3821,7 @@ async function findKhaVipLockerForArticle(rawUrl: unknown, title?: unknown): Pro
 
 function wordpressIssueUserId(user: AdminUser): number {
   const telegramId = Number.parseInt(String(user.telegramId || ''), 10);
+  if (goSessions && user.telegramId && !Number.isSafeInteger(telegramId)) throw new Error('Invalid numeric Telegram ID');
   if (Number.isFinite(telegramId) && telegramId > 0) return telegramId;
   const digest = Number.parseInt(sha256(user.id).slice(0, 8), 16);
   return 2_000_000_000 + (digest % 1_000_000_000);
@@ -3853,14 +3894,10 @@ async function resolveArticlePublishedDate(rawUrl: unknown, title?: unknown): Pr
 
 async function refreshAllSubscriptions() {
   if (!goSessions) syncKhaVipProfiles(db());
-  const store = loadAuthStore();
-  for (const user of store.users) {
-    try {
-      await refreshSubscriptionForUser(user, true);
-    } catch (err: any) {
-      console.warn(`[subscription] scheduled refresh failed user=${user.id}:`, err?.message ?? err);
-    }
-  }
+  const queue = dbAll<{ id: string }>('SELECT id FROM users ORDER BY created_at ASC');
+  await refreshSubscriptionBatch(queue, findAuthUserById, refreshSubscriptionForUser, (id, error) => {
+    console.warn(`[subscription] scheduled refresh failed user=${id}:`, error instanceof Error ? error.message : 'unavailable');
+  });
 }
 
 function internalApiGuard(req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) {
@@ -3881,7 +3918,9 @@ function manualScrapeGuard(req: import('express').Request, res: import('express'
   return next();
 }
 
-function resolveUserFromRequest(req: import('express').Request): AdminUser | null {
+async function resolveUserFromRequest(req: import('express').Request): Promise<AdminUser | null> {
+  if (goSessions) return ecosystemOwner(req.query.userId ?? req.body?.userId ?? '', normalizeEmail(req.query.email ?? req.body?.email),
+    req.query.telegramId ?? req.body?.telegramId ?? '', address => dbGet<{ id: string }>('SELECT id FROM users WHERE email = ?', address)?.id ?? null);
   const userId = String(req.query.userId ?? req.body?.userId ?? '').trim();
   const email = normalizeEmail(req.query.email ?? req.body?.email);
   const telegramId = String(req.query.telegramId ?? req.body?.telegramId ?? '').replace(/\D/g, '');
@@ -7045,7 +7084,7 @@ const startReaderSocial: StartReaderSocial = async (req, res, method, returnTo) 
   if (!telegramOidcEnabled()) throw new Error('Provider unavailable');
   return telegramOidcFlow.begin(req, res, { purpose: 'sign-in', returnTo });
 };
-const browserIdentity = registerBrowserIdentity({ startReaderSocial, app, getDatabase: db, authCookieName: AUTH_COOKIE_NAME, legacyAuthCookieName: AUTH_LEGACY_COOKIE_NAME });
+const browserIdentity = registerBrowserIdentity({ currentBinding, startReaderSocial, app, getDatabase: db, authCookieName: AUTH_COOKIE_NAME, legacyAuthCookieName: AUTH_LEGACY_COOKIE_NAME });
 registerTrackerIngestionRateLimit(app);
 registerReplaySharesRateLimit(app);
 registerAppUsageRateLimit(app);
@@ -7078,8 +7117,8 @@ const applicationAuth = registerApplicationAuth({
     return user && !user.blockedAt ? user : null;
   },
   serializeUser: user => serializeApplicationProfileUser(user, APP_URL),
-  readSubscription: userId => serializeApplicationSubscription(
-    readSubscriptionStatus(userId) ?? emptySubscriptionStatus(),
+  readSubscription: async userId => serializeApplicationSubscription(
+    await currentSubscription(userId) ?? emptySubscriptionStatus(),
   ),
   emptySubscription: () => serializeApplicationSubscription(emptySubscriptionStatus()),
   setPrivateNoStore,
@@ -7105,10 +7144,7 @@ const replayShares = registerReplayShares({ app, getDatabase: db, accessTokens: 
 registerCrashReports({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 registerFeedback({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 const appUsage = registerAppUsage({ app, getDatabase: db, accessTokens: applicationAuth, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED,
-  hasSection: (userId, section) => {
-    const status = readSubscriptionStatus(userId);
-    return Boolean(status?.hasAccess && status.entitlements[section]);
-  } });
+  hasSection: (userId, section) => usageSection(currentSubscription(userId), section, Boolean(goSessions)) });
 registerPublicApi({ app, getDatabase: db, adminAuth, adminId: admin => admin.id, setPrivateNoStore, recordAudit: recordAdminAudit, cardImageDependencies: cardImageRouterDependencies, accessTokens: applicationAuth, publicOrigin: APP_URL, ...createPublicApiCardSources(() => constructedCardDataService), metaStatistics: { loadMeta: loadStandardMeta, loadCatalog: loadConstructedArchetypeCatalog, loadHistory: loadConstructedArchetypeHistory, loadAnalysis: loadConstructedArchetypeAnalysis }, deckStatistics: { loadCatalog: loadConstructedArchetypeCatalog }, arenaStatistics: { loadClasses: source => source === 'firestone' ? fetchFirestoneClassWinratesData() : fetchFreshestClassWinratesData(), loadCards: source => getTierlistApiData(source, Date.now()).then(result => result.data), loadLegendaries: source => getLegendariesApiData(source, Date.now()).then(result => result.data), loadMatchups: source => source === 'firestone' ? fetchFirestoneClassWinratesData().then(firestoneArenaMatchupsDataset) : fetchClassMatchupsData() } });
 app.use('/_internal', createTierlistCacheBustRouter({
   resolveSource: source => Object.prototype.hasOwnProperty.call(TIERLIST_DATASET_BY_SOURCE, source ?? '')
@@ -8235,24 +8271,22 @@ app.post('/api/auth/telegram/bot/webhook', telegramBotWebhookLimiter, async (req
     return;
   }
 
+  let linked: ReturnType<typeof telegramBotLinkService>;
   try {
-    const { user: targetUser, khaProfile } = telegramBotLinkService({
-      code: linkCode,
-      payload: telegramPayload,
-    });
-    applyKhaSubscriptionSnapshot(targetUser, khaProfile);
-
-    await sendTelegramAuthBotMessage(chatId, 'Telegram привязан. Проверяю подписку и обновляю доступ на сайте...');
-    const status = await refreshSubscriptionForUser(targetUser, true);
-    await sendTelegramAuthBotMessage(chatId, status.hasAccess
-      ? 'Telegram привязан. Подписка найдена, доступ на сайте обновлён.'
-      : 'Telegram привязан, но бот не нашёл вас в VIP-каналах. Проверьте подписку и нажмите "Обновить" в профиле.');
+    linked = telegramBotLinkService({ code: linkCode, payload: telegramPayload });
   } catch (err: any) {
     console.warn('[telegram auth bot] link failed:', err?.message ?? err);
     await sendTelegramAuthBotMessage(chatId, err instanceof TelegramAuthIdentityError
       ? err.message
       : 'Не удалось привязать Telegram. Создайте новый код в профиле и попробуйте ещё раз.');
+    return;
   }
+  const result = await telegramLinkedMessage(async () => {
+    applyKhaSubscriptionSnapshot(linked.user, linked.khaProfile);
+    await sendTelegramAuthBotMessage(chatId, 'Telegram привязан. Проверяю подписку и обновляю доступ на сайте...');
+    return refreshSubscriptionForUser(linked.user, true);
+  });
+  await sendTelegramAuthBotMessage(chatId, result);
 });
 
 const telegramAuthUserResolver = createTelegramAuthUserResolver<
@@ -8607,20 +8641,10 @@ app.use('/api', createAuthProfileRouter({
     };
   },
   authenticate: userAuth,
-  updateProfile: (userId: string, patch: AuthProfilePatch) => {
+  updateProfile: (userId: string, patch: AuthProfilePatch, authenticated: AdminUser) => {
     if (goSessions) {
-      const updated = db().prepare(`
-        UPDATE users SET country=coalesce(?,country), newsletter_opt_in=coalesce(?,newsletter_opt_in),
-          contact_vk_url=coalesce(?,contact_vk_url), contact_telegram=coalesce(?,contact_telegram),
-          contact_email=coalesce(?,contact_email), updated_at=? WHERE id=? AND coalesce(blocked_at,'')=''
-      `).run(patch.country ?? null, patch.newsletterOptIn === undefined ? null : Number(patch.newsletterOptIn),
-        patch.contactVkUrl ?? null, patch.contactTelegram ?? null, patch.contactEmail ?? null,
-        new Date().toISOString(), userId);
-      const current = updated.changes ? findAuthUserById(userId) : null;
-      if (current && patch.newsletterOptIn !== undefined) {
-        updateMailingConsent(current, patch.newsletterOptIn, 'profile-preference');
-      }
-      return current;
+      const current = updateGoProfile(db(), userId, patch, findAuthUserById, updateMailingConsent);
+      return current && { ...current, telegramId: authenticated.telegramId, telegramOidcLinked: authenticated.telegramOidcLinked };
     }
     const store = loadAuthStore();
     const user = store.users.find(item => item.id === userId);
@@ -8943,7 +8967,7 @@ app.use('/api', createAdminUserMutationRouter({
       },
       manualAccess: outcome.manualAccess,
       lifetimeAccess: outcome.lifetimeAccess,
-      subscription: readSubscriptionStatus(user.id) ?? emptySubscriptionStatus(),
+      subscription: await currentSubscription(user.id) ?? emptySubscriptionStatus(),
     };
   },
 }));
@@ -9102,28 +9126,28 @@ app.post('/api/subscription/email/request', authCodeRequestLimiter, async (req, 
   }
 });
 
-app.post('/api/subscription/email/confirm', authCodeVerifyLimiter, async (req, res) => {
+function confirmSubscriptionEmail(req: express.Request, res: express.Response) {
   setPrivateNoStore(res);
   const authedUser = userAuth(req);
-  if (!authedUser) return res.status(401).json({ error: 'Требуется вход' });
+  if (!authedUser) return void res.status(401).json({ error: 'Требуется вход' });
   const email = normalizeEmail(req.body?.email);
   const code = String(req.body?.code ?? '').replace(/\D/g, '');
-  if (!isRealEmail(email)) return res.status(400).json({ error: 'Укажите реальную почту Boosty' });
+  if (!isRealEmail(email)) return void res.status(400).json({ error: 'Укажите реальную почту Boosty' });
 
   const store = loadAuthStore();
-  let user = store.users.find(item => item.id === authedUser.id);
-  if (!user) return res.status(401).json({ error: 'Пользователь не найден' });
+  const user = store.users.find(item => item.id === authedUser.id);
+  if (!user) return void res.status(401).json({ error: 'Пользователь не найден' });
   const existing = store.users.find(item => item.email === email && item.id !== user.id);
   if (existing || identityBelongsToAnotherUser('boosty-email', email, user.id)) {
-    return res.status(409).json({ error: 'Эта почта уже привязана к другому профилю' });
+    return void res.status(409).json({ error: 'Эта почта уже привязана к другому профилю' });
   }
   const pending = store.pendingCodes.find(item => item.email === email && item.expiresAt > Date.now());
-  if (!pending) return res.status(401).json({ error: 'Код устарел. Запросите новый.' });
+  if (!pending) return void res.status(401).json({ error: 'Код устарел. Запросите новый.' });
 
   pending.attempts += 1;
   if (pending.attempts > AUTH_CODE_MAX_ATTEMPTS || !verifyPendingCode(pending, code)) {
     saveAuthStore(store);
-    return res.status(401).json({ error: 'Неверный код' });
+    return void res.status(401).json({ error: 'Неверный код' });
   }
 
   const oldEmail = user.email;
@@ -9148,15 +9172,21 @@ app.post('/api/subscription/email/confirm', authCodeVerifyLimiter, async (req, r
       updated_at = excluded.updated_at
       WHERE identities.user_id = excluded.user_id
   `, user.id, email, email, email, nowIso, nowIso, nowIso);
-  const status = await refreshSubscriptionForUser(user, true);
-  res.json({ success: true, user: publicUser(user), subscription: status });
-});
+  return user;
+}
+
+app.post('/api/subscription/email/confirm', authCodeVerifyLimiter, createSubscriptionEmailConfirmation({
+  confirm: confirmSubscriptionEmail,
+  serialize: publicUser,
+  refreshSubscription: refreshSubscriptionForUser,
+  unavailableStatus: emptySubscriptionStatus,
+}));
 
 app.use('/api', createEcosystemInternalRouter({
   internalGuard: internalApiGuard,
   resolveUser: resolveUserFromRequest,
   serializeUser: publicUser,
-  readSubscription: readSubscriptionStatus,
+  readSubscription: async id => (await currentSubscription(id)) ?? null,
   emptySubscription: emptySubscriptionStatus,
   refreshSubscription: refreshSubscriptionForUser,
   setPrivateNoStore,

@@ -1,5 +1,5 @@
 export { createTelegramAuthUserResolver } from './service.js';
-export { createTelegramBotLinkService } from './botLink.js';
+export { createTelegramBotLinkService, telegramLinkedMessage } from './botLink.js';
 export {
   TelegramAuthIdentityError,
   type TelegramAuthIdentityErrorCode,

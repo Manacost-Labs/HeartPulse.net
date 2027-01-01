@@ -1,3 +1,5 @@
+import { adminAccountId } from '../adminAccountId.js';
+import { boostyEvidence } from './goBoosty.js';
 import http from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import { startBlockDelivery } from './goAccountControl.js';
@@ -11,6 +13,33 @@ interface Match {
   sub: string;
   authenticatedAt: number;
   expiresAt: number;
+}
+
+type Telegram = { telegramId: string | undefined; telegramOidcLinked: boolean; telegramUsername: undefined };
+
+function attachTelegram<T extends object>(user: T, owner: Telegram): Omit<T, keyof Telegram> & Telegram {
+  return { ...user, telegramId: owner.telegramId, telegramUsername: undefined, telegramOidcLinked: owner.telegramOidcLinked };
+}
+
+async function boostyAddress(key: string, socketPath: string, accountId: string): Promise<string> {
+  const value = await call(key, socketPath, '/internal/v1/account-control/boosty', { accountId });
+  if (!value || value.accountId !== accountId || Object.keys(value).length !== 2 ||
+      typeof value.boostyEmail !== 'string' || value.boostyEmail.length > 254 ||
+      (value.boostyEmail && (!/^[!-~]+@[a-z0-9.-]+$/.test(value.boostyEmail) || value.boostyEmail.endsWith('.local')))) {
+    throw new Error('Invalid subscription contact');
+  }
+  return value.boostyEmail;
+}
+
+// Only the numeric bot/widget binding may be used to check VIP membership.
+async function telegramOwner(key: string, socketPath: string, accountId: string): Promise<Telegram> {
+  const value = await call(key, socketPath, '/internal/v1/account-control/telegram', { accountId });
+  if (!value || value.accountId !== accountId || Object.keys(value).length !== 3 ||
+    typeof value.oidcLinked !== 'boolean' || typeof value.telegramId !== 'string' ||
+    (value.telegramId !== '' && !/^[1-9][0-9]{0,19}$/.test(value.telegramId))) {
+    throw new Error('Invalid Telegram ownership');
+  }
+  return { telegramId: value.telegramId || undefined, telegramOidcLinked: value.oidcLinked, telegramUsername: undefined };
 }
 
 // Browser cookies only. Never copy a tracker bearer token, a body parameter
@@ -31,11 +60,11 @@ function candidates(header: string, primary: string, legacy: string) {
   return [...new Set(tokens.filter(token => /^[A-Za-z0-9_-]{1,512}$/.test(token)))];
 }
 
-async function call(key: string, socketPath: string, path: string, payload: object) {
+async function call(key: string, socketPath: string, path: string, payload: object, timeout = 1500) {
   const response = await new Promise<http.IncomingMessage>((accept, reject) => {
     const req = http.request({
       socketPath, path, method: 'POST', agent: false,
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(timeout),
       headers: {
         Host: 'hearthpulse.net', 'X-Identity-Client-IP': '127.0.0.1',
         'Content-Type': 'application/json', Authorization: 'Bearer ' + key,
@@ -45,7 +74,11 @@ async function call(key: string, socketPath: string, path: string, payload: obje
     req.once('close', reject);
     req.end(JSON.stringify(payload));
   });
-  if (response.statusCode === 401) {
+  if (response.statusCode === 404 && path === '/internal/v1/account-control/telegram-owner') {
+    response.destroy();
+    return null;
+  }
+  if (response.statusCode === 401 && path !== '/internal/v1/account-control/telegram-owner') {
     response.destroy();
     return null;
   }
@@ -103,8 +136,26 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
       || Buffer.from(key, 'base64url').equals(Buffer.alloc(32))) {
     throw new Error('Invalid browser session configuration');
   }
-  const sessions = new WeakMap<Request, Match>();
+  const sessions = new WeakMap<Request, Match & Telegram>();
   return {
+    async checkBoosty(accountId: string, address: string) {
+      const raw = await call(key, socketPath, '/internal/v1/boosty/check', { accountId }, 13_000);
+      return boostyEvidence(raw, accountId, address);
+    },
+    boostyAddress: (id: string) => boostyAddress(key, socketPath, id),
+    async telegramAccount(telegramId: string): Promise<string | null> {
+      if (!/^[1-9][0-9]{0,19}$/.test(telegramId)) return null;
+      const owner = await call(key, socketPath, '/internal/v1/account-control/telegram-owner', { telegramId });
+      if (!owner) return null;
+      if (Object.keys(owner).length !== 3 || owner.telegramId !== telegramId ||
+          !adminAccountId(owner.accountId) || typeof owner.oidcLinked !== 'boolean') {
+        throw new Error('Invalid Telegram account');
+      }
+      return owner.accountId;
+    },
+    async withTelegram<T extends { id: string }>(user: T) {
+      return attachTelegram(user, await telegramOwner(key, socketPath, user.id));
+    },
     startBlockDelivery: (db: DatabaseSync) => startBlockDelivery(db,
       command => call(key, socketPath, '/internal/v1/account-control/block', command)),
     patreon: patreonBridge((path, payload) => call(key, socketPath, path, payload)),
@@ -125,7 +176,8 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
                 await provisionGoProfile(projection.db(), match.sub,
                   () => lookup([match.token], key, socketPath, true), projection.mailing);
               }
-              sessions.set(req, match);
+              const owner = await telegramOwner(key, socketPath, match.sub);
+              sessions.set(req, { ...match, ...owner });
             }
           } catch {
             res.set('Cache-Control', 'private, no-store').status(503).json({ error: 'Не удалось проверить сессию' });
@@ -142,7 +194,8 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
       if (!session || session.expiresAt <= Date.now()) return null;
       const user = lookup(session.sub);
       if (!user || user.id !== session.sub || user.blockedAt) return null;
-      return { user, viewerSession: viewer(req, session.token), expiresAt: () => session.expiresAt, touch: () => {} };
+      const profile = attachTelegram(user, session);
+      return { user: profile, viewerSession: viewer(req, session.token), expiresAt: () => session.expiresAt, touch: () => {} };
     },
     read(req: Request) {
       const match = sessions.get(req);

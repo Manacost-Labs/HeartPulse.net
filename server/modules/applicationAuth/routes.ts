@@ -1,3 +1,4 @@
+import { asyncHandler } from '../../shared/http/asyncHandler.js';
 import { Router, type Request, type Response } from 'express';
 import { ApplicationAuthValidationError } from './model.js';
 import type { ApplicationAuthManager } from './contracts.js';
@@ -8,7 +9,7 @@ type ApplicationAuthRouterDependencies<User extends { id: string }, Subscription
   userId: (user: User) => string;
   resolveUser: (userId: string) => User | null;
   serializeUser: (user: User) => unknown;
-  readSubscription: (userId: string) => Subscription | null;
+  readSubscription: (userId: string) => Subscription | null | Promise<Subscription | null>;
   emptySubscription: () => Subscription;
   setPrivateNoStore: (response: Response) => void;
 };
@@ -132,7 +133,7 @@ export function createApplicationAuthRouter<User extends { id: string }, Subscri
     return response.json({});
   });
 
-  router.get('/me', (request, response) => {
+  router.get('/me', asyncHandler(async (request, response) => {
     privateResponse(response);
     const authenticated = dependencies.manager.authenticate(
       bearerToken(request),
@@ -154,9 +155,9 @@ export function createApplicationAuthRouter<User extends { id: string }, Subscri
     }
     return response.json({
       user: dependencies.serializeUser(user),
-      subscription: dependencies.readSubscription(user.id) ?? dependencies.emptySubscription(),
+      subscription: await dependencies.readSubscription(user.id) ?? dependencies.emptySubscription(),
     });
-  });
+  }));
 
   return router;
 }

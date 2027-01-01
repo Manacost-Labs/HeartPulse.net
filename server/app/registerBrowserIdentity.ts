@@ -5,8 +5,9 @@ import { createReaderEntitlementsRouter } from '../modules/readerEntitlements/pu
 import { assertReaderPermissionsClient, createReaderPermissionsRouter } from '../modules/readerPermissions/public.js';
 
 /** Opt-in composition only: unset configuration must not change the existing login or public site. */
-export function registerBrowserIdentity({ app, getDatabase, authCookieName, legacyAuthCookieName, startReaderSocial, environment = process.env }: {
+export function registerBrowserIdentity({ currentBinding, app, getDatabase, authCookieName, legacyAuthCookieName, startReaderSocial, environment = process.env }: {
   startReaderSocial?: StartReaderSocial;
+  currentBinding?: (id: string) => Promise<string | null>;
   app: Application; getDatabase: () => DatabaseSync; authCookieName: string; legacyAuthCookieName?: string; environment?: NodeJS.ProcessEnv;
 }) {
   if (environment.BROWSER_IDENTITY_ENABLED !== '1') return;
@@ -27,6 +28,7 @@ export function registerBrowserIdentity({ app, getDatabase, authCookieName, lega
       signingKeys: JSON.parse(environment.BROWSER_IDENTITY_JWKS ?? '{}'),
     });
     if (environment.READER_ENTITLEMENTS_ENABLED === '1') {
+      if (!runtime && !currentBinding) throw new Error('Current subscription ownership required');
       const configuredSources = (environment.READER_ENTITLEMENTS_PAID_SOURCES ?? 'boosty,patreon').split(',').map(value => value.trim());
       if (!configuredSources.length || configuredSources.some(value => value !== 'boosty' && value !== 'patreon')) {
         throw new Error('Invalid reader entitlement source allowlist');
@@ -34,6 +36,7 @@ export function registerBrowserIdentity({ app, getDatabase, authCookieName, lega
       app.use('/identity', createReaderEntitlementsRouter({
         database: getDatabase(),
         clients,
+        currentBinding: runtime ? undefined : currentBinding,
         allowedSources: configuredSources as Array<'boosty' | 'patreon'>,
       }));
     }

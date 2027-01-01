@@ -1,3 +1,4 @@
+import { boostyContactChecked, confirmBoostyContact, requestBoostyContact } from '../src/modules/identity/api/boostyContact.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -340,3 +341,38 @@ assert.doesNotMatch(
 );
 
 console.log('client identity guest-auth contracts passed');
+
+assert.equal(boostyContactChecked({ checked: true, stale: true }), false);
+assert.equal(boostyContactChecked({ checked: true, providerUnavailable: true }), false);
+assert.equal(boostyContactChecked({ checked: true, grace: true }), false);
+assert.equal(boostyContactChecked({ checked: false }), false);
+assert.equal(boostyContactChecked(undefined), false);
+assert.equal(boostyContactChecked({ checked: true, hasAccess: false }), true);
+
+const originalBoostyFetch = globalThis.fetch;
+try {
+  let payload: unknown = { success: true, message: 'Проверьте почту' };
+  const address = 'member@example.test';
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options?.method, 'POST');
+    assert.equal(options?.credentials, 'same-origin');
+    assert.equal(new Headers(options?.headers).get('X-CSRF-Request'), '1');
+    const confirm = String(url).endsWith('/confirm');
+    assert.equal(url, '/api/subscription/email/' + (confirm ? 'confirm' : 'request'));
+    assert.deepEqual(JSON.parse(String(options?.body)), confirm ? { email: address, code: '001234' } : { email: address });
+    return Response.json(payload);
+  };
+  assert.equal(await requestBoostyContact(address), 'Проверьте почту');
+  const confirm = () => confirmBoostyContact(address, '001234', baseUser.id);
+  payload = { success: true, accountId: baseUser.id };
+  assert.equal(await confirm(), null);
+  payload = { success: true, user: baseUser, subscription: { hasAccess: false } };
+  assert.equal((await confirm())?.user.id, baseUser.id);
+  for (const invalid of [{ success: true, accountId: 'other' }, { success: false, accountId: baseUser.id },
+    { success: true, accountId: 'other', user: baseUser }, { success: true, user: { ...baseUser, id: 'foreign' } }]) {
+    payload = invalid;
+    await assert.rejects(confirm());
+  }
+} finally {
+  globalThis.fetch = originalBoostyFetch;
+}

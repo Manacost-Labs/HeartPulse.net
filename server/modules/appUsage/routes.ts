@@ -1,3 +1,4 @@
+import { asyncHandler } from '../../shared/http/asyncHandler.js';
 import { Router, type Response } from 'express';
 import type { ApplicationAuthManager } from '../applicationAuth/public.js';
 import { usageDay, type AppUsageConfig, type AppUsageFeature } from './config.js';
@@ -8,7 +9,7 @@ type AppUsageRouterDependencies = {
   repository: AppUsageRepository;
   config: AppUsageConfig;
   /** Whether the account's subscription opens the section (Boosty, Patreon, Telegram or a manual grant). */
-  hasSection: (userId: string, section: AppUsageFeature['section']) => boolean;
+  hasSection: (userId: string, section: AppUsageFeature['section']) => boolean | Promise<boolean | null>;
   setPrivateNoStore: (response: Response) => void;
   now?: () => number;
 };
@@ -52,27 +53,32 @@ export function createAppUsageRouter(dependencies: AppUsageRouterDependencies): 
     return authenticated.userId;
   };
 
+  const unavailable = (response: Response) =>
+    response.status(503).json(apiError('SUBSCRIPTION_UNAVAILABLE', 'Subscription could not be verified'));
+
   // Public: the app learns whether limits are on, and the numbers, before and without a sign-in.
   router.get('/v1/usage/limits', (_request, response) => {
     response.set('Cache-Control', 'public, max-age=300');
     response.json(limits());
   });
 
-  router.get('/v1/usage', (request, response) => {
+  router.get('/v1/usage', asyncHandler(async (request, response) => {
     const userId = signedIn(request.headers.authorization, response);
     if (!userId) return;
+    const access = await Promise.all(config.features.map(feature => !config.enabled || dependencies.hasSection(userId, feature.section)));
+    if (access.includes(null)) return unavailable(response);
     const { day } = usageDay(now());
     response.json({
       ...limits(),
-      usage: Object.fromEntries(config.features.map(feature => [feature.key, {
-        unlimited: !config.enabled || dependencies.hasSection(userId, feature.section),
+      usage: Object.fromEntries(config.features.map((feature, index) => [feature.key, {
+        unlimited: access[index],
         used: config.enabled ? dependencies.repository.used(userId, day, feature.key) : 0,
         limit: feature.freePerDay,
       }])),
     });
-  });
+  }));
 
-  router.post('/v1/usage/claim', (request, response) => {
+  router.post('/v1/usage/claim', asyncHandler(async (request, response) => {
     const userId = signedIn(request.headers.authorization, response);
     if (!userId) return;
     const feature = features.get(String(request.body?.feature ?? ''));
@@ -80,9 +86,11 @@ export function createAppUsageRouter(dependencies: AppUsageRouterDependencies): 
     if (!feature || typeof gameId !== 'string' || !GAME_ID.test(gameId)) {
       return response.status(400).json(apiError('INVALID_BODY', 'Send {"feature":"<known key>","gameId":"<uuid>"}'));
     }
+    const access = !config.enabled || await dependencies.hasSection(userId, feature.section);
+    if (access === null) return unavailable(response);
     const { day, resetsAt } = usageDay(now());
     const base = { feature: feature.key, limit: feature.freePerDay, resetsAt };
-    if (!config.enabled || dependencies.hasSection(userId, feature.section)) {
+    if (access) {
       return response.json({ ...base, allowed: true, unlimited: true, used: 0 });
     }
     const repository = dependencies.repository;
@@ -90,7 +98,7 @@ export function createAppUsageRouter(dependencies: AppUsageRouterDependencies): 
     const allowed = repository.claimed(userId, day, feature.key, gameId)
       || repository.claimWithin(userId, day, feature.key, gameId, feature.freePerDay, now());
     return response.json({ ...base, allowed, unlimited: false, used: repository.used(userId, day, feature.key) });
-  });
+  }));
 
   return router;
 }
