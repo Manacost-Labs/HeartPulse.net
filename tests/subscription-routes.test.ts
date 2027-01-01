@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import express from 'express';
+import { mock } from 'node:test';
 import { createSubscriptionEmailConfirmation, createSubscriptionRouter } from '../server/subscriptionRoutes.js';
 
 let fail = false;
@@ -97,4 +98,30 @@ try {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 }
 
+// Even a successful confirmation can outlive the browser deadline if two provider calls stall.
+const responses: unknown[] = [];
+let rejectRefresh!: (error: Error) => void;
+const slow = new Promise<ReturnType<typeof fallback>>((_, reject) => { rejectRefresh = reject; });
+const handler = createSubscriptionEmailConfirmation({
+  confirm: () => ({ id: 'verified' }),
+  serialize: user => user,
+  refreshSubscription: () => slow,
+  unavailableStatus: fallback,
+});
+mock.timers.enable({ apis: ['setTimeout'] });
+try {
+  const response = { json: (body: unknown) => responses.push(body) } as unknown as express.Response;
+  handler({} as express.Request, response, assert.fail);
+  mock.timers.tick(5_000);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(responses, [{
+    success: true, user: { id: 'verified' },
+    subscription: fallback('Не удалось проверить подписку. Попробуйте ещё раз.'),
+  }]);
+  rejectRefresh(new Error('late provider failure'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(responses.length, 1);
+} finally {
+  mock.timers.reset();
+}
 console.log('subscription router contract tests passed');

@@ -12,10 +12,17 @@ export function createSubscriptionEmailConfirmation<User extends object, Status>
     if (!user) return;
     // Confirmation already consumed the code. A failed refresh must not ask for it again.
     let subscription: Status;
+    // Leave time for the response within the 20s browser deadline. The refresh can finish caching.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Subscription refresh timed out')), 5_000);
+    });
     try {
-      subscription = await dependencies.refreshSubscription(user, true);
+      subscription = await Promise.race([dependencies.refreshSubscription(user, true), deadline]);
     } catch {
       subscription = dependencies.unavailableStatus('Не удалось проверить подписку. Попробуйте ещё раз.');
+    } finally {
+      clearTimeout(timer);
     }
     response.json({ success: true, user: dependencies.serialize(user), subscription });
   });
