@@ -1,3 +1,4 @@
+import { subscriptionOwners, bindingOf } from '../server/app/goSubscriptions.js';
 import { createBlockOutbox } from '../server/app/goAccountControl.js';
 import { DatabaseSync } from 'node:sqlite';
 import { provisionGoProfile, updateGoProfile } from '../server/app/goProfile.js';
@@ -131,6 +132,16 @@ try {
     ownership = saved;
   }
   ownership = { accountId: 'member', telegramId: '12345678901234567890', oidcLinked: false };
+  let blockedAt: string | undefined;
+  const owners = subscriptionOwners(go, id => ({ id, blockedAt, telegramId: 'stale' }));
+  const binding = await owners.currentBinding('member');
+  assert.equal(binding, bindingOf({ id: 'member', telegramId: ownership.telegramId, boostyEmail: 'sub@example.test' }));
+  for (const change of [{ id: 'other' }, { telegramId: '11111111' }, { boostyEmail: 'other@example.test' }]) {
+    assert.notEqual(binding, bindingOf({ id: 'member', telegramId: ownership.telegramId, boostyEmail: 'sub@example.test', ...change }));
+  }
+  blockedAt = '2026-01-01';
+  assert.equal(await owners.currentBinding('member'), null);
+  blockedAt = undefined;
   assert.equal(await go.boostyAddress('member'), 'sub@example.test');
   const lookup = () => go.checkBoosty('member', 'sub@example.test');
   assert.deepEqual(await lookup(), evidence);

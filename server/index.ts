@@ -1,3 +1,4 @@
+import { subscriptionOwners, bindingOf } from './app/goSubscriptions.js';
 import { updateGoProfile } from './app/goProfile.js';
 import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
@@ -3626,36 +3627,12 @@ async function refreshSubscriptionForUserNow(user: AdminUser): Promise<Subscript
   return applyManualSubscriptionGrant(user.id, status) ?? status;
 }
 
-async function subscriptionOwner(user: AdminUser) {
-  if (!goSessions) return user;
-  const [owner, email] = await Promise.all([goSessions.withTelegram(user), goSessions.boostyAddress(user.id)]);
-  return { ...owner, boostyEmail: email };
-}
-
-async function currentSubscriptionOwner(id: string) {
-  const user = findAuthUserById(id);
-  if (!user || user.blockedAt) return null;
-  try {
-    return await subscriptionOwner(user);
-  } catch {
-    // No local provider evidence can be reused without current ownership.
-    return null;
-  }
-}
+const { subscriptionOwner, currentSubscriptionOwner, currentBinding } = subscriptionOwners(goSessions, findAuthUserById);
 
 async function currentSubscription(id: string) {
   if (!goSessions) return readSubscriptionStatus(id);
   const owner = await currentSubscriptionOwner(id);
   return owner ? readSubscriptionStatus(id, owner) : null;
-}
-
-async function currentBinding(id: string) {
-  const owner = await currentSubscriptionOwner(id);
-  return owner ? bindingOf(owner) : null;
-}
-
-function bindingOf(user: AdminUser) {
-  return sha256(JSON.stringify([user.id, user.telegramId ?? '', user.boostyEmail ?? '']));
 }
 
 async function refreshSubscriptionForUser(user: AdminUser, force = false): Promise<SubscriptionStatus> {
