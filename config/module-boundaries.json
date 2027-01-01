@@ -460,6 +460,7 @@
       "owner": "web-platform",
       "publicEntry": "server/modules/publicApi/public.ts",
       "dependencies": [
+        "server.constructedCards",
         "server.trackerIngestion",
         "server.twitchExtension"
       ],
@@ -1491,7 +1492,7 @@
   "allowlistBudgets": {
     "missingPublicEntry": 0,
     "internalImport": 0,
-    "moduleLegacyImport": 5,
+    "moduleLegacyImport": 4,
     "runtimeCrossing": 0,
     "typeCycle": 0
   },
@@ -1529,14 +1530,6 @@
         "kind": "type",
         "owner": "web-platform",
         "reason": "The repository-level shared directory is a temporary cross-runtime contract location not defined as platform shared by ADR 002.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/modules/publicApi/routes.ts",
-        "target": "server/cardImageRoutes.ts",
-        "kind": "runtime",
-        "owner": "web-platform",
-        "reason": "Public API image routing still delegates to the legacy card-image route implementation.",
         "expiresOn": "2026-12-31"
       }
     ],

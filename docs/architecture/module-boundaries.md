@@ -655,3 +655,8 @@ route and the card view. It accepts localized groups and legacy wiki rows.
 The list, preview controller and interaction handlers import their card type
 from `src/features/hsReplayDeckCard.ts`. The list still loads the preview
 controller on demand.
+
+`server.publicApi` and the unversioned card image route use the ID validator
+and responder contract from `server.constructedCards` via its public entry.
+Composition supplies the stream responder. Each route keeps its own allowed
+variants, authorization and cache policy.

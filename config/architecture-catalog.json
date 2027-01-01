@@ -903,6 +903,7 @@
         "tests/public-api-v1.test.ts"
       ],
       "allowedDependencies": [
+        "server/modules/constructedCards/public.ts",
         "server/shared",
         "shared browser-safe contracts",
         "Node.js crypto/sqlite",
