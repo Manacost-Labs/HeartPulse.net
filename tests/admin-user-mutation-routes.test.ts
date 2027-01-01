@@ -83,7 +83,10 @@ app.use(express.json({ strict: false }));
 app.use('/api', createAdminUserMutationRouter({
   adminAuth: request => request.headers['x-admin'] === 'yes' ? { id: String(request.headers['x-admin-id'] || 'admin-1') } : null,
   csrfAllowed: request => request.headers['x-csrf-request'] === '1',
-  mutateUser: mutate,
+  mutateUser: async (actor, user, changes) => {
+    if (user === 'pending') throw new AdminUserMutationError(503, 'Ожидает подтверждения');
+    return mutate(actor, user, changes);
+  },
   setPrivateNoStore: response => { response.set('Cache-Control', 'private, no-store'); },
 }));
 
@@ -105,6 +108,9 @@ async function request(userId: string, body: unknown, options: { authorized?: bo
 }
 
 try {
+  const pending = await request('pending', { blocked: true });
+  assert.equal(pending.status, 503);
+  assert.deepEqual(await pending.json(), { error: 'Ожидает подтверждения' });
   const forbidden = await request('user-1', { blocked: true }, { authorized: false });
   assert.equal(forbidden.status, 403);
   assert.equal(forbidden.headers.get('cache-control'), 'private, no-store');

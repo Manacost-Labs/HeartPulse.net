@@ -1,3 +1,4 @@
+import { createBlockOutbox } from '../server/app/goAccountControl.js';
 import { DatabaseSync } from 'node:sqlite';
 import { provisionGoProfile } from '../server/app/goProfile.js';
 import assert from 'node:assert/strict';
@@ -157,4 +158,54 @@ try {
   }
 } finally {
   db.close();
+}
+
+const controls = new DatabaseSync(':memory:');
+try {
+  controls.exec(`CREATE TABLE users(id TEXT PRIMARY KEY, blocked_at TEXT);
+    INSERT INTO users VALUES ('u',NULL),('v','already')`);
+  let respond = false;
+  const sent: unknown[] = [];
+  const deliver = async (command: { accountId: string; revision: number; blocked: boolean }) => {
+    sent.push(command);
+    if (!respond) throw new Error('unavailable');
+    return { blocked: command.blocked, revision: command.revision };
+  };
+  const outbox = createBlockOutbox(controls, deliver);
+  const blocked = () => controls.prepare("SELECT blocked_at FROM users WHERE id='u'").get()?.blocked_at;
+  const change = (value: boolean) => {
+    controls.exec('BEGIN IMMEDIATE');
+    try {
+      outbox.ensureReady('u');
+      const marker = outbox.stage('u', value, value ? 'now' : '');
+      controls.prepare("UPDATE users SET blocked_at=? WHERE id='u'").run(marker || null);
+      controls.exec('COMMIT');
+    } catch (error) {
+      controls.exec('ROLLBACK');
+      throw error;
+    }
+  };
+  controls.exec('BEGIN IMMEDIATE');
+  outbox.stage('u', true, 'now');
+  controls.exec('ROLLBACK');
+  await outbox.flush();
+  assert.equal(sent.length, 0);
+  change(true);
+  await assert.rejects(outbox.deliver('u'));
+  assert.equal(blocked(), 'now');
+  assert.throws(() => change(false));
+  respond = true;
+  await createBlockOutbox(controls, deliver).flush();
+  assert.deepEqual(sent, Array(2).fill({ accountId: 'u', revision: 1, blocked: true }));
+  change(false);
+  assert.equal(blocked(), 'now');
+  const stale = createBlockOutbox(controls, async () => ({ blocked: false, revision: 1 }));
+  await assert.rejects(stale.deliver('u'));
+  assert.equal(blocked(), 'now');
+  await outbox.deliver('u');
+  assert.equal(blocked(), null);
+  assert.deepEqual(sent.at(-1), { accountId: 'u', revision: 2, blocked: false });
+  assert.equal(controls.prepare("SELECT blocked_at FROM users WHERE id='v'").get()?.blocked_at, 'already');
+} finally {
+  controls.close();
 }

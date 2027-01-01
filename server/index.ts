@@ -233,6 +233,7 @@ import {
 import { createAdminArticleRouter, writeArticlesFile } from './adminArticleRoutes.js';
 import { createAdminContestMutationRouter } from './adminContestMutationRoutes.js';
 import {
+  AdminUserMutationError,
   createAdminUserMutationRouter,
   mutateAdminUser,
   type AdminUserMutationStore,
@@ -8816,16 +8817,18 @@ app.use('/api', createAdminTelegramReadRouter({
 
 registerAdminCrm({ app, getDatabase: db, adminAuth, csrfAllowed: cookieMutationCsrfAllowed, setPrivateNoStore, recordAudit: recordAdminAuditByActorId });
 
+const blockOutbox = goSessions?.startBlockDelivery(db());
 app.use('/api', createAdminUserMutationRouter({
   adminAuth,
   csrfAllowed: cookieMutationCsrfAllowed,
   setPrivateNoStore,
-  mutateUser: (actorId, userId, changes) => {
+  mutateUser: async (actorId, userId, changes) => {
     const database = db();
     const mutationStore: AdminUserMutationStore = {
       transaction: work => {
         try {
           database.exec('BEGIN IMMEDIATE');
+          blockOutbox?.ensureReady(userId);
           const result = work();
           database.exec('COMMIT');
           return result;
@@ -8857,9 +8860,12 @@ app.use('/api', createAdminUserMutationRouter({
           : { enabled: false, expiresAt: null };
       },
       updateUser: (targetId, values) => {
+        const marker = blockOutbox && changes.blocked !== undefined
+          ? blockOutbox.stage(targetId, changes.blocked, values.blockedAt || '')
+          : values.blockedAt;
         database.prepare(`
           UPDATE users SET role = ?, blocked_at = ?, updated_at = ? WHERE id = ?
-        `).run(values.role, values.blockedAt || null, values.updatedAt, targetId);
+        `).run(values.role, marker || null, values.updatedAt, targetId);
       },
       deleteUserSessions: (targetId, email) => {
         database.prepare('DELETE FROM sessions WHERE user_id = ? OR email = ?').run(targetId, email);
@@ -8902,6 +8908,10 @@ app.use('/api', createAdminUserMutationRouter({
       },
     };
     const outcome = mutateAdminUser(mutationStore, actorId, userId, changes, new Date().toISOString());
+    if (blockOutbox && changes.blocked !== undefined) {
+      try { await blockOutbox.deliver(userId); }
+      catch { throw new AdminUserMutationError(503, 'Изменение сохранено и ожидает подтверждения сервиса входа'); }
+    }
     const user = loadAuthStore().users.find(item => item.id === userId);
     if (!user) throw new Error('Updated user is missing');
     return {

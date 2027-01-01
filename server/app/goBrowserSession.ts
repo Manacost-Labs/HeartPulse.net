@@ -1,5 +1,6 @@
 import http from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
+import { startBlockDelivery } from './goAccountControl.js';
 import { patreonBridge } from './goPatreon.js';
 import { provisionGoProfile } from './goProfile.js';
 import type { Request, RequestHandler } from 'express';
@@ -101,6 +102,8 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
   }
   const sessions = new WeakMap<Request, Match>();
   return {
+    startBlockDelivery: (db: DatabaseSync) => startBlockDelivery(db,
+      command => call(key, socketPath, '/internal/v1/account-control/block', command)),
     patreon: patreonBridge((path, payload) => call(key, socketPath, path, payload)),
     middleware(primary: string, legacy: string, getDatabase?: () => DatabaseSync): RequestHandler {
       if (primary === legacy || !primary.startsWith('__Host-')) throw new Error('HTTPS required');
