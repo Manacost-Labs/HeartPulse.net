@@ -36,20 +36,19 @@ export type PasswordResetConfirmInput = EmailCodeInput & {
   password: string;
 };
 
-async function postGuestAuthJson(
-  url: string,
-  body: Record<string, unknown>,
-  fallbackError: string,
-): Promise<unknown> {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: JSON_HEADERS,
-    credentials: 'same-origin',
-    body: JSON.stringify(body),
-  });
+async function guestAuthJson(url: string, init: RequestInit, fallbackError: string): Promise<unknown> {
+  const response = await fetch(url, { ...init, credentials: 'same-origin' });
   const payload: unknown = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(authErrorFromPayload(payload) || fallbackError);
   return payload;
+}
+
+function postGuestAuthJson(url: string, body: Record<string, unknown>, fallbackError: string) {
+  return guestAuthJson(url, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(body),
+  }, fallbackError);
 }
 
 function requireCommandResult(payload: unknown, fallbackError: string): AuthCommandResult {
@@ -106,11 +105,11 @@ export async function verifyEmailAuthCode(input: EmailCodeInput): Promise<AuthUs
     && 'success' in payload && payload.success === true
     && 'accountId' in payload && typeof payload.accountId === 'string' && payload.accountId) {
     // Never adopt a prefetched session or retry across a possible account change.
-    const response = await fetch('/api/auth/me', {
-      credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(8000),
-    });
-    const session = response.ok ? authSessionFromPayload(await response.json().catch(() => null)) : null;
-    if (!session?.user || session.user.id !== payload.accountId) throw new Error('Не удалось подтвердить сессию');
+    const failure = 'Не удалось подтвердить сессию';
+    const session = authSessionFromPayload(await guestAuthJson('/api/auth/me', {
+      cache: 'no-store', signal: AbortSignal.timeout(8000),
+    }, failure));
+    if (!session?.user || session.user.id !== payload.accountId) throw new Error(failure);
     return session.user;
   }
   const user = authUserFromSuccessPayload(payload);
