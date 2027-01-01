@@ -460,6 +460,7 @@
       "owner": "web-platform",
       "publicEntry": "server/modules/publicApi/public.ts",
       "dependencies": [
+        "server.constructedArchetypes",
         "server.constructedCards",
         "server.trackerIngestion",
         "server.twitchExtension"
@@ -1492,7 +1493,7 @@
   "allowlistBudgets": {
     "missingPublicEntry": 0,
     "internalImport": 0,
-    "moduleLegacyImport": 4,
+    "moduleLegacyImport": 3,
     "runtimeCrossing": 0,
     "typeCycle": 0
   },
@@ -1500,14 +1501,6 @@
     "missingPublicEntry": [],
     "internalImport": [],
     "moduleLegacyImport": [
-      {
-        "source": "server/modules/publicApi/deckStatistics.ts",
-        "target": "server/constructedArchetypeRoutes.ts",
-        "kind": "type",
-        "owner": "web-platform",
-        "reason": "Public deck statistics still consume route-owned archetype contract types.",
-        "expiresOn": "2026-12-31"
-      },
       {
         "source": "server/modules/publicApi/metaStatistics.ts",
         "target": "server/constructedArchetypeRoutes.ts",

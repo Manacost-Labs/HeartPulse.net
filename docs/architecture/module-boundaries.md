@@ -660,3 +660,7 @@ controller on demand.
 and responder contract from `server.constructedCards` via its public entry.
 Composition supplies the stream responder. Each route keeps its own allowed
 variants, authorization and cache policy.
+
+`server.constructedArchetypes` owns the catalog and build contracts. Deck
+statistics consume these types through the public entry and retain the original
+catalog object for caching. Legacy routes re-export the same definitions.

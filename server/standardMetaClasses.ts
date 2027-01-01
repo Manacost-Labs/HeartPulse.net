@@ -1,15 +1,5 @@
-export type StandardMetaClassKey =
-  | 'deathknight'
-  | 'demonhunter'
-  | 'druid'
-  | 'hunter'
-  | 'mage'
-  | 'paladin'
-  | 'priest'
-  | 'rogue'
-  | 'shaman'
-  | 'warlock'
-  | 'warrior';
+import type { StandardMetaClassKey } from './modules/constructedArchetypes/public.js';
+export type { StandardMetaClassKey } from './modules/constructedArchetypes/public.js';
 
 const CLASS_BY_API_NAME: Record<string, StandardMetaClassKey> = {
   deathknight: 'deathknight',

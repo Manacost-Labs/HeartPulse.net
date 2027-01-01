@@ -7,37 +7,17 @@ import { withCatalogCardMedia, loadCatalogCardMedia, type CatalogCardMedia } fro
 export { createArchetypeCardDictionaries } from './archetypeCardDictionaries.js';
 import { DEGRADED_OPEN_ARCHETYPE_CACHE, PUBLIC_CARD_CATALOG_DEADLINE_MS, publicArchetypeDetail, readBuildsOffset, readPublicCardCatalog, withDeadline } from './publicArchetypeDetail.js';
 
-export type ConstructedArchetypeFormat = 'standard' | 'wild';
-
-export type ConstructedArchetypeBuild = {
-  deckCode: string;
-  games: number | null;
-  winrate: number | null;
-  sourceUrl: string;
-  updatedAt: string | null;
-  classKey: StandardMetaClassKey | null;
-  sampleRank: string;
-  samplePeriod: string;
-  /** `replays`: built from replays, not HSGuru deck stats. */ sampleSource?: 'stats' | 'replays';
-};
-
-export type ConstructedArchetypeItem = {
-  slug: string;
-  archetype: string;
-  archetypeLabel: string;
-  translated: boolean;
-  classKey: StandardMetaClassKey | null;
-  format: ConstructedArchetypeFormat;
-  games: number;
-  winrate: number | null;
-  popularity: number | null;
-  turns: number | null;
-  durationMinutes: number | null;
-  climbingSpeed: number | null;
-  deckCount: number;
-  builds: ConstructedArchetypeBuild[];
-  sourceUrl: string;
-};
+import type {
+  ConstructedArchetypeCatalog,
+  ConstructedArchetypeFormat,
+  ConstructedArchetypeItem,
+} from './modules/constructedArchetypes/public.js';
+export type {
+  ConstructedArchetypeBuild,
+  ConstructedArchetypeCatalog,
+  ConstructedArchetypeFormat,
+  ConstructedArchetypeItem,
+} from './modules/constructedArchetypes/public.js';
 
 export type ConstructedArchetypeHistoryPoint = {
   recordedAt: string;
@@ -85,20 +65,6 @@ export type ConstructedArchetypeAnalysis = {
   };
   classMatchups: ConstructedArchetypeClassMatchup[];
   cardStats: ConstructedArchetypeCardStat[];
-};
-
-export type ConstructedArchetypeCatalog = {
-  format: ConstructedArchetypeFormat;
-  formatLabel: string;
-  patch: string;
-  /** HSGuru period of the catalog (`black_empire_ban`, `black_empire`, `patch_36.6.3`), null when the source omits it. */
-  period: string | null;
-  /** Periods the source can build the catalog for; the Bans window among them opens the pages. */
-  availablePeriods: string[];
-  minimumGames: number;
-  updatedAt: string | null;
-  coverage: Record<string, unknown>;
-  items: ConstructedArchetypeItem[];
 };
 
 export type ConstructedArchetypeRouterDependencies = {
