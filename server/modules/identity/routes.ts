@@ -19,7 +19,7 @@ export type AuthProfileRouterDependencies<User extends { id: string }> =
       touch: (response: Response) => void;
     } | null;
     authenticate: (request: Request) => User | null;
-    updateProfile: (userId: string, patch: AuthProfilePatch) => User | null;
+    updateProfile: (userId: string, patch: AuthProfilePatch, authenticated: User) => User | null;
     serializeUser: (user: User) => unknown;
     isAdmin: (user: User) => boolean;
     isContestAdmin: (user: User) => boolean;
@@ -75,7 +75,7 @@ export function createAuthProfileRouter<User extends { id: string }>(
     if (parsed.ok === false) return response.status(400).json({ error: parsed.error });
 
     try {
-      const updatedUser = dependencies.updateProfile(authenticatedUser.id, parsed.patch);
+      const updatedUser = dependencies.updateProfile(authenticatedUser.id, parsed.patch, authenticatedUser);
       if (!updatedUser) return response.status(401).json({ error: 'Пользователь не найден' });
       return response.json({ success: true, user: dependencies.serializeUser(updatedUser) });
     } catch {

@@ -128,7 +128,9 @@ app.use('/api', createAuthProfileRouter({
       ? storedUser
       : null;
   },
-  updateProfile: (userId, patch) => {
+  updateProfile: (userId, patch, authenticated) => {
+    assert.equal(authenticated, storedUser);
+    assert.equal(authenticated.id, userId);
     if (updateFailure) throw new Error('database path and secret details');
     lastUpdateUserId = userId;
     lastPatch = patch;

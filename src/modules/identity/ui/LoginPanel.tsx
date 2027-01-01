@@ -445,11 +445,15 @@ export function LoginPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Не удалось подтвердить почту');
-      const user = authUserFromSuccessPayload(data);
-      if (!user) throw new Error('Не удалось подтвердить почту');
-      applyAuthenticatedUser(user);
-      setSubscription(data.subscription);
-      setSubscriptionChecked(true);
+      if (data?.success === true && accountId && data.accountId === accountId) {
+        if (!await fetchSubscription(true)) return;
+      } else {
+        const user = authUserFromSuccessPayload(data);
+        if (!user || user.id !== accountId) throw new Error('Не удалось подтвердить почту');
+        applyAuthenticatedUser(user);
+        setSubscription(data.subscription);
+        setSubscriptionChecked(true);
+      }
       setBoostyCode('');
       setBoostyStep('email');
       setMsg({ type: 'ok', text: 'Почта привязана, подписка обновлена.' });
