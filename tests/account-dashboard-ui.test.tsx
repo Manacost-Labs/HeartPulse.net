@@ -9,6 +9,7 @@ import AccountContests from '../src/modules/identity/ui/AccountContests';
 import { accountRedirectFromHash, accountTabFromHash } from '../src/modules/identity/model/accountTabs';
 import { abandonSectionScroll, scrollToSectionWhenShown, SECTION_SCROLL_WAIT_MS } from '../src/modules/identity/model/accountSectionScroll';
 import { savedDecksFromPayload } from '../src/modules/identity/model/savedDeck';
+import { parseSocialLoginProviders } from '../src/modules/identity/model/socialLoginProviders';
 import AccountLinks from '../src/modules/identity/ui/AccountLinks';
 import AccountSessions from '../src/modules/identity/ui/AccountSessions';
 import AccountSettings from '../src/modules/identity/ui/AccountSettings';
@@ -536,4 +537,16 @@ test('the Twitch block links, shows the linked channel and stays hidden without 
   assert.match(linked, /Отвязать/);
   assert.doesNotMatch(linked, /twitch\/connect/);
   assert.equal(renderToStaticMarkup(<AccountTwitch initial={{ configured: false, linked: false, login: null, displayName: null }} />), '');
+});
+
+test('Go providers only accept a deliberate same-site POST from the dashboard', () => {
+  const providers = parseSocialLoginProviders([
+    { provider: 'google', authUrl: 'https://other.invalid/', linkMethod: 'POST' },
+    { provider: 'yandex', authUrl: '/api/auth/yandex/start', linkMethod: 'POST' },
+  ]);
+  const html = renderToStaticMarkup(<AccountLinks user={user} subscription={active} telegram={telegram}
+    patreonLinkUrl="" social={{ providers, linked: new Set(['yandex']) }} />);
+  assert.match(html, /<form[^>]*action="\/api\/auth\/google\/link-start\?dashboard=1"/);
+  assert.match(html, /<form[^>]*method="post"/i);
+  assert.doesNotMatch(html, /other\.invalid|yandex\/link-start/);
 });

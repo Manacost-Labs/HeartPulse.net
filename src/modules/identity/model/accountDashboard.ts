@@ -70,6 +70,7 @@ export type AccountLinkRow = {
   linked: boolean;
   /** Where linking starts while signed in; only for providers that are not linked yet. */
   linkUrl?: string;
+  linkForm?: string;
 };
 
 /**
@@ -78,7 +79,7 @@ export type AccountLinkRow = {
  * left out rather than shown as unlinked.
  */
 export type AccountSocialLinks = {
-  providers: ReadonlyArray<{ provider: string; authUrl: string }>;
+  providers: ReadonlyArray<{ provider: string; authUrl: string; linkMethod?: 'POST' }>;
   linked: ReadonlySet<string> | null;
 };
 
@@ -87,7 +88,7 @@ const SOCIAL_TITLES: Record<AccountSocialProvider, string> = { google: 'Google',
 function socialRows(social: AccountSocialLinks | undefined): AccountLinkRow[] {
   if (!social?.linked) return [];
   const linked = social.linked;
-  return social.providers.flatMap(({ provider, authUrl }): AccountLinkRow[] => {
+  return social.providers.flatMap(({ provider, authUrl, linkMethod }): AccountLinkRow[] => {
     if (provider !== 'google' && provider !== 'discord' && provider !== 'yandex') return [];
     const isLinked = linked.has(provider);
     return [{
@@ -95,7 +96,9 @@ function socialRows(social: AccountSocialLinks | undefined): AccountLinkRow[] {
       title: SOCIAL_TITLES[provider],
       detail: isLinked ? 'Привязан · можно входить' : 'Не привязан',
       linked: isLinked,
-      ...(isLinked ? {} : { linkUrl: authUrl }),
+      ...(isLinked ? {} : linkMethod === 'POST'
+        ? { linkForm: '/api/auth/' + provider + '/link-start?dashboard=1' }
+        : { linkUrl: authUrl }),
     }];
   });
 }

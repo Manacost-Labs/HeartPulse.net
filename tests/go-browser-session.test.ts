@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import { provisionGoProfile } from '../server/app/goProfile.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -107,4 +109,32 @@ if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
   assert.ok(continued);
   assert.equal(service.read(req)?.sub, 'owner');
   assert.ok(service.read(req)?.token === process.env.TEST_SESSION);
+}
+
+const db = new DatabaseSync(':memory:');
+try {
+  db.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, public_numeric_id INTEGER UNIQUE, email TEXT UNIQUE, name TEXT,
+    country TEXT, newsletter_opt_in INTEGER, avatar_initials TEXT, role TEXT, password_hash TEXT, created_at TEXT, updated_at TEXT)`);
+  const sub = 'hp_' + 'X'.repeat(26);
+  const second = 'hp_' + 'Q'.repeat(26);
+  const profile = { sub, email: 'new@example.test', name: 'Читатель', country: 'RU', newsletterOptIn: true };
+  for (const other of [{ sub: second }, { role: 'admin' }, { email: 'not-an-address' }]) {
+    await assert.rejects(provisionGoProfile(db, sub, async () => ({ ...profile, ...other })));
+  }
+  await Promise.all([1, 2].map(() => provisionGoProfile(db, sub, async () => profile)));
+  const row = db.prepare('SELECT * FROM users WHERE id=?').get(sub);
+  assert.equal(row?.role, 'user');
+  assert.equal(row?.password_hash, 'external-only');
+  assert.equal(row?.public_numeric_id, 1);
+  assert.equal(row?.newsletter_opt_in, 1);
+  db.prepare("UPDATE users SET role='admin' WHERE id=?").run(sub);
+  await provisionGoProfile(db, sub, async () => { throw new Error('must not fetch twice'); });
+  assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(sub)?.role, 'admin');
+  await assert.rejects(provisionGoProfile(db, second, async () => ({ ...profile, sub: second })));
+  await provisionGoProfile(db, second, async () => ({ ...profile, sub: second, email: '', newsletterOptIn: false }));
+  assert.equal(db.prepare('SELECT email FROM users WHERE id=?').get(second)?.email, second.toLowerCase() + '@social.local');
+  db.prepare('DELETE FROM users WHERE id=?').run(sub);
+  await assert.rejects(provisionGoProfile(db, sub, async () => profile));
+} finally {
+  db.close();
 }

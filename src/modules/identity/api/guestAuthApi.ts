@@ -101,6 +101,12 @@ export async function verifyEmailAuthCode(input: EmailCodeInput): Promise<AuthUs
     email: input.email,
     code: input.code,
   }, 'Неверный код');
+  if (payload && typeof payload === 'object' && Object.keys(payload).length === 2
+    && 'success' in payload && payload.success === true
+    && 'accountId' in payload && typeof payload.accountId === 'string' && payload.accountId) {
+    const { confirmedSessionUser } = await import('./authSessionApi');
+    return confirmedSessionUser(payload.accountId);
+  }
   const user = authUserFromSuccessPayload(payload);
   if (!user) throw new Error('Неверный код');
   return user;

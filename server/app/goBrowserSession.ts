@@ -1,4 +1,6 @@
 import http from 'node:http';
+import type { DatabaseSync } from 'node:sqlite';
+import { provisionGoProfile } from './goProfile.js';
 import type { Request, RequestHandler } from 'express';
 
 interface Match {
@@ -26,10 +28,10 @@ function candidates(header: string, primary: string, legacy: string) {
   return [...new Set(tokens.filter(token => /^[A-Za-z0-9_-]{1,512}$/.test(token)))];
 }
 
-async function resolve(tokens: string[], key: string, socketPath: string): Promise<Match | null> {
+async function lookup(tokens: string[], key: string, socketPath: string, profile = false) {
   const response = await new Promise<http.IncomingMessage>((accept, reject) => {
     const req = http.request({
-      socketPath, path: '/internal/v1/browser-session', method: 'POST', agent: false,
+      socketPath, path: profile ? '/internal/v1/browser-session/profile' : '/internal/v1/browser-session', method: 'POST', agent: false,
       signal: AbortSignal.timeout(1500),
       headers: {
         Host: 'hearthpulse.net', 'X-Identity-Client-IP': '127.0.0.1',
@@ -55,9 +57,14 @@ async function resolve(tokens: string[], key: string, socketPath: string): Promi
     if (size > 2048) throw new Error('Unexpected session response');
     chunks.push(part);
   }
-  const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+}
+
+async function resolve(tokens: string[], key: string, socketPath: string): Promise<Match | null> {
+  const body = await lookup(tokens, key, socketPath);
+  if (body === null) return null;
   const { sub, index, expiresAt, authenticatedAt } = body;
-  if (Object.keys(body).length !== 4 || typeof sub !== 'string' || !sub || sub.length > 240
+  if (Object.keys(body).length !== 4 || typeof sub !== 'string' || !sub || Buffer.byteLength(sub) > 255
       || /[:\x00]/.test(sub) || !Number.isInteger(index) || !tokens[index]
       || !Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()
       || !Number.isSafeInteger(authenticatedAt) || authenticatedAt <= 0 || authenticatedAt >= expiresAt) {
@@ -86,7 +93,7 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
   }
   const sessions = new WeakMap<Request, Match>();
   return {
-    middleware(primary: string, legacy: string): RequestHandler {
+    middleware(primary: string, legacy: string, getDatabase?: () => DatabaseSync): RequestHandler {
       if (primary === legacy || !primary.startsWith('__Host-')) throw new Error('HTTPS required');
       return async (req, res, next) => {
         sessions.delete(req);
@@ -98,7 +105,12 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
         if (tokens.length) {
           try {
             const match = await resolve(tokens, key, socketPath);
-            if (match) sessions.set(req, match);
+            if (match) {
+              if (getDatabase) {
+                await provisionGoProfile(getDatabase(), match.sub, () => lookup([match.token], key, socketPath, true));
+              }
+              sessions.set(req, match);
+            }
           } catch {
             res.set('Cache-Control', 'private, no-store').status(503).json({ error: 'Не удалось проверить сессию' });
             return;

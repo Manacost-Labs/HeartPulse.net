@@ -1605,7 +1605,7 @@ function authUserFromRow(row: any): AdminUser {
 
 /** A Cover auth_request runs for every asset, so it must avoid session cleanup and full-store reads. */
 function findAuthUserById(userId: string): AdminUser | null {
-  if (!userId || userId.length > 240) return null;
+  if (!userId || Buffer.byteLength(userId) > 255) return null;
   const row = dbGet<Record<string, unknown>>(`
     SELECT
       u.*,
@@ -6892,7 +6892,7 @@ const apiLimiter = rateLimit({
   ),
 });
 app.use('/api/', apiLimiter);
-if (goSessions) app.use(goSessions.middleware(AUTH_COOKIE_NAME, AUTH_LEGACY_COOKIE_NAME));
+if (goSessions) app.use(goSessions.middleware(AUTH_COOKIE_NAME, AUTH_LEGACY_COOKIE_NAME, db));
 const publicDataScrapeGuard = createPublicDataScrapeGuard({ config: loadScrapeGuardConfig(join(APP_ROOT_DIR, 'config', 'public-data-api-guard.json')),
   resolveAccountKey: req => goSessions ? userAuth(req)?.id ?? null : sessionAccountKey(authTokenCandidatesFromReq(req), (hash, now) => dbGet('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', hash, now)?.user_id) });
 app.use('/api/', publicDataScrapeGuard.middleware);

@@ -41,6 +41,11 @@ export default function AccountLinks({ user, subscription, telegram, patreonLink
             <AccountBrandIcon brand={row.id} />
             <span className="account-links__text"><strong>{row.title}</strong><small>{row.detail}</small></span>
             {row.linked && <span className="account-links__ok"><Check size={18} aria-hidden="true" />Привязан</span>}
+            {!row.linked && row.linkForm && (
+              <form method="post" action={row.linkForm}>
+                <button type="submit" className="account-button account-button--secondary account-button--small">Привязать</button>
+              </form>
+            )}
             {!row.linked && row.linkUrl && (
               <a className="account-button account-button--secondary account-button--small" href={row.linkUrl}>Привязать</a>
             )}

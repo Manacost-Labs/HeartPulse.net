@@ -125,3 +125,10 @@ export async function fetchCurrentAuthSession(signal: AbortSignal): Promise<Curr
 export async function fetchCurrentAuthUser(signal: AbortSignal): Promise<AuthUser | null> {
   return (await fetchCurrentAuthSession(signal)).user;
 }
+
+/** A prefetched or retried answer could belong to an earlier login in another tab. */
+export async function confirmedSessionUser(accountId: string): Promise<AuthUser> {
+  const { user } = await requestCurrentAuthSession(AbortSignal.timeout(8000), null);
+  if (!user || user.id !== accountId) throw new Error('Не удалось подтвердить сессию');
+  return user;
+}
