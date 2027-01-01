@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import { mock } from 'node:test';
 import { createSubscriptionEmailConfirmation, createSubscriptionRouter } from '../server/subscriptionRoutes.js';
 
@@ -26,7 +27,9 @@ app.use('/api', createSubscriptionRouter({
 
 let confirmed = 0;
 let attempted = 0;
-app.post('/api/subscription/email/confirm', createSubscriptionEmailConfirmation({
+// Match the site's middleware order with a smaller, isolated test budget.
+const verificationLimiter = rateLimit({ windowMs: 60_000, max: 4, standardHeaders: true, legacyHeaders: false });
+app.post('/api/subscription/email/confirm', verificationLimiter, createSubscriptionEmailConfirmation({
   confirm(request, response) {
     response.set('Cache-Control', 'private, no-store');
     if (!request.headers['x-test-user']) return void response.sendStatus(401);
@@ -87,6 +90,8 @@ try {
     success: true, user: { id: 'user-1' },
     subscription: fallback('Не удалось проверить подписку. Попробуйте ещё раз.'),
   });
+  // A throttled request must not consume another proof or start another subscription check.
+  assert.equal((await confirm()).status, 429);
   assert.equal(confirmed, 2);
   assert.equal(attempted, 2);
   const unavailable = await api('/subscription/status');
