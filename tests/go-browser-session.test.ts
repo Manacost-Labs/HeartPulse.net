@@ -1,4 +1,4 @@
-import { subscriptionOwners, bindingOf } from '../server/app/goSubscriptions.js';
+import { subscriptionOwners, bindingOf, validBoostyAccess } from '../server/app/goSubscriptions.js';
 import { createBlockOutbox } from '../server/app/goAccountControl.js';
 import { DatabaseSync } from 'node:sqlite';
 import { provisionGoProfile, updateGoProfile } from '../server/app/goProfile.js';
@@ -11,6 +11,14 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import express from 'express';
 import { goBrowserSessions } from '../server/app/goBrowserSession.js';
+
+const graceUntil = '2027-01-03T00:00:00.000Z';
+const deadline = Date.parse(graceUntil);
+assert.equal(validBoostyAccess({ hasAccess: false, levelName: 'Алмаз' }, deadline), false);
+assert.equal(validBoostyAccess({ hasAccess: true, grace: true }, deadline), false);
+assert.equal(validBoostyAccess({ hasAccess: true, grace: true, graceUntil }, deadline - 1), true);
+assert.equal(validBoostyAccess({ hasAccess: true, grace: true, graceUntil }, deadline), false);
+assert.equal(validBoostyAccess({ hasAccess: true }, deadline), true);
 
 const key = randomBytes(32).toString('base64url');
 const folder = await mkdtemp(join(tmpdir(), 'hp-sessions-'));

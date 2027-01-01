@@ -1,4 +1,4 @@
-import { subscriptionOwners, bindingOf } from './app/goSubscriptions.js';
+import { subscriptionOwners, bindingOf, validBoostyAccess } from './app/goSubscriptions.js';
 import { updateGoProfile } from './app/goProfile.js';
 import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
@@ -2165,7 +2165,7 @@ function normalizeEntitlements(value: unknown): SubscriptionEntitlements {
 
 function normalizeBoostySubscriptionDetail(detail: Record<string, any>): Record<string, any> {
   if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return {};
-  if (goSessions && detail.hasAccess !== true) return { ...detail, hasAccess: false, entitlements: emptyEntitlements() };
+  if (goSessions && !validBoostyAccess(detail)) return { ...detail, hasAccess: false, entitlements: emptyEntitlements() };
   const levelName = String(detail.levelName || '');
   const levelEntitlements = levelName ? boostyEntitlementsForLevel(levelName) : emptyEntitlements();
   const entitlements = hasAnyEntitlement(levelEntitlements)
@@ -3318,7 +3318,7 @@ function readSubscriptionStatus(userId: string, owner?: AdminUser): Subscription
     hasAccess: hasAnyEntitlement(entitlements),
     source,
     checkedAt,
-    stale: age > SUBSCRIPTION_REFRESH_MS || shouldRetryStaleProvider,
+    stale: age > SUBSCRIPTION_REFRESH_MS || shouldRetryStaleProvider || Boolean(goSessions && (!Number.isFinite(age) || age < 0)),
     message: String(row.message || ''),
     entitlements,
     boosty,
@@ -3632,7 +3632,9 @@ const { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOw
 async function currentSubscription(id: string) {
   if (!goSessions) return readSubscriptionStatus(id);
   const owner = await currentSubscriptionOwner(id);
-  return owner ? readSubscriptionStatus(id, owner) : null;
+  if (!owner) return undefined;
+  const status = readSubscriptionStatus(id, owner);
+  return status?.stale ? refreshSubscriptionForUser(owner) : status;
 }
 
 async function refreshSubscriptionForUser(user: AdminUser, force = false): Promise<SubscriptionStatus> {
@@ -7152,7 +7154,8 @@ registerCrashReports({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: 
 registerFeedback({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 const appUsage = registerAppUsage({ app, getDatabase: db, accessTokens: applicationAuth, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED,
   hasSection: async (userId, section) => {
-    const status = await currentSubscription(userId);
+    const status = await currentSubscription(userId).catch(() => undefined);
+    if (status === undefined || (goSessions && status?.stale && !status.entitlements[section])) return null;
     return Boolean(status?.hasAccess && status.entitlements[section]);
   } });
 registerPublicApi({ app, getDatabase: db, adminAuth, adminId: admin => admin.id, setPrivateNoStore, recordAudit: recordAdminAudit, cardImageDependencies: cardImageRouterDependencies, accessTokens: applicationAuth, publicOrigin: APP_URL, ...createPublicApiCardSources(() => constructedCardDataService), metaStatistics: { loadMeta: loadStandardMeta, loadCatalog: loadConstructedArchetypeCatalog, loadHistory: loadConstructedArchetypeHistory, loadAnalysis: loadConstructedArchetypeAnalysis }, deckStatistics: { loadCatalog: loadConstructedArchetypeCatalog }, arenaStatistics: { loadClasses: source => source === 'firestone' ? fetchFirestoneClassWinratesData() : fetchFreshestClassWinratesData(), loadCards: source => getTierlistApiData(source, Date.now()).then(result => result.data), loadLegendaries: source => getLegendariesApiData(source, Date.now()).then(result => result.data), loadMatchups: source => source === 'firestone' ? fetchFirestoneClassWinratesData().then(firestoneArenaMatchupsDataset) : fetchClassMatchupsData() } });
@@ -9192,7 +9195,7 @@ app.use('/api', createEcosystemInternalRouter({
   internalGuard: internalApiGuard,
   resolveUser: resolveUserFromRequest,
   serializeUser: publicUser,
-  readSubscription: currentSubscription,
+  readSubscription: async id => (await currentSubscription(id)) ?? null,
   emptySubscription: emptySubscriptionStatus,
   refreshSubscription: refreshSubscriptionForUser,
   setPrivateNoStore,

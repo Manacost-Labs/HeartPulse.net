@@ -10,6 +10,12 @@ export function bindingOf(user: Owner) {
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 
+export function validBoostyAccess(detail: Record<string, unknown>, now = Date.now()) {
+  if (detail.hasAccess !== true) return false;
+  if (detail.grace !== true) return detail.stale !== true;
+  return typeof detail.graceUntil === 'string' && Date.parse(detail.graceUntil) > now;
+}
+
 export function subscriptionOwners<T extends Owner>(sessions: Sessions, find: (id: string) => T | null) {
   async function subscriptionOwner(user: T) {
     if (!sessions) return user;

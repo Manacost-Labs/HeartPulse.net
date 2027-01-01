@@ -9,7 +9,7 @@ type AppUsageRouterDependencies = {
   repository: AppUsageRepository;
   config: AppUsageConfig;
   /** Whether the account's subscription opens the section (Boosty, Patreon, Telegram or a manual grant). */
-  hasSection: (userId: string, section: AppUsageFeature['section']) => boolean | Promise<boolean>;
+  hasSection: (userId: string, section: AppUsageFeature['section']) => boolean | Promise<boolean | null>;
   setPrivateNoStore: (response: Response) => void;
   now?: () => number;
 };
@@ -53,6 +53,9 @@ export function createAppUsageRouter(dependencies: AppUsageRouterDependencies): 
     return authenticated.userId;
   };
 
+  const unavailable = (response: Response) =>
+    response.status(503).json(apiError('SUBSCRIPTION_UNAVAILABLE', 'Subscription could not be verified'));
+
   // Public: the app learns whether limits are on, and the numbers, before and without a sign-in.
   router.get('/v1/usage/limits', (_request, response) => {
     response.set('Cache-Control', 'public, max-age=300');
@@ -62,14 +65,16 @@ export function createAppUsageRouter(dependencies: AppUsageRouterDependencies): 
   router.get('/v1/usage', asyncHandler(async (request, response) => {
     const userId = signedIn(request.headers.authorization, response);
     if (!userId) return;
+    const access = await Promise.all(config.features.map(feature => !config.enabled || dependencies.hasSection(userId, feature.section)));
+    if (access.includes(null)) return unavailable(response);
     const { day } = usageDay(now());
     response.json({
       ...limits(),
-      usage: Object.fromEntries(await Promise.all(config.features.map(async feature => [feature.key, {
-        unlimited: !config.enabled || await dependencies.hasSection(userId, feature.section),
+      usage: Object.fromEntries(config.features.map((feature, index) => [feature.key, {
+        unlimited: access[index],
         used: config.enabled ? dependencies.repository.used(userId, day, feature.key) : 0,
         limit: feature.freePerDay,
-      }] as const))),
+      }])),
     });
   }));
 
@@ -81,9 +86,11 @@ export function createAppUsageRouter(dependencies: AppUsageRouterDependencies): 
     if (!feature || typeof gameId !== 'string' || !GAME_ID.test(gameId)) {
       return response.status(400).json(apiError('INVALID_BODY', 'Send {"feature":"<known key>","gameId":"<uuid>"}'));
     }
+    const access = !config.enabled || await dependencies.hasSection(userId, feature.section);
+    if (access === null) return unavailable(response);
     const { day, resetsAt } = usageDay(now());
     const base = { feature: feature.key, limit: feature.freePerDay, resetsAt };
-    if (!config.enabled || await dependencies.hasSection(userId, feature.section)) {
+    if (access) {
       return response.json({ ...base, allowed: true, unlimited: true, used: 0 });
     }
     const repository = dependencies.repository;

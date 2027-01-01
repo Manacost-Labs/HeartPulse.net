@@ -38,6 +38,7 @@ const accessTokens = {
     return value === 'free' || value === 'paid' || value === 'other' ? token(value) : null;
   },
 } as unknown as Pick<ApplicationAuthManager, 'authenticate'>;
+let unavailable = false;
 let clock = Date.UTC(2026, 10, 2, 12);
 
 async function serve(config: AppUsageConfig) {
@@ -45,7 +46,7 @@ async function serve(config: AppUsageConfig) {
   app.use(express.json());
   app.use('/api', createAppUsageRouter({
     accessTokens, repository, config, setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
-    hasSection: async (userId, section) => userId === 'paid' && section === 'battlegrounds', now: () => clock,
+    hasSection: async (userId, section) => unavailable ? null : userId === 'paid' && section === 'battlegrounds', now: () => clock,
   }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
@@ -101,6 +102,14 @@ try {
     assert.deepEqual([paid.allowed, paid.unlimited], [true, true]);
   }
   assert.equal(Number((database.prepare("SELECT COUNT(*) AS n FROM app_usage_claims WHERE user_id = 'paid'").get() as { n: number }).n), 0);
+
+  unavailable = true;
+  const outage = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+  assert.equal(outage.status, 503);
+  assert.equal((await outage.json()).error.code, 'SUBSCRIPTION_UNAVAILABLE');
+  assert.equal((await fetch(base, { headers: { authorization: 'Bearer paid' } })).status, 503);
+  assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+  unavailable = false;
 
   // The next UTC day starts again; old claims are pruned after a week.
   clock += 86_400_000;
