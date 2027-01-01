@@ -76,7 +76,7 @@ export function createBlockOutbox(db: DatabaseSync, send: Send) {
 export function startBlockDelivery(db: DatabaseSync, send: Send) {
   const outbox = createBlockOutbox(db, send);
   const retry = () => { void outbox.flush().catch(() => console.warn('Identity block queue unavailable')); };
-  setInterval(retry, 30_000).unref();
+  const timer = setInterval(retry, 30_000).unref();
   retry();
-  return outbox;
+  return { ...outbox, stop: () => clearInterval(timer) };
 }

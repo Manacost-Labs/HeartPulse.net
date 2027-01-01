@@ -156,6 +156,24 @@ try {
       assert.equal(service.read(req)?.sub, process.env.TEST_NATIVE_ID);
       assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(process.env.TEST_NATIVE_ID!)?.role, 'user');
     }
+    const account = process.env.TEST_NATIVE_ID!;
+    db.exec('ALTER TABLE users ADD COLUMN blocked_at TEXT');
+    const queue = service.startBlockDelivery(db);
+    try {
+      for (const blocked of [true, false]) {
+        db.exec('BEGIN IMMEDIATE');
+        const marker = queue.stage(account, blocked, blocked ? 'blocked' : '');
+        db.prepare('UPDATE users SET blocked_at=? WHERE id=?').run(marker, account);
+        db.exec('COMMIT');
+        await queue.deliver(account);
+        queue.ensureReady(account);
+        assert.equal(Boolean(db.prepare('SELECT blocked_at FROM users WHERE id=?').get(account)?.blocked_at), blocked);
+        let continued = false;
+        await service.middleware('__Host-login', 'old', () => db)(req, {} as express.Response, () => { continued = true; });
+        assert.ok(continued);
+        assert.equal(service.read(req), null, 'revoked Go session never revives');
+      }
+    } finally { queue.stop(); }
   }
 } finally {
   db.close();

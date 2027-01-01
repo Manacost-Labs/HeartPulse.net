@@ -9596,6 +9596,7 @@ const httpServer = app.listen(PORT, HOST, () => {
 installProcessLifecycle({
   server: httpServer,
   quiesce: [...(subscriptionRefreshJob ? [{ name: 'subscription-refresh-job', stop: subscriptionRefreshJob.stop }] : []),
+    ...(blockOutbox ? [{ name: 'identity-block-delivery', stop: blockOutbox.stop }] : []),
     ...(browserIdentity ? [{ name: 'browser-identity-cleanup', stop: browserIdentity.stop }] : [])],
   timeoutMs: Number(process.env.SERVER_SHUTDOWN_TIMEOUT_MS || 10_000),
 });
