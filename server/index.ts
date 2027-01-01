@@ -275,7 +275,7 @@ import { fetchRemoteAdminImage } from './adminRemoteImage.js';
 import { createAdminAuditLog } from './adminAuditLog.js';
 import { createAdminImageGenerationRouter } from './adminImageGenerationRoutes.js';
 import { createPublicApiCardSources, registerPublicApi } from './app/registerPublicApi.js';
-import { normalizeBoostyRenewal, startSubscriptionRefreshJob, writeSubscriptionCacheRow } from './modules/subscription/public.js';
+import { normalizeBoostyRenewal, refreshSubscriptionBatch, startSubscriptionRefreshJob, writeSubscriptionCacheRow } from './modules/subscription/public.js';
 import {
   fetchHsReplayArenaDataset,
   firestoneArenaMatchupsDataset,
@@ -3894,14 +3894,10 @@ async function resolveArticlePublishedDate(rawUrl: unknown, title?: unknown): Pr
 
 async function refreshAllSubscriptions() {
   if (!goSessions) syncKhaVipProfiles(db());
-  const store = loadAuthStore();
-  for (const user of store.users) {
-    try {
-      await refreshSubscriptionForUser(user, true);
-    } catch (err: any) {
-      console.warn(`[subscription] scheduled refresh failed user=${user.id}:`, err?.message ?? err);
-    }
-  }
+  const queue = dbAll<{ id: string }>('SELECT id FROM users ORDER BY created_at ASC');
+  await refreshSubscriptionBatch(queue, findAuthUserById, refreshSubscriptionForUser, (id, error) => {
+    console.warn(`[subscription] scheduled refresh failed user=${id}:`, error instanceof Error ? error.message : 'unavailable');
+  });
 }
 
 function internalApiGuard(req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) {

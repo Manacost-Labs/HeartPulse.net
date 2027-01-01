@@ -1,7 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { startSubscriptionRefreshJob } from '../server/modules/subscription/public.js';
+import { refreshSubscriptionBatch, startSubscriptionRefreshJob } from '../server/modules/subscription/public.js';
+
+test('batch resolves each profile after the preceding check, including changes and removals', async () => {
+  const members = new Map(['first', 'updated', 'gone', 'blocked', 'last'].map(id =>
+    [id, { id, email: 'previous@example.test', blockedAt: '' }]));
+  const checked: string[] = [];
+  const failures: string[] = [];
+  await refreshSubscriptionBatch([...members.values()].map(({ id }) => ({ id })), id => members.get(id) ?? null,
+    async (member, force) => {
+      assert.equal(force, true);
+      checked.push(member.id + ':' + member.email);
+      if (member.id === 'first') {
+        await Promise.resolve();
+        members.set('updated', { id: 'updated', email: 'current@example.test', blockedAt: '' });
+        members.delete('gone');
+        members.set('blocked', { id: 'blocked', email: '', blockedAt: 'blocked' });
+        throw new Error('one failed check');
+      }
+    },
+    id => failures.push(id));
+  assert.deepEqual(failures, ['first']);
+  assert.deepEqual(checked, ['first:previous@example.test', 'updated:current@example.test', 'last:previous@example.test']);
+});
 
 test('subscription refresh job preserves schedule, logging and idempotent stop', async () => {
   const logs: Array<{ level: string; message: string }> = [];

@@ -27,6 +27,23 @@ function defaultLog(level: 'error' | 'info', message: string, error?: unknown): 
   else console.log(message);
 }
 
+// The previous provider request can outlive a profile change. Queue IDs, never contact snapshots.
+export async function refreshSubscriptionBatch<User extends { id: string; blockedAt?: unknown }>(
+  queue: readonly { id: string }[],
+  find: (id: string) => User | null,
+  refresh: (user: User, force: boolean) => Promise<unknown>,
+  onFailure: (id: string, error: unknown) => void,
+) {
+  for (const { id } of queue) {
+    try {
+      const current = find(id);
+      if (current && current.id === id && !current.blockedAt) await refresh(current, true);
+    } catch (error) {
+      onFailure(id, error);
+    }
+  }
+}
+
 export function startSubscriptionRefreshJob(
   options: SubscriptionRefreshJobOptions,
 ): SubscriptionRefreshJob {
