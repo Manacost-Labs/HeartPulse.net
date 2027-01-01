@@ -20,8 +20,11 @@ An application deploy alone leaves the edge vhost unchanged. Follow the
 [per-edge installation procedure](hearthpulse-edge-caching.md#3-each-edge)
 for each active edge. Inspect the diff from `--check` before installing.
 If unrelated settings differ, preserve them. Back up the active vhost,
-confirm the dedicated upstream and CA are present and insert only the new
-callback location before `location /api/` in the HTTPS server. Verify that
-the diff only adds this block. Run `nginx -t` before reload. On failure,
-restore the saved file before rechecking syntax. Test each callback without
-a code or state and confirm a login error, no-store and no-referrer.
+confirm the dedicated upstream and CA are present, then extend the existing
+HTTPS callback location from `(?:google|discord|yandex)` to
+`(?:google|discord|yandex|telegram)`. Verify the diff changes just that line.
+Keep a single callback block. If the existing block differs from the release
+in other ways, reconcile those differences before applying the change.
+Run `nginx -t` before reload. On failure, restore the saved file before
+rechecking syntax. Test each callback without a code or state and confirm
+a login error, no-store and no-referrer.

@@ -27,7 +27,8 @@ Discord, Яндекса и Telegram OIDC этот этап можно перед
 
 Node.js отправляет один HTTP-запрос `POST /v1/exchange` через Unix-сокет.
 JSON содержит `provider`, `code`, `codeVerifier`, `clientId`, `clientSecret`
-и `redirectUri`. Адрес должен точно совпадать с
+и `redirectUri`. Только для Telegram требуется ещё `nonce` текущей попытки
+из 32 символов base64url. Адрес должен точно совпадать с
 `https://hearthpulse.net/api/auth/{provider}/callback`.
 
 Ответ со статусом 200 должен содержать объект JSON в UTF-8 размером до
@@ -39,6 +40,11 @@ JSON содержит `provider`, `code`, `codeVerifier`, `clientId`, `clientSec
 | `google` | `sub` | `name`, `email`, `picture` |
 | `discord` | `id` | `username`, `global_name`, `verified`, `email`, `avatar` |
 | `yandex` | `id` | `display_name`, `login`, `default_email` |
+| `telegram` | `sub` | `id`, `name`, `preferred_username`, `picture` |
+
+Для Telegram обязательны все пять строковых полей. Если провайдер не
+передал числовой идентификатор, `id` равен пустой строке. В остальных
+случаях это от 1 до 20 цифр без ведущего нуля. Не выводите `id` из `sub`.
 
 Общий срок на подключение и чтение ответа составляет 15 секунд.
 При ошибке вход завершается через прежний обработчик отказа. Клиент
