@@ -1,4 +1,25 @@
 import { Router, type Request, type Response } from 'express';
+import { asyncHandler } from './shared/http/asyncHandler.js';
+
+export function createSubscriptionEmailConfirmation<User extends object, Status>(dependencies: {
+  confirm: (request: Request, response: Response) => User | void;
+  serialize: (user: User) => unknown;
+  refreshSubscription: (user: User, force: boolean) => Promise<Status>;
+  unavailableStatus: (message: string) => Status;
+}) {
+  return asyncHandler(async (request, response) => {
+    const user = dependencies.confirm(request, response);
+    if (!user) return;
+    // Confirmation already consumed the code. A failed refresh must not ask for it again.
+    let subscription: Status;
+    try {
+      subscription = await dependencies.refreshSubscription(user, true);
+    } catch {
+      subscription = dependencies.unavailableStatus('Не удалось проверить подписку. Попробуйте ещё раз.');
+    }
+    response.json({ success: true, user: dependencies.serialize(user), subscription });
+  });
+}
 
 export type SubscriptionRouterDependencies<User, Status> = {
   userAuth: (request: Request) => User | null;

@@ -285,7 +285,7 @@ import {
 import { DEFAULT_HS_DATA_API_ORIGIN, HS_DATA_API_TIMEOUT_MS, hsDataApiOrigin } from './hsDataApiOrigin.js';
 import { fetchKolodaArchetypeDictionary } from './kolodaArchetypeTranslationsClient.js';
 import { createContestRouter } from './contestRoutes.js';
-import { createSubscriptionRouter } from './subscriptionRoutes.js';
+import { createSubscriptionEmailConfirmation, createSubscriptionRouter } from './subscriptionRoutes.js';
 import { createAccountSignInsRouter, createSqliteLinkedProviderReader } from './modules/accountSignIns/public.js';
 import { createAccountSessionsRouter, createSqliteAccountSessionStore, ensureAccountSessionColumns, recordSessionActivity } from './modules/accountSessions/public.js';
 import { createEcosystemInternalRouter } from './modules/ecosystem/public.js';
@@ -9135,28 +9135,28 @@ app.post('/api/subscription/email/request', authCodeRequestLimiter, async (req, 
   }
 });
 
-app.post('/api/subscription/email/confirm', authCodeVerifyLimiter, async (req, res) => {
+function confirmSubscriptionEmail(req: express.Request, res: express.Response) {
   setPrivateNoStore(res);
   const authedUser = userAuth(req);
-  if (!authedUser) return res.status(401).json({ error: 'Требуется вход' });
+  if (!authedUser) return void res.status(401).json({ error: 'Требуется вход' });
   const email = normalizeEmail(req.body?.email);
   const code = String(req.body?.code ?? '').replace(/\D/g, '');
-  if (!isRealEmail(email)) return res.status(400).json({ error: 'Укажите реальную почту Boosty' });
+  if (!isRealEmail(email)) return void res.status(400).json({ error: 'Укажите реальную почту Boosty' });
 
   const store = loadAuthStore();
-  let user = store.users.find(item => item.id === authedUser.id);
-  if (!user) return res.status(401).json({ error: 'Пользователь не найден' });
+  const user = store.users.find(item => item.id === authedUser.id);
+  if (!user) return void res.status(401).json({ error: 'Пользователь не найден' });
   const existing = store.users.find(item => item.email === email && item.id !== user.id);
   if (existing || identityBelongsToAnotherUser('boosty-email', email, user.id)) {
-    return res.status(409).json({ error: 'Эта почта уже привязана к другому профилю' });
+    return void res.status(409).json({ error: 'Эта почта уже привязана к другому профилю' });
   }
   const pending = store.pendingCodes.find(item => item.email === email && item.expiresAt > Date.now());
-  if (!pending) return res.status(401).json({ error: 'Код устарел. Запросите новый.' });
+  if (!pending) return void res.status(401).json({ error: 'Код устарел. Запросите новый.' });
 
   pending.attempts += 1;
   if (pending.attempts > AUTH_CODE_MAX_ATTEMPTS || !verifyPendingCode(pending, code)) {
     saveAuthStore(store);
-    return res.status(401).json({ error: 'Неверный код' });
+    return void res.status(401).json({ error: 'Неверный код' });
   }
 
   const oldEmail = user.email;
@@ -9181,9 +9181,15 @@ app.post('/api/subscription/email/confirm', authCodeVerifyLimiter, async (req, r
       updated_at = excluded.updated_at
       WHERE identities.user_id = excluded.user_id
   `, user.id, email, email, email, nowIso, nowIso, nowIso);
-  const status = await refreshSubscriptionForUser(user, true);
-  res.json({ success: true, user: publicUser(user), subscription: status });
-});
+  return user;
+}
+
+app.post('/api/subscription/email/confirm', authCodeVerifyLimiter, createSubscriptionEmailConfirmation({
+  confirm: confirmSubscriptionEmail,
+  serialize: publicUser,
+  refreshSubscription: refreshSubscriptionForUser,
+  unavailableStatus: emptySubscriptionStatus,
+}));
 
 app.use('/api', createEcosystemInternalRouter({
   internalGuard: internalApiGuard,

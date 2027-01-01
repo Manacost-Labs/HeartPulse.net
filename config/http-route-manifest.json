@@ -4084,7 +4084,7 @@
       "middleware": [
         "authCodeVerifyLimiter"
       ],
-      "handler": "<inline-handler>",
+      "handler": "createSubscriptionEmailConfirmation(...)",
       "guardSignals": [
         "authCodeVerifyLimiter"
       ],
