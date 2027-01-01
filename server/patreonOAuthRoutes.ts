@@ -1,6 +1,6 @@
 import { validPatreonSubject, type PatreonBridge } from './app/goPatreon.js';
 import { randomBytes } from 'node:crypto';
-import type { Express, Request, Response } from 'express';
+import type { Express, Request, RequestHandler, Response } from 'express';
 import { decodeSignedStateCookie, encodeSignedStateCookie, safeAuthReturnTo } from './authRedirect.js';
 import {
   createPatreonAuthorizationUrl,
@@ -91,6 +91,11 @@ function writeState<User extends PatreonLinkUser>(
   response.append('Set-Cookie', `${dependencies.identity ? GO_COOKIE : COOKIE_NAME}=${value}; ${attributes}`);
 }
 
+// Express 4 does not forward rejected promises from route handlers.
+function forwardErrors(handler: (req: Request, res: Response) => Promise<unknown>): RequestHandler {
+  return (req, res, next) => { void handler(req, res).catch(next); };
+}
+
 function errorRedirect(response: Response): void {
   response.redirect('/?login&patreon=error');
 }
@@ -107,7 +112,7 @@ export function registerPatreonOAuthRoutes<User extends PatreonLinkUser>(
   const { identity } = dependencies;
   const canonical = (req: Request) => dependencies.appUrl === 'https://hearthpulse.net'
     && req.headers.host === 'hearthpulse.net' && dependencies.cookieSecure(req);
-  const start = async (request: Request, response: Response) => {
+  const start = forwardErrors(async (request, response) => {
     dependencies.setPrivateNoStore(response);
     const user = dependencies.userAuth(request);
     if (!dependencies.client || user?.blockedAt) return errorRedirect(response);
@@ -141,11 +146,11 @@ export function registerPatreonOAuthRoutes<User extends PatreonLinkUser>(
       redirectUri: callbackUrl(dependencies),
       state: state.state,
     }));
-  };
+  });
   app.get('/api/auth/patreon/start', start);
   if (identity) app.post('/api/auth/patreon/link-start', start);
 
-  app.get('/api/auth/patreon/callback', async (request, response) => {
+  app.get('/api/auth/patreon/callback', forwardErrors(async (request, response) => {
     dependencies.setPrivateNoStore(response);
     const state = readState(dependencies, request);
     writeState(dependencies, request, response, null);
@@ -189,5 +194,5 @@ export function registerPatreonOAuthRoutes<User extends PatreonLinkUser>(
     } catch {
       return errorRedirect(response);
     }
-  });
+  }));
 }

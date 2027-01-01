@@ -6142,7 +6142,7 @@
       "pathKind": "string",
       "receiver": "app",
       "middleware": [],
-      "handler": "<inline-handler>",
+      "handler": "forwardErrors(<inline-handler>)",
       "guardSignals": [],
       "source": "server/patreonOAuthRoutes.ts",
       "sourceOrder": 2

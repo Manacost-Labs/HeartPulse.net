@@ -18,7 +18,10 @@ registerPatreonOAuthRoutes(app, {
   cookieSecure: () => true,
   cookieDomain: () => 'Domain=hearthpulse.net',
   setPrivateNoStore: response => response.setHeader('Cache-Control', 'private, no-store'),
-  userAuth: request => request.headers['x-user'] === 'user-42' ? linkedUser : null,
+  userAuth: request => {
+    if (request.headers['x-failing-store']) throw new Error('test database failure');
+    return request.headers['x-user'] === 'user-42' ? linkedUser : null;
+  },
   setAuthCookie: (_request, response, token) => {
     authCookies += 1;
     response.append('Set-Cookie', `manacost_auth=${token}; HttpOnly`);
@@ -38,6 +41,9 @@ registerPatreonOAuthRoutes(app, {
   }),
 });
 
+app.use((_error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(503).end();
+});
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>((resolve, reject) => {
   server.once('listening', resolve);
@@ -48,6 +54,13 @@ assert.ok(address && typeof address === 'object');
 const origin = `http://127.0.0.1:${address.port}`;
 
 try {
+  for (const action of ['start', 'callback']) {
+    const unavailable = await fetch(origin + '/api/auth/patreon/' + action, {
+      headers: { 'x-failing-store': '1' }, redirect: 'manual', signal: AbortSignal.timeout(2000),
+    });
+    assert.equal(unavailable.status, 503);
+    assert.equal(unavailable.headers.get('cache-control'), 'private, no-store');
+  }
   const anonymous = await fetch(`${origin}/api/auth/patreon/start`, { redirect: 'manual' });
   assert.equal(anonymous.status, 302);
   assert.match(String(anonymous.headers.get('location')), /^https:\/\/www\.patreon\.com\/oauth2\/authorize/);
