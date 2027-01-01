@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
+import { boundSubscription, usageSection, bindingOf } from '../server/app/goSubscriptions.js';
 import type { ApplicationAuthManager, ApplicationToken } from '../server/modules/applicationAuth/public.js';
 import {
   appUsageConfig,
@@ -38,7 +39,27 @@ const accessTokens = {
     return value === 'free' || value === 'paid' || value === 'other' ? token(value) : null;
   },
 } as unknown as Pick<ApplicationAuthManager, 'authenticate'>;
+const owner = { id: 'paid', telegramId: '23', boostyEmail: 'new@example.test' };
+const paidStatus = {
+  hasAccess: true, entitlements: { battlegrounds: true }, stale: false,
+  boosty: {} as Record<string, unknown>, telegram: {} as Record<string, unknown>, patreon: {},
+};
+let current = paidStatus;
+let cached: typeof paidStatus | null = null;
+let cachedBinding = '';
+let refreshes = 0;
 let unavailable = false;
+async function subscription(id: string) {
+  return boundSubscription(id,
+    async () => unavailable ? null : owner,
+    (_, user) => cachedBinding === bindingOf(user) ? cached : null,
+    async user => {
+      refreshes += 1;
+      cachedBinding = bindingOf(user);
+      cached = { ...current, stale: false }; // The next check is not due yet.
+      return current;
+    });
+}
 let clock = Date.UTC(2026, 10, 2, 12);
 
 async function serve(config: AppUsageConfig) {
@@ -46,7 +67,7 @@ async function serve(config: AppUsageConfig) {
   app.use(express.json());
   app.use('/api', createAppUsageRouter({
     accessTokens, repository, config, setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
-    hasSection: async (userId, section) => unavailable ? null : userId === 'paid' && section === 'battlegrounds', now: () => clock,
+    hasSection: async (userId, section) => userId === 'paid' && await usageSection(subscription(userId), section, true), now: () => clock,
   }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
@@ -110,6 +131,31 @@ try {
   assert.equal((await fetch(base, { headers: { authorization: 'Bearer paid' } })).status, 503);
   assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
   unavailable = false;
+
+  // The old email has a cached denial. A new binding must fetch fresh evidence.
+  cached = { ...paidStatus, hasAccess: false, entitlements: { battlegrounds: false } };
+  cachedBinding = bindingOf({ ...owner, boostyEmail: 'old@example.test' });
+  const calls = refreshes;
+  const replay = { feature: BG_POOL_STATS, gameId: randomUUID() };
+  assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
+  assert.equal(refreshes, calls + 1);
+  for (const detail of [
+    { boosty: { stale: true, graceExpiredAt: '2026-10-25T00:00:00Z' } },
+    { telegram: { checked: true, chats: [{ ok: true }, { ok: false }] } },
+    { telegram: { configured: false, stale: true } },
+    { patreon: { stale: true } },
+  ]) {
+    cached = null;
+    current = { ...paidStatus, ...detail, stale: true, hasAccess: false, entitlements: { battlegrounds: false } };
+    const before = refreshes;
+    assert.equal((await claim('paid', replay)).status, 503);
+    assert.equal((await claim('paid', replay)).status, 503);
+    assert.equal(refreshes, before + 1, 'a repeated claim observes the outage without retrying the provider');
+    assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+  }
+  current = paidStatus;
+  cached = null;
+  assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
 
   // The next UTC day starts again; old claims are pruned after a week.
   clock += 86_400_000;

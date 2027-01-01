@@ -1,4 +1,4 @@
-import { subscriptionOwners, bindingOf, validBoostyAccess } from './app/goSubscriptions.js';
+import { subscriptionOwners, bindingOf, validBoostyAccess, boundSubscription, usageSection } from './app/goSubscriptions.js';
 import { updateGoProfile } from './app/goProfile.js';
 import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
@@ -3531,7 +3531,8 @@ async function checkBoostySubscription(user: AdminUser): Promise<Record<string, 
 
 async function checkTelegramSubscription(user: AdminUser): Promise<Record<string, any>> {
   if (!KHA_VIP_BOT_TOKEN) {
-    return { configured: false, checked: false, hasAccess: false, message: 'VIP Telegram-бот не настроен.' };
+    return { configured: false, checked: false, hasAccess: false, ...(goSessions && user.telegramId ? { stale: true } : {}),
+      message: 'VIP Telegram-бот не настроен.' };
   }
   if (!user.telegramId) {
     return { configured: true, checked: false, hasAccess: false, message: 'Для проверки Telegram войдите через Telegram.' };
@@ -3547,6 +3548,8 @@ async function checkTelegramSubscription(user: AdminUser): Promise<Record<string
       if (!response.ok || data?.ok === false) throw new Error(data?.description || `HTTP ${response.status}`);
       const member = data?.result ?? {};
       const status = String(member.status || '');
+      if (goSessions && (data?.ok !== true || !['member', 'administrator', 'creator', 'restricted', 'left', 'kicked'].includes(status)
+        || (status === 'restricted' && typeof member.is_member !== 'boolean'))) throw new Error('Invalid Telegram membership');
       const isMember = ['member', 'administrator', 'creator'].includes(status)
         || (status === 'restricted' && Boolean(member.is_member));
       hasAccess ||= isMember;
@@ -3564,6 +3567,7 @@ async function checkTelegramSubscription(user: AdminUser): Promise<Record<string
     entitlements: hasAccess ? allEntitlements() : emptyEntitlements(),
     telegramId: user.telegramId,
     username: user.telegramUsername ?? '',
+    ...(goSessions ? { stale: !hasAccess && (!chats.length || chats.some(chat => !chat.ok)) } : {}),
     chats,
     message: hasAccess
       ? 'Telegram VIP-канал подтверждён.'
@@ -3631,10 +3635,7 @@ const { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOw
 
 async function currentSubscription(id: string) {
   if (!goSessions) return readSubscriptionStatus(id);
-  const owner = await currentSubscriptionOwner(id);
-  if (!owner) return undefined;
-  const status = readSubscriptionStatus(id, owner);
-  return status?.stale ? refreshSubscriptionForUser(owner) : status;
+  return boundSubscription(id, currentSubscriptionOwner, readSubscriptionStatus, refreshSubscriptionForUser);
 }
 
 async function refreshSubscriptionForUser(user: AdminUser, force = false): Promise<SubscriptionStatus> {
@@ -7153,11 +7154,7 @@ const replayShares = registerReplayShares({ app, getDatabase: db, accessTokens: 
 registerCrashReports({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 registerFeedback({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 const appUsage = registerAppUsage({ app, getDatabase: db, accessTokens: applicationAuth, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED,
-  hasSection: async (userId, section) => {
-    const status = await currentSubscription(userId).catch(() => undefined);
-    if (status === undefined || (goSessions && status?.stale && !status.entitlements[section])) return null;
-    return Boolean(status?.hasAccess && status.entitlements[section]);
-  } });
+  hasSection: (userId, section) => usageSection(currentSubscription(userId), section, Boolean(goSessions)) });
 registerPublicApi({ app, getDatabase: db, adminAuth, adminId: admin => admin.id, setPrivateNoStore, recordAudit: recordAdminAudit, cardImageDependencies: cardImageRouterDependencies, accessTokens: applicationAuth, publicOrigin: APP_URL, ...createPublicApiCardSources(() => constructedCardDataService), metaStatistics: { loadMeta: loadStandardMeta, loadCatalog: loadConstructedArchetypeCatalog, loadHistory: loadConstructedArchetypeHistory, loadAnalysis: loadConstructedArchetypeAnalysis }, deckStatistics: { loadCatalog: loadConstructedArchetypeCatalog }, arenaStatistics: { loadClasses: source => source === 'firestone' ? fetchFirestoneClassWinratesData() : fetchFreshestClassWinratesData(), loadCards: source => getTierlistApiData(source, Date.now()).then(result => result.data), loadLegendaries: source => getLegendariesApiData(source, Date.now()).then(result => result.data), loadMatchups: source => source === 'firestone' ? fetchFirestoneClassWinratesData().then(firestoneArenaMatchupsDataset) : fetchClassMatchupsData() } });
 app.use('/_internal', createTierlistCacheBustRouter({
   resolveSource: source => Object.prototype.hasOwnProperty.call(TIERLIST_DATASET_BY_SOURCE, source ?? '')

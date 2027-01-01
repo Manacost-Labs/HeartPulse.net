@@ -51,3 +51,35 @@ export function subscriptionOwners<T extends Owner>(sessions: Sessions, find: (i
 
   return { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner };
 }
+
+/** Only a current, owner-matched cache can answer a subscription query. */
+export async function boundSubscription<T extends Owner, S extends { stale: boolean }>(
+  id: string, resolve: (id: string) => Promise<T | null>,
+  read: (id: string, owner: T) => S | null, refresh: (owner: T) => Promise<S>,
+) {
+  const owner = await resolve(id);
+  if (!owner || owner.id !== id || owner.blockedAt) return undefined;
+  const cached = read(id, owner);
+  return !cached || cached.stale ? refresh(owner) : cached;
+}
+
+type Evidence = Record<string, unknown>;
+type SectionStatus = {
+  hasAccess: boolean; entitlements: Record<string, boolean>; stale: boolean;
+  boosty: Evidence; telegram: Evidence; patreon: Evidence;
+};
+
+/** The cache retry timer can suppress a refresh, never turn a failed check into a confirmed free game. */
+export async function usageSection(pending: Promise<SectionStatus | null | undefined>, section: string, strict: boolean) {
+  const status = await pending.catch(() => undefined);
+  if (status === undefined || (strict && !status)) return null;
+  if (!status) return false;
+  if (status.hasAccess && status.entitlements[section]) return true;
+  if (!strict) return false;
+  const chats = status.telegram.chats;
+  if (Array.isArray(chats) && chats.some(chat => chat?.ok !== true)) return null;
+  const unavailable = [status.boosty, status.telegram, status.patreon].some(
+    provider => provider.stale === true || provider.providerUnavailable === true,
+  );
+  return status.stale || unavailable ? null : false;
+}
