@@ -22,11 +22,26 @@ export function createPatreonSubscriptionService(input: {
   emptyEntitlements: () => Record<string, boolean>;
 }) {
   const connectionFor = (userId: string) => input.database().prepare(`SELECT user_id, patreon_user_id, access_token_ciphertext, refresh_token_ciphertext, token_expires_at FROM patreon_connections WHERE user_id = ? LIMIT 1`).get(userId) as Connection | undefined;
-  const saveTokens = (userId: string, token: { accessToken: string; refreshToken: string; expiresAt: number }) => {
-    if (!input.cipher) return;
-    input.database().prepare('UPDATE patreon_connections SET access_token_ciphertext = ?, refresh_token_ciphertext = ?, token_expires_at = ?, updated_at = ? WHERE user_id = ?').run(input.cipher.encrypt(token.accessToken), input.cipher.encrypt(token.refreshToken), token.expiresAt, new Date().toISOString(), userId);
+  const subjectFor = (userId: string): string | null => {
+    const row = input.database().prepare('SELECT patreon_user_id FROM patreon_connections WHERE user_id = ?').get(userId);
+    if (!row) return null;
+    if (typeof row.patreon_user_id !== 'string' || !row.patreon_user_id) throw new Error('Invalid Patreon connection');
+    return row.patreon_user_id;
   };
+  const saveTokens = (connection: Connection, token: PatreonAuthorization['token']) => {
+    if (!input.cipher) return false;
+    const result = input.database().prepare(`UPDATE patreon_connections SET access_token_ciphertext = ?,
+      refresh_token_ciphertext = ?, token_expires_at = ?, updated_at = ?
+      WHERE user_id = ? AND patreon_user_id = ? AND refresh_token_ciphertext = ?`).run(
+      input.cipher.encrypt(token.accessToken), input.cipher.encrypt(token.refreshToken), token.expiresAt,
+      new Date().toISOString(), connection.user_id, connection.patreon_user_id, connection.refresh_token_ciphertext,
+    );
+    return result.changes === 1;
+  };
+  const unavailable = () => ({ configured: true, connected: true, checked: false, stale: true, providerUnavailable: true,
+    hasAccess: false, entitlements: input.emptyEntitlements(), message: 'Patreon временно недоступен. Доступ будет проверен при следующем обновлении.' });
   return {
+    subjectFor,
     saveAuthorization(user: User, authorization: PatreonAuthorization) {
       if (!input.cipher) throw new Error('Patreon OAuth is not configured');
       const patreonUserId = patreonIdentityUserId(authorization.identity);
@@ -55,17 +70,18 @@ export function createPatreonSubscriptionService(input: {
         if (connection.token_expires_at <= Date.now()) {
           const refreshed = await refreshPatreonAuthorization({ client: input.client, refreshToken });
           if (!refreshed) throw new Error('token refresh failed');
-          saveTokens(user.id, refreshed);
+          if (!saveTokens(connection, refreshed)) return unavailable();
           accessToken = refreshed.accessToken;
         }
         const identity = await fetchPatreonIdentity(accessToken);
+        if (subjectFor(user.id) !== connection.patreon_user_id) return unavailable();
         if (!identity || patreonIdentityUserId(identity) !== connection.patreon_user_id) throw new Error('Patreon identity request failed');
         const membership = parsePatreonMembership(identity, { campaignId: input.campaignId, fullAccessTierIds: input.fullAccessTierIds });
         const hasAccess = Boolean(membership?.eligible);
         return { configured: true, connected: true, checked: true, hasAccess, tierTitles: membership?.tierTitles ?? [], highestTierAmountCents: membership?.highestTierAmountCents ?? 0, entitlements: hasAccess ? input.allEntitlements() : input.emptyEntitlements(), message: hasAccess ? 'Patreon-подписка уровня «Алмаз» или выше подтверждена.' : 'Активный уровень Patreon «Алмаз» или выше не найден.' };
       } catch (error: unknown) {
         console.warn(`[subscription] Patreon check failed user=${user.id}:`, error instanceof Error ? error.message : error);
-        return { configured: true, connected: true, checked: false, stale: true, providerUnavailable: true, hasAccess: false, entitlements: input.emptyEntitlements(), message: 'Patreon временно недоступен. Доступ будет проверен при следующем обновлении.' };
+        return unavailable();
       }
     },
   };

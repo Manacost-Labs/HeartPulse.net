@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { createPatreonSubscriptionService } from '../server/patreonSubscription.js';
-import { boundSubscription, usageSection, bindingOf } from '../server/app/goSubscriptions.js';
+import { boundSubscription, usageSection, bindingOf, subscriptionOwners } from '../server/app/goSubscriptions.js';
+import { writeSubscriptionCacheRow } from '../server/modules/subscription/public.js';
 import type { ApplicationAuthManager, ApplicationToken } from '../server/modules/applicationAuth/public.js';
 import {
   appUsageConfig,
@@ -41,25 +42,47 @@ const accessTokens = {
   },
 } as unknown as Pick<ApplicationAuthManager, 'authenticate'>;
 const owner = { id: 'paid', telegramId: '23', boostyEmail: 'new@example.test' };
+database.exec(`CREATE TABLE patreon_connections (user_id TEXT PRIMARY KEY, patreon_user_id TEXT UNIQUE NOT NULL,
+  access_token_ciphertext TEXT, refresh_token_ciphertext TEXT, token_expires_at INTEGER, connected_at TEXT, updated_at TEXT);
+  CREATE TABLE subscriptions (user_id TEXT PRIMARY KEY, has_access INTEGER, source TEXT, message TEXT,
+  checked_at TEXT, stale INTEGER, boosty_json TEXT, telegram_json TEXT, patreon_json TEXT, updated_at TEXT)`);
+const patreon = createPatreonSubscriptionService({
+  database: () => database, client: null, cipher: { encrypt: value => value, decrypt: value => value },
+  campaignId: '', fullAccessTierIds: [],
+  allEntitlements: () => ({ battlegrounds: true }), emptyEntitlements: () => ({ battlegrounds: false }),
+});
+let unavailable = false;
+const owners = subscriptionOwners({
+  withTelegram: async user => ({ ...user, telegramId: owner.telegramId, telegramUsername: undefined, telegramOidcLinked: false }),
+  boostyAddress: async () => owner.boostyEmail, telegramAccount: async () => owner.id,
+}, () => unavailable ? null : owner, patreon.subjectFor);
 const paidStatus = {
   hasAccess: true, entitlements: { battlegrounds: true }, stale: false,
   boosty: {} as Record<string, unknown>, telegram: {} as Record<string, unknown>, patreon: {},
 };
 let current = paidStatus;
-let cached: typeof paidStatus | null = null;
-let cachedBinding = '';
 let refreshes = 0;
-let unavailable = false;
+let failRefresh = false;
+function cache(ownerBinding: string, status: typeof paidStatus) {
+  const checkedAt = new Date().toISOString();
+  writeSubscriptionCacheRow(database, { ...status, userId: owner.id, telegram: { ...status.telegram, ownerBinding },
+    source: status.hasAccess ? 'patreon' : 'none', message: '', checkedAt, updatedAt: checkedAt, stale: false });
+}
+async function refresh(user: { id: string }) {
+  refreshes += 1;
+  if (failRefresh) throw new Error('refresh unavailable');
+  cache(bindingOf(user), current);
+  return current;
+}
 async function subscription(id: string) {
-  return boundSubscription(id,
-    async () => unavailable ? null : owner,
-    (_, user) => cachedBinding === bindingOf(user) ? cached : null,
-    async user => {
-      refreshes += 1;
-      cachedBinding = bindingOf(user);
-      cached = { ...current, stale: false }; // The next check is not due yet.
-      return current;
-    });
+  return boundSubscription(id, owners.currentSubscriptionOwner, (_, user) => {
+    const row = database.prepare('SELECT * FROM subscriptions WHERE user_id = ?').get(id);
+    if (!row) return null;
+    const telegram = JSON.parse(String(row.telegram_json));
+    if (telegram.ownerBinding !== bindingOf(user)) return null;
+    return { hasAccess: !!row.has_access, entitlements: { battlegrounds: !!row.has_access }, stale: !!row.stale,
+      telegram, boosty: JSON.parse(String(row.boosty_json)), patreon: JSON.parse(String(row.patreon_json)) };
+  }, refresh);
 }
 let clock = Date.UTC(2026, 10, 2, 12);
 
@@ -134,17 +157,27 @@ try {
   unavailable = false;
 
   // The old email has a cached denial. A new binding must fetch fresh evidence.
-  cached = { ...paidStatus, hasAccess: false, entitlements: { battlegrounds: false } };
-  cachedBinding = bindingOf({ ...owner, boostyEmail: 'old@example.test' });
+  const denial = { ...paidStatus, hasAccess: false, entitlements: { battlegrounds: false } };
+  cache(bindingOf({ ...owner, boostyEmail: 'old@example.test' }), denial);
   const calls = refreshes;
   const replay = { feature: BG_POOL_STATS, gameId: randomUUID() };
   assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
   assert.equal(refreshes, calls + 1);
-  database.exec("CREATE TABLE patreon_connections (user_id TEXT PRIMARY KEY); INSERT INTO patreon_connections VALUES ('paid')");
-  const patreon = createPatreonSubscriptionService({
-    database: () => database, client: null, cipher: null, campaignId: '', fullAccessTierIds: [],
-    allEntitlements: () => ({ battlegrounds: true }), emptyEntitlements: () => ({ battlegrounds: false }),
-  });
+  const authorization = (id: string) => ({ identity: { data: { id } },
+    token: { accessToken: 'fixture', refreshToken: 'fixture', expiresAt: 1 } });
+  failRefresh = true;
+  for (const [subject, prior] of [['patron-A', denial], ['patron-B', paidStatus]] as const) {
+    const before = await owners.currentBinding(owner.id);
+    assert.ok(before);
+    cache(before, prior);
+    patreon.saveAuthorization(owner, authorization(subject));
+    await assert.rejects(refresh(await owners.subscriptionOwner(owner)), /refresh unavailable/);
+    assert.equal((await claim('paid', replay)).status, 503, 'ignore evidence for the previous Patreon subject');
+    assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+    assert.notEqual(await owners.currentBinding(owner.id), before);
+    assert.throws(() => patreon.saveAuthorization({ id: 'other' }, authorization(subject)), /already linked/);
+  }
+  failRefresh = false;
   const unlinked = await patreon.checkSubscription({ id: 'free' });
   assert.equal(unlinked.connected, false);
   assert.ok(!unlinked.stale);
@@ -158,7 +191,7 @@ try {
     { telegram: { configured: false, stale: true } },
     { patreon: linked },
   ]) {
-    cached = null;
+    database.exec('DELETE FROM subscriptions');
     current = { ...paidStatus, ...detail, stale: true, hasAccess: false, entitlements: { battlegrounds: false } };
     const before = refreshes;
     assert.equal((await claim('paid', replay)).status, 503);
@@ -167,7 +200,7 @@ try {
     assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
   }
   current = paidStatus;
-  cached = null;
+  database.exec('DELETE FROM subscriptions');
   assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
 
   // The next UTC day starts again; old claims are pruned after a week.

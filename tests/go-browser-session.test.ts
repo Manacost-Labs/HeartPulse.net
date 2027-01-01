@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import express from 'express';
 import { goBrowserSessions } from '../server/app/goBrowserSession.js';
+import { createPatreonSubscriptionService } from '../server/patreonSubscription.js';
 
 const graceUntil = '2027-01-03T00:00:00.000Z';
 const deadline = Date.parse(graceUntil);
@@ -153,7 +154,10 @@ try {
   await assert.rejects(go.telegramAccount(numeric));
   code = 200;
   let blockedAt: string | undefined;
-  const owners = subscriptionOwners(go, id => ({ id, blockedAt, telegramId: 'stale' }));
+  let subject: string | null = null;
+  const owners = subscriptionOwners<{ id: string; blockedAt?: string; telegramId?: string }>(
+    go, id => ({ id, blockedAt, telegramId: 'stale' }), () => subject,
+  );
   const exact = await owners.ecosystemOwner('', '', numeric, () => null);
   assert.equal(exact?.id, 'member');
   assert.equal(exact?.telegramId, numeric);
@@ -164,6 +168,19 @@ try {
   for (const change of [{ id: 'other' }, { telegramId: '11111111' }, { boostyEmail: 'other@example.test' }]) {
     assert.notEqual(binding, bindingOf({ id: 'member', telegramId: ownership.telegramId, boostyEmail: 'sub@example.test', ...change }));
   }
+  const linking = owners.currentBinding('member');
+  subject = 'private-patron-A';
+  const linked = await linking;
+  assert.ok(linked && linked !== binding);
+  const snapshot = await owners.subscriptionOwner({ id: 'member', blockedAt });
+  assert.equal(bindingOf(snapshot), linked);
+  assert.ok(!JSON.stringify(snapshot).includes(subject));
+  subject = 'private-patron-B';
+  assert.notEqual(bindingOf(await owners.subscriptionOwner(snapshot)), bindingOf(snapshot));
+  subject = null;
+  assert.equal(await owners.currentBinding('member'), binding);
+  const legacy = subscriptionOwners(null, () => snapshot, () => assert.fail('disabled mode queried Patreon'));
+  assert.equal(await legacy.subscriptionOwner(snapshot), snapshot);
   const pending = owners.currentBinding('member');
   blockedAt = '2026-01-01';
   assert.equal(await pending, null, 'blocked mid-request');
@@ -231,6 +248,40 @@ if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
   assert.ok(continued);
   assert.equal(service.read(req)?.sub, 'owner');
   assert.ok(service.read(req)?.token === process.env.TEST_SESSION);
+}
+
+const connections = new DatabaseSync(':memory:');
+const originalFetch = globalThis.fetch;
+try {
+  connections.exec(`CREATE TABLE patreon_connections (user_id TEXT PRIMARY KEY, patreon_user_id TEXT UNIQUE NOT NULL,
+    access_token_ciphertext TEXT, refresh_token_ciphertext TEXT, token_expires_at INTEGER, connected_at TEXT, updated_at TEXT)`);
+  const service = createPatreonSubscriptionService({
+    database: () => connections, client: { clientId: 'fixture', clientSecret: 'fixture' },
+    cipher: { encrypt: value => value, decrypt: value => value }, campaignId: '', fullAccessTierIds: [],
+    allEntitlements: () => ({}), emptyEntitlements: () => ({}),
+  });
+  const account = { id: 'member' };
+  const link = (id: string, expiresAt = 1) => service.saveAuthorization(account, {
+    identity: { data: { id } }, token: { accessToken: 'fixture', refreshToken: 'fixture', expiresAt },
+  });
+  globalThis.fetch = async (_url, init) => init?.method === 'POST'
+    ? Response.json({ access_token: 'late', refresh_token: 'late', expires_in: 3600 })
+    : Response.json({ data: { id: 'first' } });
+  for (const expiry of [1, Date.now() + 60_000]) {
+    link('first', expiry);
+    const checking = service.checkSubscription(account);
+    link('second');
+    const result = await checking;
+    assert.equal(connections.prepare('SELECT token_expires_at FROM patreon_connections').get()?.token_expires_at, 1);
+    assert.equal(result.stale, true);
+    assert.equal(result.checked, false);
+  }
+  link('first');
+  assert.equal((await service.checkSubscription(account)).checked, true);
+  assert.ok(Number(connections.prepare('SELECT token_expires_at FROM patreon_connections').get()?.token_expires_at) > Date.now());
+} finally {
+  globalThis.fetch = originalFetch;
+  connections.close();
 }
 
 const db = new DatabaseSync(':memory:');

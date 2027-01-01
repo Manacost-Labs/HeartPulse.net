@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import type { goBrowserSessions } from './goBrowserSession.js';
 
-type Owner = { id: string; email?: string; telegramId?: string; boostyEmail?: string; blockedAt?: string };
-type Sessions = ReturnType<typeof goBrowserSessions>;
+// Capture the subject for later comparison without adding it to serialized profiles.
+const patreonSubject = Symbol('patreonSubject');
+type Owner = { id: string; email?: string; telegramId?: string; boostyEmail?: string; blockedAt?: string; [patreonSubject]?: string | null };
+type Sessions = Pick<NonNullable<ReturnType<typeof goBrowserSessions>>, 'withTelegram' | 'boostyAddress' | 'telegramAccount'> | null;
 
 /** The cache belongs to one exact combination of account and provider contacts. */
 export function bindingOf(user: Owner) {
-  const values = [user.id, user.telegramId ?? '', user.boostyEmail ?? ''];
+  const values = [user.id, user.telegramId ?? '', user.boostyEmail ?? '', user[patreonSubject] ?? null];
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 
@@ -16,13 +18,15 @@ export function validBoostyAccess(detail: Record<string, unknown>, now = Date.no
   return typeof detail.graceUntil === 'string' && Date.parse(detail.graceUntil) > now;
 }
 
-export function subscriptionOwners<T extends Owner>(sessions: Sessions, find: (id: string) => T | null) {
+export function subscriptionOwners<T extends Owner>(
+  sessions: Sessions, find: (id: string) => T | null, subjectFor: (id: string) => string | null,
+) {
   async function subscriptionOwner(user: T) {
     if (!sessions) return user;
     const [owner, email] = await Promise.all([sessions.withTelegram(user), sessions.boostyAddress(user.id)]);
     const current = find(user.id);
     if (!current || current.id !== user.id || current.blockedAt) throw new Error('Subscription owner unavailable');
-    return { ...owner, boostyEmail: email };
+    return { ...owner, boostyEmail: email, [patreonSubject]: subjectFor(user.id) };
   }
 
   async function currentSubscriptionOwner(id: string) {

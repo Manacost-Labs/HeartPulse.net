@@ -3631,7 +3631,7 @@ async function refreshSubscriptionForUserNow(user: AdminUser): Promise<Subscript
   return applyManualSubscriptionGrant(user.id, status) ?? status;
 }
 
-const { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner } = subscriptionOwners(goSessions, findAuthUserById);
+const { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner } = subscriptionOwners(goSessions, findAuthUserById, patreonSubscriptionService.subjectFor);
 
 async function currentSubscription(id: string) {
   if (!goSessions) return readSubscriptionStatus(id);
