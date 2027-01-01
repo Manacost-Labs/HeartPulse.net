@@ -8,6 +8,7 @@ import { mock } from 'node:test';
 import {
   createSocialAuthorizationUrl,
   fetchSocialProfile,
+  fetchTelegramProfile,
   isSocialProvider,
   parseSocialProfile,
 } from '../server/socialOAuth.js';
@@ -118,6 +119,51 @@ try {
     assert.equal(await fetchSocialProfile({ ...exchange, redirectUri, fetchImpl }), null);
   }
   assert.equal(transport.mock.callCount(), 3);
+
+  const telegram = { code: exchange.code, codeVerifier: exchange.codeVerifier, clientId: exchange.clientId,
+    clientSecret: exchange.clientSecret, redirectUri: 'https://hearthpulse.net/api/auth/telegram/callback', nonce: 'a'.repeat(32) };
+  const claims = { sub: 'oidc-user', id: '12345678901234567890', name: 'Test', preferred_username: 'player', picture: '' };
+  let discoveryCalls = 0;
+  const legacy = {
+    async discovery() {
+      discoveryCalls++;
+      return { token_endpoint: 'https://telegram.test/token' };
+    },
+    async post(url: string, init: RequestInit) {
+      assert.equal(url, 'https://telegram.test/token');
+      assert.equal(init.method, 'POST');
+      assert.equal((init.body as URLSearchParams).get('code_verifier'), telegram.codeVerifier);
+      assert.equal((init.body as URLSearchParams).get('redirect_uri'), telegram.redirectUri);
+      return { id_token: 'fixture' };
+    },
+    async verify(token: string, nonce: string) {
+      assert.equal(token, 'fixture');
+      assert.equal(nonce, telegram.nonce);
+      return claims;
+    },
+  };
+  assert.equal(await fetchTelegramProfile({ ...telegram, redirectUri: exchange.redirectUri }, legacy), null);
+  assert.equal(await fetchTelegramProfile({ ...telegram, nonce: '' }, legacy), null);
+  assert.equal(transport.mock.callCount(), 3);
+  for (const id of [claims.id, '']) {
+    reply = response => response.end(JSON.stringify({ ...claims, id }));
+    assert.deepEqual(await fetchTelegramProfile(telegram, legacy), { ...claims, id });
+    assert.deepEqual(received.pop(), { ...telegram, provider: 'telegram' });
+  }
+  for (const invalid of [{ id: 123 }, { id: '01' }, { sub: '' }, { sub: ' x' }, { sub: 'x\ny' }, { id_token: 'unexpected' }]) {
+    const before = transport.mock.callCount();
+    reply = response => response.end(JSON.stringify({ ...claims, ...invalid }));
+    assert.equal(await fetchTelegramProfile(telegram, legacy), null);
+    assert.equal(transport.mock.callCount(), before + 1);
+  }
+
+  assert.equal(discoveryCalls, 0, 'broker failures must not replay via discovery');
+  process.env.HEARTHPULSE_GO_SOCIAL = '0';
+  const beforeLegacy = transport.mock.callCount();
+  assert.deepEqual(await fetchTelegramProfile(telegram, legacy), claims);
+  assert.equal(discoveryCalls, 1);
+  assert.equal(transport.mock.callCount(), beforeLegacy);
+  process.env.HEARTHPULSE_GO_SOCIAL = '1';
 
   const valid = '{"sub":"g"}'.padEnd(65_536);
   reply = response => response.end(valid);

@@ -343,7 +343,7 @@ http {
 }
 
 async function verifySocialCallbacks(get, hits, root) {
-  for (const provider of ['google', 'discord', 'yandex']) {
+  for (const provider of ['google', 'discord', 'yandex', 'telegram']) {
     const path = `/api/auth/${provider}/callback`;
     for (const [code, status] of [['edge-test', 302], ['edge-disconnect', 502]]) {
       const result = await get(`${path}?code=${code}&state=edge-state`, { Host: 'hearthpulse.net' });

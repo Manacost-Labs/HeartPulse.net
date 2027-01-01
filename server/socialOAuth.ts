@@ -99,6 +99,54 @@ function parseGoProfile(provider: SocialProvider, value: unknown): SocialProfile
 
 async function exchangeWithGo({ provider, code, codeVerifier, clientId, clientSecret, redirectUri }: SocialExchange): Promise<SocialProfile | null> {
   if (!isSocialProvider(provider) || redirectUri !== `https://hearthpulse.net/api/auth/${provider}/callback`) return null;
+  return parseGoProfile(provider, await requestGoProfile({ provider, code, codeVerifier, clientId, clientSecret, redirectUri }));
+}
+
+type TelegramExchange = Omit<SocialExchange, 'provider'> & { nonce: string };
+const telegramFields = ['sub', 'id', 'name', 'preferred_username', 'picture'] as const;
+type TelegramClaims = Record<typeof telegramFields[number], string>;
+
+type TelegramDirect = {
+  discovery(): Promise<{ token_endpoint: string }>;
+  post(url: string, init: RequestInit): Promise<{ id_token?: unknown }>;
+  verify(token: string, nonce: string): Promise<Record<string, unknown>>;
+};
+
+export async function fetchTelegramProfile(input: TelegramExchange, direct: TelegramDirect): Promise<Record<string, unknown> | null> {
+  if (process.env.HEARTHPULSE_GO_SOCIAL === '1') return fetchTelegramProfileWithGo(input);
+  const { token_endpoint } = await direct.discovery();
+  const basicAuth = Buffer.from(`${input.clientId}:${input.clientSecret}`).toString('base64');
+  const data = await direct.post(token_endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: `Basic ${basicAuth}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: input.code,
+      redirect_uri: input.redirectUri,
+      client_id: input.clientId,
+      code_verifier: input.codeVerifier,
+    }),
+  });
+  return direct.verify(String(data.id_token || ''), input.nonce);
+}
+
+async function fetchTelegramProfileWithGo({
+  code, codeVerifier, clientId, clientSecret, redirectUri, nonce,
+}: TelegramExchange): Promise<TelegramClaims | null> {
+  if (redirectUri !== 'https://hearthpulse.net/api/auth/telegram/callback' || !/^[a-zA-Z0-9_-]{32}$/.test(nonce)) return null;
+  const value = await requestGoProfile({ provider: 'telegram', code, codeVerifier, clientId, clientSecret, redirectUri, nonce });
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== telegramFields.length) return null;
+  const claims = value as TelegramClaims;
+  if (!telegramFields.every(key => Object.hasOwn(claims, key) && typeof claims[key] === 'string')) return null;
+  if (!claims.sub || Buffer.byteLength(claims.sub) > 255 || claims.sub !== text(claims.sub, 255)) return null;
+  if (claims.id !== '' && !/^[1-9][0-9]{0,19}$/.test(claims.id)) return null;
+  return claims;
+}
+
+async function requestGoProfile(payload: SocialExchange | (TelegramExchange & { provider: 'telegram' })): Promise<unknown> {
   try {
     const response = await new Promise<http.IncomingMessage>((resolve, reject) => {
       const request = http.request({
@@ -112,7 +160,7 @@ async function exchangeWithGo({ provider, code, codeVerifier, clientId, clientSe
       request.on('error', reject);
       // An unsolicited HTTP 101 can close the request without a response or error event.
       request.once('close', reject);
-      request.end(JSON.stringify({ provider, code, codeVerifier, clientId, clientSecret, redirectUri }));
+      request.end(JSON.stringify(payload));
     });
     if (response.statusCode !== 200) {
       response.destroy();
@@ -127,7 +175,7 @@ async function exchangeWithGo({ provider, code, codeVerifier, clientId, clientSe
       chunks.push(chunk);
     }
     const body = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
-    return parseGoProfile(provider, JSON.parse(body));
+    return JSON.parse(body);
   } catch {
     // Transport and JSON errors can contain private payloads. The code may already be consumed.
     return null;
