@@ -1,8 +1,8 @@
 # OAuth callbacks on the HearthPulse edge
 
 The HTTPS vhost for `hearthpulse.net` sends the exact paths
-`/api/auth/google/callback`, `/api/auth/discord/callback` and
-`/api/auth/yandex/callback` to `hearthpulse_identity_origin` with the original
+`/api/auth/google/callback`, `/api/auth/discord/callback`,
+`/api/auth/yandex/callback` and `/api/auth/telegram/callback` to `hearthpulse_identity_origin` with the original
 query. Each request uses a fresh connection with certificate verification
 for `arena.hs-manacost.ru`.
 The query can contain a single-use code and state. The callback location

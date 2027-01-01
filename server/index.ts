@@ -34,6 +34,7 @@ import { createClientErrorRouter } from './clientErrorRoutes.js';
 import { requestLoggingMiddleware, structuredErrorMiddleware } from './observability.js';
 import { createScrapeQueueHandler } from './scrapeQueue.js';
 import { decodeSignedStateCookie, encodeSignedStateCookie, safeAuthReturnTo } from './authRedirect.js';
+import { fetchTelegramProfileWithGo } from './socialOAuth.js';
 import { registerSocialOAuthRoutes, socialLoginProviderConfiguration } from './socialOAuthRoutes.js';
 import { registerPatreonOAuthRoutes } from './patreonOAuthRoutes.js';
 import { provisionPatreonAccount } from './patreonAccount.js';
@@ -8458,24 +8459,38 @@ app.get('/api/auth/telegram/callback', async (req, res) => {
         userId: activeSession.user.id,
         sessionHash: activeSession.session.tokenHash,
       } : null);
-      const discovery = await telegramOidcDiscovery();
-      const tokenParams = new URLSearchParams({
-        grant_type: 'authorization_code',
-        code: String(req.query.code),
-        redirect_uri: `${APP_URL}/api/auth/telegram/callback`,
-        client_id: TELEGRAM_OIDC_CLIENT_ID,
-        code_verifier: oidcState.codeVerifier,
-      });
-      const basicAuth = Buffer.from(`${TELEGRAM_OIDC_CLIENT_ID}:${TELEGRAM_OIDC_CLIENT_SECRET}`).toString('base64');
-      const tokenData = await fetchJsonWithTimeout(discovery.token_endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          Authorization: `Basic ${basicAuth}`,
-        },
-        body: tokenParams,
-      });
-      const claims = await verifyTelegramOidcIdToken(String(tokenData.id_token || ''), oidcState.nonce);
+      let claims: Record<string, unknown>;
+      if (process.env.HEARTHPULSE_GO_SOCIAL === '1') {
+        const profile = await fetchTelegramProfileWithGo({
+          code: req.query.code,
+          codeVerifier: oidcState.codeVerifier,
+          clientId: TELEGRAM_OIDC_CLIENT_ID,
+          clientSecret: TELEGRAM_OIDC_CLIENT_SECRET,
+          redirectUri: `${APP_URL}/api/auth/telegram/callback`,
+          nonce: oidcState.nonce,
+        });
+        if (!profile) return res.redirect(failed);
+        claims = profile;
+      } else {
+        const discovery = await telegramOidcDiscovery();
+        const tokenParams = new URLSearchParams({
+          grant_type: 'authorization_code',
+          code: String(req.query.code),
+          redirect_uri: `${APP_URL}/api/auth/telegram/callback`,
+          client_id: TELEGRAM_OIDC_CLIENT_ID,
+          code_verifier: oidcState.codeVerifier,
+        });
+        const basicAuth = Buffer.from(`${TELEGRAM_OIDC_CLIENT_ID}:${TELEGRAM_OIDC_CLIENT_SECRET}`).toString('base64');
+        const tokenData = await fetchJsonWithTimeout(discovery.token_endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            Authorization: `Basic ${basicAuth}`,
+          },
+          body: tokenParams,
+        });
+        claims = await verifyTelegramOidcIdToken(String(tokenData.id_token || ''), oidcState.nonce);
+      }
       const nameParts = String(claims.name || '').trim().split(/\s+/).filter(Boolean);
       const payload: Record<string, unknown> = {
         id: claims.id ?? '',

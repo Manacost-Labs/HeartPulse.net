@@ -8,6 +8,7 @@ import { mock } from 'node:test';
 import {
   createSocialAuthorizationUrl,
   fetchSocialProfile,
+  fetchTelegramProfileWithGo,
   isSocialProvider,
   parseSocialProfile,
 } from '../server/socialOAuth.js';
@@ -118,6 +119,24 @@ try {
     assert.equal(await fetchSocialProfile({ ...exchange, redirectUri, fetchImpl }), null);
   }
   assert.equal(transport.mock.callCount(), 3);
+
+  const telegram = { code: exchange.code, codeVerifier: exchange.codeVerifier, clientId: exchange.clientId,
+    clientSecret: exchange.clientSecret, redirectUri: 'https://hearthpulse.net/api/auth/telegram/callback', nonce: 'a'.repeat(32) };
+  const claims = { sub: 'oidc-user', id: '12345678901234567890', name: 'Test', preferred_username: 'player', picture: '' };
+  assert.equal(await fetchTelegramProfileWithGo({ ...telegram, redirectUri: exchange.redirectUri }), null);
+  assert.equal(await fetchTelegramProfileWithGo({ ...telegram, nonce: '' }), null);
+  assert.equal(transport.mock.callCount(), 3);
+  for (const id of [claims.id, '']) {
+    reply = response => response.end(JSON.stringify({ ...claims, id }));
+    assert.deepEqual(await fetchTelegramProfileWithGo(telegram), { ...claims, id });
+    assert.deepEqual(received.pop(), { ...telegram, provider: 'telegram' });
+  }
+  for (const invalid of [{ id: 123 }, { id: '01' }, { sub: '' }, { sub: ' x' }, { sub: 'x\ny' }, { id_token: 'unexpected' }]) {
+    const before = transport.mock.callCount();
+    reply = response => response.end(JSON.stringify({ ...claims, ...invalid }));
+    assert.equal(await fetchTelegramProfileWithGo(telegram), null);
+    assert.equal(transport.mock.callCount(), before + 1);
+  }
 
   const valid = '{"sub":"g"}'.padEnd(65_536);
   reply = response => response.end(valid);
