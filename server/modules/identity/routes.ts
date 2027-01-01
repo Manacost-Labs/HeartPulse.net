@@ -16,7 +16,7 @@ export type AuthProfileRouterDependencies<User extends { id: string }> =
       viewerSession: string | null;
       /** When the server session expires (epoch ms), after `touch`. */
       expiresAt: () => number;
-      touch: (response: Response) => void;
+      touch: (response: Response) => void | Promise<void>;
     } | null;
     authenticate: (request: Request) => User | null;
     updateProfile: (userId: string, patch: AuthProfilePatch, authenticated: User) => User | null;
@@ -40,7 +40,7 @@ export function createAuthProfileRouter<User extends { id: string }>(
 ): Router {
   const router = Router();
 
-  router.get('/auth/me', (request, response) => {
+  router.get('/auth/me', async (request, response) => {
     dependencies.setPrivateNoStore(response);
     try {
       const session = dependencies.getSession(request);
@@ -48,7 +48,8 @@ export function createAuthProfileRouter<User extends { id: string }>(
         return response.json({ user: null, adminAllowed: false, contestAdminAllowed: false,
           viewerSession: dependencies.requestViewerTag(request) });
       }
-      session.touch(response);
+      const renewed = session.touch(response);
+      if (renewed) await renewed;
       return response.json({
         user: dependencies.serializeUser(session.user),
         adminAllowed: dependencies.isAdmin(session.user),

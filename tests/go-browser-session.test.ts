@@ -26,6 +26,10 @@ const folder = await mkdtemp(join(tmpdir(), 'hp-sessions-'));
 const socket = join(folder, 's');
 const valid = { sub: 'member', authenticatedAt: Date.now() - 300, expiresAt: Date.now() + 90_000, index: 1 };
 let calls = 0;
+let touches = 0;
+let touchStatus = 200;
+const renewal = { ...valid, index: 0, expiresAt: valid.expiresAt + 5000 };
+let touched = renewal;
 let code = 200;
 let data = JSON.stringify(valid);
 let ownership = { accountId: 'member', telegramId: '', oidcLinked: true };
@@ -38,7 +42,8 @@ const backend = http.createServer(async (req, res) => {
   const access = req.url === '/internal/v1/boosty/check';
   const telegram = req.url === '/internal/v1/account-control/telegram';
   const boosty = req.url === '/internal/v1/account-control/boosty';
-  if (!reverse && !telegram && !boosty && !access) {
+  const activity = req.url === '/internal/v1/browser-session/touch';
+  if (!reverse && !telegram && !boosty && !access && !activity) {
     calls++;
     assert.equal(req.url, '/internal/v1/browser-session');
   }
@@ -49,6 +54,13 @@ const backend = http.createServer(async (req, res) => {
   assert.equal(req.headers['x-identity-client-ip'], '127.0.0.1');
   let body = '';
   for await (const chunk of req) body += chunk;
+  if (activity) {
+    touches++;
+    assert.deepEqual(JSON.parse(body), { sub: 'member', tokens: ['here'] });
+    res.writeHead(touchStatus, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(touched));
+    return;
+  }
   if (access) {
     assert.deepEqual(JSON.parse(body), { accountId: 'member' });
     res.writeHead(code, { 'Content-Type': 'application/json' });
@@ -125,6 +137,37 @@ try {
   }
   assert.equal(calls, 0);
   assert.deepEqual(await run(200), { id: 'member', expiresAt: valid.expiresAt });
+  assert.equal(touches, 0);
+  async function activity(expected: number, block = false) {
+    const req = { path: '/api/auth/me', headers: { cookie: 'old=expired; old=here' } } as express.Request;
+    let continued = false;
+    await go.middleware('__Host-login', 'old')(req, {} as express.Response, () => { continued = true; });
+    assert.ok(continued);
+    let locallyBlocked = false;
+    const projected = go.project(req, id => ({ id, blockedAt: locallyBlocked }), () => null);
+    assert.ok(projected);
+    const result = projected.touch();
+    locallyBlocked = block;
+    if (expected === 200) {
+      await result;
+      assert.equal(projected.expiresAt(), renewal.expiresAt);
+    } else {
+      await assert.rejects(result);
+      assert.equal(projected.expiresAt(), valid.expiresAt);
+    }
+  }
+  await activity(200);
+  assert.equal(touches, 1);
+  await activity(503, true);
+  for (const bad of [{ sub: 'other' }, { index: 1 }, { expiresAt: valid.expiresAt - 1 },
+    { authenticatedAt: valid.authenticatedAt + 1 }, { role: 'admin' }]) {
+    touched = { ...renewal, ...bad };
+    await activity(503);
+  }
+  touched = renewal;
+  for (touchStatus of [401, 503]) await activity(503);
+  assert.equal(touches, 9);
+  touchStatus = 200;
   code = 401;
   assert.deepEqual(await run(200), { guest: true });
   code = 503;
@@ -214,7 +257,7 @@ try {
   code = 404;
   await assert.rejects(go.withTelegram({ id: 'member', telegramId: 'stale' }));
   code = 200;
-  assert.equal(calls, 8);
+  assert.equal(calls, 8 + touches, 'one extra lookup per activity fixture');
   data = 'null';
   await run(503);
   backend.close();
@@ -258,6 +301,11 @@ if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
   assert.ok(continued);
   assert.equal(service.read(req)?.sub, 'owner');
   assert.ok(service.read(req)?.token === process.env.TEST_SESSION);
+  const projected = service.project(req, id => ({ id }), () => null);
+  assert.ok(projected);
+  const deadline = projected.expiresAt();
+  await projected.touch();
+  assert.equal(projected.expiresAt(), deadline, 'fixed private fixture cannot roll');
 }
 
 const connections = new DatabaseSync(':memory:');
