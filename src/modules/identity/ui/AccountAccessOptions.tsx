@@ -1,3 +1,4 @@
+import { PatreonLink } from './PatreonLink';
 import type { FormEvent } from 'react';
 import { ArrowRight, Check, ExternalLink, Lock } from 'lucide-react';
 import type { SubscriptionStatus } from '../../subscriptions/public';
@@ -99,9 +100,7 @@ export function NoAccess({ subscription, boosty, patreonLinkUrl, telegramLinked 
           <div className="account-access__option">
             <strong className="account-access__option-title"><AccountBrandIcon brand="patreon" />Подписаны на Patreon</strong>
             <p>{patreon.message || 'Подключите аккаунт Patreon, и мы сами увидим подписку.'}</p>
-            <a className="account-button account-button--secondary" href={patreonLinkUrl}>
-              {patreon.connected ? 'Обновить Patreon' : 'Подключить Patreon'}
-            </a>
+            <PatreonLink url={patreonLinkUrl} label={patreon.connected ? 'Обновить Patreon' : 'Подключить Patreon'} />
           </div>
         )}
         <div className="account-access__option">

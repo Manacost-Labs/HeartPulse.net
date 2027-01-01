@@ -1,3 +1,4 @@
+import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
 import {
   captureServerWebVital,
@@ -232,6 +233,7 @@ import {
 import { createAdminArticleRouter, writeArticlesFile } from './adminArticleRoutes.js';
 import { createAdminContestMutationRouter } from './adminContestMutationRoutes.js';
 import {
+  AdminUserMutationError,
   createAdminUserMutationRouter,
   mutateAdminUser,
   type AdminUserMutationStore,
@@ -1104,7 +1106,13 @@ function verifySecret(secret: string, stored: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
+const goSessions = goBrowserSessions(process.env);
 let ecosystemDb: DatabaseSync | null = null;
+
+function initializeLegacyAccounts(database: DatabaseSync) {
+  migrateLegacyAuthStore(database);
+  syncKhaVipProfiles(database);
+}
 
 function db(): DatabaseSync {
   if (ecosystemDb) return ecosystemDb;
@@ -1371,8 +1379,7 @@ function db(): DatabaseSync {
   ensurePublicProfileSchema(ecosystemDb, { preferredUserIds: [...ADMIN_USER_IDS] });
   const manualGrantColumns = new Set((ecosystemDb.prepare('PRAGMA table_info(manual_subscription_grants)').all() as any[]).map(row => String(row.name)));
   if (!manualGrantColumns.has('expires_at')) ecosystemDb.exec('ALTER TABLE manual_subscription_grants ADD COLUMN expires_at TEXT');
-  migrateLegacyAuthStore(ecosystemDb);
-  syncKhaVipProfiles(ecosystemDb);
+  if (!goSessions) initializeLegacyAccounts(ecosystemDb);
   syncExistingMailingContacts(ecosystemDb);
   return ecosystemDb;
 }
@@ -1604,7 +1611,7 @@ function authUserFromRow(row: any): AdminUser {
 
 /** A Cover auth_request runs for every asset, so it must avoid session cleanup and full-store reads. */
 function findAuthUserById(userId: string): AdminUser | null {
-  if (!userId || userId.length > 240) return null;
+  if (!userId || Buffer.byteLength(userId) > 255) return null;
   const row = dbGet<Record<string, unknown>>(`
     SELECT
       u.*,
@@ -3097,6 +3104,7 @@ function resumeNewsletterCampaigns() {
   for (const row of rows) void runNewsletterCampaign(String(row.id));
 }
 
+
 function authTokenCandidatesFromReq(req: import('express').Request): string[] {
   return authTokenCandidates({
     authorization: String(req.headers.authorization ?? ''),
@@ -3113,11 +3121,12 @@ function adminTokenFromReq(req: import('express').Request): string {
 }
 
 function userAuth(req: import('express').Request): AdminUser | null {
+  if (goSessions) return goSessions.project(req, findAuthUserById, requestViewerSession)?.user ?? null;
   return authenticatedSessionFromRequest(req)?.user ?? null;
 }
 
 function authenticatedSessionFromToken(token: string): { store: AdminAuthStore; session: AdminSession; user: AdminUser } | null {
-  if (!token) return null;
+  if (goSessions || !token) return null;
   const store = loadAuthStore();
   const tokenHash = sha256(token);
   const session = store.sessions.find(item => item.tokenHash === tokenHash && item.expiresAt > Date.now());
@@ -3843,7 +3852,7 @@ async function resolveArticlePublishedDate(rawUrl: unknown, title?: unknown): Pr
 }
 
 async function refreshAllSubscriptions() {
-  syncKhaVipProfiles(db());
+  if (!goSessions) syncKhaVipProfiles(db());
   const store = loadAuthStore();
   for (const user of store.users) {
     try {
@@ -6888,8 +6897,11 @@ const apiLimiter = rateLimit({
   ),
 });
 app.use('/api/', apiLimiter);
+if (goSessions) app.use(goSessions.middleware(AUTH_COOKIE_NAME, AUTH_LEGACY_COOKIE_NAME, {
+  db, mailing: { normalizeEmail, isRealEmail, normalizeOptionalText, contactId: mailingContactId },
+}));
 const publicDataScrapeGuard = createPublicDataScrapeGuard({ config: loadScrapeGuardConfig(join(APP_ROOT_DIR, 'config', 'public-data-api-guard.json')),
-  resolveAccountKey: req => sessionAccountKey(authTokenCandidatesFromReq(req), (hash, now) => dbGet('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', hash, now)?.user_id) });
+  resolveAccountKey: req => goSessions ? userAuth(req)?.id ?? null : sessionAccountKey(authTokenCandidatesFromReq(req), (hash, now) => dbGet('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', hash, now)?.user_id) });
 app.use('/api/', publicDataScrapeGuard.middleware);
 
 const authCodeRequestLimiter = rateLimit({
@@ -8136,6 +8148,7 @@ app.get('/api/auth/telegram/config', (req, res) => {
 });
 const startReaderOAuth = registerSocialOAuthRoutes(app, { takeReaderSocial: browserIdentity?.takeReaderSocial, appUrl: APP_URL, cookieValue, cookieSecure: telegramOidcCookieSecure, cookieDomain: req => legacyArenaCookieDomain(req, APP_URL), setPrivateNoStore, userAuth, setAuthCookie, loadAuthStore, saveAuthStore, createAuthSession, identityOwner, database: db, sha256, hashSecret, sha256Base64Url });
 registerPatreonOAuthRoutes(app, {
+  identity: goSessions ? { read: goSessions.read, patreon: goSessions.patreon, find: findAuthUserById } : undefined,
   appUrl: APP_URL,
   client: PATREON_CLIENT,
   cookieValue,
@@ -8581,6 +8594,7 @@ app.use('/api', createAuthVerificationRouter({
 
 app.use('/api', createAuthProfileRouter({
   getSession: req => {
+    if (goSessions) return goSessions.project(req, findAuthUserById, requestViewerSession);
     const activeSession = authenticatedSessionFromRequest(req);
     if (!activeSession) return null;
     const { token } = activeSession;
@@ -8594,6 +8608,20 @@ app.use('/api', createAuthProfileRouter({
   },
   authenticate: userAuth,
   updateProfile: (userId: string, patch: AuthProfilePatch) => {
+    if (goSessions) {
+      const updated = db().prepare(`
+        UPDATE users SET country=coalesce(?,country), newsletter_opt_in=coalesce(?,newsletter_opt_in),
+          contact_vk_url=coalesce(?,contact_vk_url), contact_telegram=coalesce(?,contact_telegram),
+          contact_email=coalesce(?,contact_email), updated_at=? WHERE id=? AND coalesce(blocked_at,'')=''
+      `).run(patch.country ?? null, patch.newsletterOptIn === undefined ? null : Number(patch.newsletterOptIn),
+        patch.contactVkUrl ?? null, patch.contactTelegram ?? null, patch.contactEmail ?? null,
+        new Date().toISOString(), userId);
+      const current = updated.changes ? findAuthUserById(userId) : null;
+      if (current && patch.newsletterOptIn !== undefined) {
+        updateMailingConsent(current, patch.newsletterOptIn, 'profile-preference');
+      }
+      return current;
+    }
     const store = loadAuthStore();
     const user = store.users.find(item => item.id === userId);
     if (!user) return null;
@@ -8809,16 +8837,18 @@ app.use('/api', createAdminTelegramReadRouter({
 
 registerAdminCrm({ app, getDatabase: db, adminAuth, csrfAllowed: cookieMutationCsrfAllowed, setPrivateNoStore, recordAudit: recordAdminAuditByActorId });
 
+const blockOutbox = goSessions?.startBlockDelivery(db());
 app.use('/api', createAdminUserMutationRouter({
   adminAuth,
   csrfAllowed: cookieMutationCsrfAllowed,
   setPrivateNoStore,
-  mutateUser: (actorId, userId, changes) => {
+  mutateUser: async (actorId, userId, changes) => {
     const database = db();
     const mutationStore: AdminUserMutationStore = {
       transaction: work => {
         try {
           database.exec('BEGIN IMMEDIATE');
+          blockOutbox?.ensureReady(userId);
           const result = work();
           database.exec('COMMIT');
           return result;
@@ -8850,9 +8880,12 @@ app.use('/api', createAdminUserMutationRouter({
           : { enabled: false, expiresAt: null };
       },
       updateUser: (targetId, values) => {
+        const marker = blockOutbox && changes.blocked !== undefined
+          ? blockOutbox.stage(targetId, changes.blocked, values.blockedAt || '')
+          : values.blockedAt;
         database.prepare(`
           UPDATE users SET role = ?, blocked_at = ?, updated_at = ? WHERE id = ?
-        `).run(values.role, values.blockedAt || null, values.updatedAt, targetId);
+        `).run(values.role, marker || null, values.updatedAt, targetId);
       },
       deleteUserSessions: (targetId, email) => {
         database.prepare('DELETE FROM sessions WHERE user_id = ? OR email = ?').run(targetId, email);
@@ -8895,6 +8928,10 @@ app.use('/api', createAdminUserMutationRouter({
       },
     };
     const outcome = mutateAdminUser(mutationStore, actorId, userId, changes, new Date().toISOString());
+    if (blockOutbox && changes.blocked !== undefined) {
+      try { await blockOutbox.deliver(userId); }
+      catch { throw new AdminUserMutationError(503, 'Изменение сохранено и ожидает подтверждения сервиса входа'); }
+    }
     const user = loadAuthStore().users.find(item => item.id === userId);
     if (!user) throw new Error('Updated user is missing');
     return {
@@ -9563,6 +9600,7 @@ const httpServer = app.listen(PORT, HOST, () => {
 installProcessLifecycle({
   server: httpServer,
   quiesce: [...(subscriptionRefreshJob ? [{ name: 'subscription-refresh-job', stop: subscriptionRefreshJob.stop }] : []),
+    ...(blockOutbox ? [{ name: 'identity-block-delivery', stop: blockOutbox.stop }] : []),
     ...(browserIdentity ? [{ name: 'browser-identity-cleanup', stop: browserIdentity.stop }] : [])],
   timeoutMs: Number(process.env.SERVER_SHUTDOWN_TIMEOUT_MS || 10_000),
 });

@@ -1,3 +1,4 @@
+import { adminAccountId } from './adminAccountId.js';
 import { Router, type Request, type Response } from 'express';
 
 export type AdminUserMutationUser = {
@@ -193,18 +194,24 @@ function parseChanges(body: unknown): AdminUserMutationChanges {
 
 export function createAdminUserMutationRouter(dependencies: AdminUserMutationRouterDependencies): Router {
   const router = Router();
-  router.patch('/admin/users/:userId', (request, response) => {
+  router.patch('/admin/users/:userId', (request, response, next) => {
     dependencies.setPrivateNoStore(response);
     const admin = dependencies.adminAuth(request);
     if (!admin) return response.status(403).json({ error: 'Недостаточно прав' });
     if (!dependencies.csrfAllowed(request)) {
       return response.status(403).json({ error: 'Запрос отклонён: обновите страницу и повторите действие' });
     }
-    const userId = String(request.params.userId ?? '').trim().slice(0, 160);
+    const userId = adminAccountId(request.params.userId);
     if (!userId) return response.status(404).json({ error: 'Пользователь не найден' });
     try {
       const changes = parseChanges(request.body);
-      return response.json(dependencies.mutateUser(admin.id, userId, changes));
+      const result = dependencies.mutateUser(admin.id, userId, changes);
+      return Promise.resolve(result).then(
+        value => response.json(value),
+        error => error instanceof AdminUserMutationError
+          ? response.status(error.status).json({ error: error.message })
+          : response.status(500).json({ error: 'Не удалось обновить пользователя' }),
+      ).catch(next);
     } catch (error) {
       if (error instanceof AdminUserMutationError) return response.status(error.status).json({ error: error.message });
       return response.status(500).json({ error: 'Не удалось обновить пользователя' });

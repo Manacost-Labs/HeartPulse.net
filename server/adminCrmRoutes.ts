@@ -1,3 +1,4 @@
+import { adminAccountId } from './adminAccountId.js';
 import { Router, type Request, type Response } from 'express';
 import { readOverview, type AdminCrmOverview } from './adminCrmOverview.js';
 import {
@@ -43,7 +44,7 @@ export function normalizeAdminTags(input: unknown): string[] {
 }
 
 const str = (value: unknown) => (value === null || value === undefined ? '' : String(value));
-const userIdParam = (request: Request) => String(request.params.userId ?? '').trim().slice(0, 160);
+const userIdParam = (request: Request) => adminAccountId(request.params.userId);
 
 type Authorize = (request: Request, response: Response, mutation?: boolean) => { id: string } | null;
 
@@ -111,6 +112,7 @@ export function createAdminCrmRouter(dependencies: AdminCrmDependencies): Router
   router.get('/admin/crm/people/:userId', (request, response) => {
     if (!authorize(request, response)) return;
     const userId = userIdParam(request);
+    if (!userId) return response.status(404).json({ error: 'Пользователь не найден' });
     try {
       const card = readPersonCard(repository, userId);
       if (!card) return response.status(404).json({ error: 'Пользователь не найден' });
@@ -124,6 +126,7 @@ export function createAdminCrmRouter(dependencies: AdminCrmDependencies): Router
     const admin = authorize(request, response, true);
     if (!admin) return;
     const userId = userIdParam(request);
+    if (!userId) return response.status(404).json({ error: 'Пользователь не найден' });
     const body = str((request.body as Record<string, unknown> | undefined)?.body).trim();
     if (!body || body.length > ADMIN_NOTE_MAX_LENGTH) {
       return response.status(400).json({ error: `Заметка должна содержать от 1 до ${ADMIN_NOTE_MAX_LENGTH} символов` });
@@ -146,6 +149,7 @@ export function createAdminCrmRouter(dependencies: AdminCrmDependencies): Router
     const admin = authorize(request, response, true);
     if (!admin) return;
     const userId = userIdParam(request);
+    if (!userId) return response.status(404).json({ error: 'Пользователь не найден' });
     const noteId = Number(request.params.noteId);
     if (!Number.isSafeInteger(noteId) || noteId <= 0) return response.status(404).json({ error: 'Заметка не найдена' });
     try {
@@ -162,6 +166,7 @@ export function createAdminCrmRouter(dependencies: AdminCrmDependencies): Router
     const admin = authorize(request, response, true);
     if (!admin) return;
     const userId = userIdParam(request);
+    if (!userId) return response.status(404).json({ error: 'Пользователь не найден' });
     let tags: string[];
     try {
       tags = normalizeAdminTags((request.body as Record<string, unknown> | undefined)?.tags);

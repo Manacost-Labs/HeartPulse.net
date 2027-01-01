@@ -18,7 +18,10 @@ registerPatreonOAuthRoutes(app, {
   cookieSecure: () => true,
   cookieDomain: () => 'Domain=hearthpulse.net',
   setPrivateNoStore: response => response.setHeader('Cache-Control', 'private, no-store'),
-  userAuth: request => request.headers['x-user'] === 'user-42' ? linkedUser : null,
+  userAuth: request => {
+    if (request.headers['x-failing-store']) throw new Error('test database failure');
+    return request.headers['x-user'] === 'user-42' ? linkedUser : null;
+  },
   setAuthCookie: (_request, response, token) => {
     authCookies += 1;
     response.append('Set-Cookie', `manacost_auth=${token}; HttpOnly`);
@@ -38,6 +41,9 @@ registerPatreonOAuthRoutes(app, {
   }),
 });
 
+app.use((_error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(503).end();
+});
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>((resolve, reject) => {
   server.once('listening', resolve);
@@ -48,6 +54,13 @@ assert.ok(address && typeof address === 'object');
 const origin = `http://127.0.0.1:${address.port}`;
 
 try {
+  for (const action of ['start', 'callback']) {
+    const unavailable = await fetch(origin + '/api/auth/patreon/' + action, {
+      headers: { 'x-failing-store': '1' }, redirect: 'manual', signal: AbortSignal.timeout(2000),
+    });
+    assert.equal(unavailable.status, 503);
+    assert.equal(unavailable.headers.get('cache-control'), 'private, no-store');
+  }
   const anonymous = await fetch(`${origin}/api/auth/patreon/start`, { redirect: 'manual' });
   assert.equal(anonymous.status, 302);
   assert.match(String(anonymous.headers.get('location')), /^https:\/\/www\.patreon\.com\/oauth2\/authorize/);
@@ -112,3 +125,79 @@ try {
 }
 
 console.log('Patreon OAuth route security tests passed');
+
+const integrated = express();
+integrated.use((req, _res, next) => { req.headers.host = req.headers["x-test-host"] === "other" ? "other.invalid" : "hearthpulse.net"; next(); });
+const issuedState = 'A'.repeat(43);
+let subject = 'patreon-42';
+let started = 0;
+let finished = 0;
+let savedGo = 0;
+let sessionsGo = 0;
+let exchanges = 0;
+registerPatreonOAuthRoutes(integrated, {
+  appUrl: 'https://hearthpulse.net', client,
+  cookieValue: (req, name) => req.headers.cookie?.split('; ').find(item => item.startsWith(name + '='))?.slice(name.length + 1) ?? '',
+  cookieSecure: () => true, cookieDomain: () => 'Domain=hearthpulse.net',
+  setPrivateNoStore: res => res.setHeader('Cache-Control', 'private, no-store'),
+  userAuth: req => req.headers['x-active'] ? linkedUser : null,
+  setAuthCookie: (_req, _res, token) => { assert.equal(token, 'B'.repeat(26)); sessionsGo++; },
+  provisionUser: () => assert.fail('legacy provisioning called'),
+  saveAuthorization: user => { assert.equal(user.id, linkedUser.id); savedGo++; },
+  refreshSubscription: async () => {},
+  exchangeAuthorization: async () => {
+    exchanges++;
+    return { token: { accessToken: 'access', refreshToken: 'refresh', expiresAt: 1 }, identity: { data: { id: subject } } };
+  },
+  identity: {
+    read: req => req.headers['x-active'] ? { sub: linkedUser.id, token: 'active' } : null,
+    find: id => id === linkedUser.id ? linkedUser : null,
+    patreon: {
+      begin: async () => { started++; return issuedState; },
+      finish: async (state, token, id) => {
+        assert.equal(state, issuedState);
+        assert.equal(id, 'patreon-42');
+        finished++;
+        return { accountId: linkedUser.id, sessionToken: token ? '' : 'B'.repeat(26) };
+      },
+    },
+  },
+});
+const privateServer = integrated.listen(0, '127.0.0.1');
+await new Promise<void>(resolve => privateServer.once('listening', resolve));
+try {
+  const local = privateServer.address();
+  assert.ok(local && typeof local !== 'string');
+  const goRequest = (path: string, method: string, headers: Record<string, string>) =>
+    fetch('http://127.0.0.1:' + local.port + '/api/auth/patreon/' + path,
+      { method, headers: { host: 'hearthpulse.net', ...headers }, redirect: 'manual' });
+  const active = { 'x-active': 'yes' };
+  await goRequest('start', 'GET', { 'x-test-host': 'other' });
+  const same = { ...active, origin: 'https://hearthpulse.net' };
+  const callback = 'callback?state=' + issuedState + '&code=proof';
+  const failure = '/?login&patreon=error';
+  assert.equal((await goRequest('start', 'GET', active)).headers.get('location'), failure);
+  await goRequest('link-start', 'POST', { ...active, origin: 'https://other.invalid' });
+  await goRequest('link-start', 'POST', { origin: same.origin });
+  assert.equal(started, 0);
+  for (const link of [false, true]) {
+    const res = link ? await goRequest('link-start', 'POST', same) : await goRequest('start', 'GET', {});
+    const header = res.headers.get('set-cookie') || '';
+    assert.match(header, /^__Host-hp_patreon=.*; Path=\/; .*HttpOnly.*Secure/);
+    assert.doesNotMatch(header, /Domain=/);
+    const cookie = header.split(';')[0];
+    const current = link ? { ...active, cookie } : { cookie };
+    const before = exchanges;
+    await goRequest(callback, 'GET', link ? { cookie } : { ...active, cookie });
+    await goRequest(callback + '&state=' + issuedState, 'GET', current);
+    await goRequest(callback, 'GET', { ...current, cookie: cookie + '; ' + cookie });
+    assert.equal(exchanges, before);
+    subject = ' patreon-42';
+    assert.equal((await goRequest(callback, 'GET', current)).headers.get('location'), failure);
+    subject = 'patreon-42';
+    assert.equal((await goRequest(callback, 'GET', current)).headers.get('location'), '/?login&patreon=linked');
+  }
+  assert.deepEqual([started, finished, savedGo, sessionsGo], [2, 2, 2, 1]);
+} finally {
+  privateServer.close();
+}

@@ -273,6 +273,20 @@ try {
     'string success markers must fail closed',
   );
 
+  for (const id of ['user-1', 'user-2']) {
+    const seen: string[] = [];
+    globalThis.fetch = (async (input, init) => {
+      seen.push(String(input));
+      if (seen.length === 1) return jsonResponse({ success: true, accountId: id });
+      assert.equal(init?.credentials, 'same-origin');
+      assert.equal(init?.cache, 'no-store');
+      return jsonResponse({ user: baseUser });
+    }) as typeof fetch;
+    if (id === baseUser.id) assert.deepEqual(await verifyEmailAuthCode(widerVerification), baseUser);
+    else await assert.rejects(verifyEmailAuthCode(widerVerification), /сесси/);
+    assert.deepEqual(seen, ['/api/auth/verify', '/api/auth/me']);
+  }
+
   let failedRequestCount = 0;
   globalThis.fetch = (async () => {
     failedRequestCount += 1;
