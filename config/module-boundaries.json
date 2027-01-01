@@ -1495,7 +1495,7 @@
   "allowlistBudgets": {
     "missingPublicEntry": 0,
     "internalImport": 0,
-    "moduleLegacyImport": 2,
+    "moduleLegacyImport": 1,
     "runtimeCrossing": 0,
     "typeCycle": 0
   },
@@ -1509,14 +1509,6 @@
         "kind": "runtime",
         "owner": "web-platform",
         "reason": "Standard-meta envelope construction has not yet moved behind a module or shared contract.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/modules/publicApi/metaStatistics.ts",
-        "target": "shared/standardMetaContract.ts",
-        "kind": "type",
-        "owner": "web-platform",
-        "reason": "The repository-level shared directory is a temporary cross-runtime contract location not defined as platform shared by ADR 002.",
         "expiresOn": "2026-12-31"
       }
     ],

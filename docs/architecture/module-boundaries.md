@@ -668,3 +668,7 @@ catalog object for caching. Legacy routes re-export the same definitions.
 Meta statistics read history and analysis contracts from the same archetype
 entry. The analysis model references only the public `CatalogCardMedia` type
 from `server.constructedCards`. The route still supplies the actual media.
+
+The public meta adapter derives its source request types from the rank,
+period and minimum-games mappings. Patch discovery must return a patch period
+before the adapter can request that slice.

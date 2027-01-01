@@ -7,12 +7,6 @@ import type {
   ConstructedArchetypeItem,
 } from '../constructedArchetypes/public.js';
 import { createStandardMetaEnvelope } from '../../standardMetaDataset.js';
-import type {
-  StandardMetaCoin,
-  StandardMetaMinGames,
-  StandardMetaPeriod,
-  StandardMetaRank,
-} from '../../../shared/standardMetaContract.js';
 import {
   createPublicResourceLinks,
   type PublicArchetypeLinks,
@@ -37,10 +31,10 @@ type JsonRecord = Record<string, unknown>;
 export type PublicMetaStatisticsSource = {
   loadMeta: (
     format: PublicMetaStatisticsFormat,
-    rank: StandardMetaRank,
-    period: StandardMetaPeriod,
-    coin: StandardMetaCoin,
-    minGames: StandardMetaMinGames,
+    rank: SourceRank,
+    period: SourcePeriod,
+    coin: 'any_player',
+    minGames: MinimumGames,
   ) => Promise<unknown>;
   loadCatalog: (format: ConstructedArchetypeFormat) => Promise<ConstructedArchetypeCatalog>;
   loadHistory: (
@@ -56,9 +50,9 @@ export type PublicMetaStatisticsSource = {
 type PublicMetaSlice = {
   format: PublicMetaStatisticsFormat;
   rank: PublicMetaStatisticsRank;
-  sourceRank: StandardMetaRank;
+  sourceRank: SourceRank;
   period: PublicMetaStatisticsPeriod;
-  minGames: StandardMetaMinGames;
+  minGames: MinimumGames;
 };
 
 type PublicMetaArchetype = {
@@ -112,8 +106,8 @@ const RANKS = new Set<PublicMetaStatisticsRank>([
   'top_1000',
 ]);
 const PERIODS = new Set<PublicMetaStatisticsPeriod>(['1d', '3d', '7d', '14d', 'patch']);
-const MIN_GAMES = new Set<StandardMetaMinGames>([100, 250, 500, 1000, 2500, 5000]);
-const RANK_MAP: Record<PublicMetaStatisticsRank, StandardMetaRank> = {
+const MIN_GAMES = [100, 250, 500, 1000, 2500, 5000] as const;
+const RANK_MAP = {
   all: 'all',
   diamond: 'diamond_all',
   diamond_4_1: 'diamond',
@@ -123,13 +117,18 @@ const RANK_MAP: Record<PublicMetaStatisticsRank, StandardMetaRank> = {
   top_1000: 'top_legend',
   top_500: 'top_500',
   top_100: 'top_100',
-};
-const PERIOD_MAP: Record<Exclude<PublicMetaStatisticsPeriod, 'patch'>, StandardMetaPeriod> = {
+} as const satisfies Record<PublicMetaStatisticsRank, string>;
+const PERIOD_MAP = {
   '1d': 'past_day',
   '3d': 'past_3_days',
   '7d': 'past_week',
   '14d': 'past_2_weeks',
-};
+} as const satisfies Record<Exclude<PublicMetaStatisticsPeriod, 'patch'>, string>;
+
+type SourceRank = (typeof RANK_MAP)[keyof typeof RANK_MAP];
+type SourcePeriod = (typeof PERIOD_MAP)[keyof typeof PERIOD_MAP] | `patch_${string}`;
+type MinimumGames = (typeof MIN_GAMES)[number];
+
 const ARCHETYPE_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,89}$/;
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;
@@ -172,8 +171,9 @@ function positiveInteger(value: unknown, fallback: number, maximum: number, mini
 
 function parseSlice(query: JsonRecord): PublicMetaSlice {
   const rank = enumValue(query.rank, RANKS, 'legend');
-  const minGames = positiveInteger(query.minGames, 100, 5000, 100) as StandardMetaMinGames;
-  if (!MIN_GAMES.has(minGames)) throw new PublicMetaStatisticsQueryError();
+  const requested = positiveInteger(query.minGames, 100, 5000, 100);
+  const minGames = MIN_GAMES.find(value => value === requested);
+  if (minGames === undefined) throw new PublicMetaStatisticsQueryError();
   return {
     format: enumValue(query.format, FORMATS, 'standard'),
     rank,
@@ -292,8 +292,12 @@ function cacheSource(status: 'fresh' | 'stale'): 'fresh' | 'LKG' {
   return status === 'fresh' ? 'fresh' : 'LKG';
 }
 
-function publicPeriodPatch(value: StandardMetaPeriod | null): string | null {
-  return value?.startsWith('patch_') ? value.slice('patch_'.length) : null;
+function isPatchPeriod(value: string | null): value is `patch_${string}` {
+  return value?.startsWith('patch_') === true;
+}
+
+function publicPeriodPatch(value: string | null): string | null {
+  return isPatchPeriod(value) ? value.slice('patch_'.length) : null;
 }
 
 function encodeCursor(slice: PublicMetaSlice, version: string, offset: number): string {
@@ -358,11 +362,11 @@ export function createPublicMetaStatistics(
 ) {
   const links = createPublicResourceLinks(options);
   const metaCache = new Map<string, { version: string; items: PublicMetaArchetype[] }>();
-  const patchCache = new Map<string, { period: StandardMetaPeriod; expiresAt: number }>();
+  const patchCache = new Map<string, { period: SourcePeriod; expiresAt: number }>();
 
   const loadMeta = async (slice: PublicMetaSlice) => {
     const patchKey = `${slice.format}:${slice.sourceRank}:${slice.minGames}`;
-    let sourcePeriod: StandardMetaPeriod;
+    let sourcePeriod: SourcePeriod;
     if (slice.period === 'patch') {
       const cachedPatch = patchCache.get(patchKey);
       sourcePeriod = cachedPatch && cachedPatch.expiresAt > Date.now()
@@ -376,10 +380,9 @@ export function createPublicMetaStatistics(
           'any_player',
           slice.minGames,
         ));
-        sourcePeriod = discovery.data.currentPatchPeriod ?? 'past_day';
-        if (!sourcePeriod.startsWith('patch_')) {
-          throw new Error('Current patch meta is unavailable');
-        }
+        const patch = discovery.data.currentPatchPeriod;
+        if (!isPatchPeriod(patch)) throw new Error('Current patch meta is unavailable');
+        sourcePeriod = patch;
         patchCache.set(patchKey, {
           period: sourcePeriod,
           expiresAt: Date.now() + PATCH_CACHE_MS,
