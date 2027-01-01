@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
+import { createPatreonSubscriptionService } from '../server/patreonSubscription.js';
 import { boundSubscription, usageSection, bindingOf } from '../server/app/goSubscriptions.js';
 import type { ApplicationAuthManager, ApplicationToken } from '../server/modules/applicationAuth/public.js';
 import {
@@ -139,11 +140,23 @@ try {
   const replay = { feature: BG_POOL_STATS, gameId: randomUUID() };
   assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
   assert.equal(refreshes, calls + 1);
+  database.exec("CREATE TABLE patreon_connections (user_id TEXT PRIMARY KEY); INSERT INTO patreon_connections VALUES ('paid')");
+  const patreon = createPatreonSubscriptionService({
+    database: () => database, client: null, cipher: null, campaignId: '', fullAccessTierIds: [],
+    allEntitlements: () => ({ battlegrounds: true }), emptyEntitlements: () => ({ battlegrounds: false }),
+  });
+  const unlinked = await patreon.checkSubscription({ id: 'free' });
+  assert.equal(unlinked.connected, false);
+  assert.ok(!unlinked.stale);
+  const linked = await patreon.checkSubscription({ id: 'paid' });
+  assert.equal(linked.connected, true);
+  assert.equal(linked.stale, true);
+  assert.equal(linked.hasAccess, false);
   for (const detail of [
     { boosty: { stale: true, graceExpiredAt: '2026-10-25T00:00:00Z' } },
     { telegram: { checked: true, chats: [{ ok: true }, { ok: false }] } },
     { telegram: { configured: false, stale: true } },
-    { patreon: { stale: true } },
+    { patreon: linked },
   ]) {
     cached = null;
     current = { ...paidStatus, ...detail, stale: true, hasAccess: false, entitlements: { battlegrounds: false } };

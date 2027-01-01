@@ -38,7 +38,14 @@ export function createPatreonSubscriptionService(input: {
       database.prepare(`INSERT INTO patreon_connections (user_id, patreon_user_id, access_token_ciphertext, refresh_token_ciphertext, token_expires_at, connected_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET patreon_user_id = excluded.patreon_user_id, access_token_ciphertext = excluded.access_token_ciphertext, refresh_token_ciphertext = excluded.refresh_token_ciphertext, token_expires_at = excluded.token_expires_at, updated_at = excluded.updated_at`).run(user.id, patreonUserId, input.cipher.encrypt(authorization.token.accessToken), input.cipher.encrypt(authorization.token.refreshToken), authorization.token.expiresAt, now, now);
     },
     async checkSubscription(user: User): Promise<Record<string, unknown>> {
-      if (!input.client || !input.cipher) return { configured: false, connected: false, checked: false, hasAccess: false, entitlements: input.emptyEntitlements(), message: 'Patreon пока не настроен.' };
+      if (!input.client || !input.cipher) {
+        const connected = Boolean(input.database().prepare('SELECT 1 FROM patreon_connections WHERE user_id = ?').get(user.id));
+        return {
+          configured: false, connected, checked: false, hasAccess: false, stale: connected,
+          entitlements: input.emptyEntitlements(),
+          message: connected ? 'Проверка привязанной подписки Patreon временно недоступна.' : 'Patreon пока не настроен.',
+        };
+      }
       const connection = connectionFor(user.id);
       if (!connection) return { configured: true, connected: false, checked: false, hasAccess: false, entitlements: input.emptyEntitlements(), message: 'Привяжите Patreon, чтобы проверить уровень подписки.' };
       try {
