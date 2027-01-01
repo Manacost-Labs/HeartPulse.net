@@ -664,3 +664,7 @@ variants, authorization and cache policy.
 `server.constructedArchetypes` owns the catalog and build contracts. Deck
 statistics consume these types through the public entry and retain the original
 catalog object for caching. Legacy routes re-export the same definitions.
+
+Meta statistics read history and analysis contracts from the same archetype
+entry. The analysis model references only the public `CatalogCardMedia` type
+from `server.constructedCards`. The route still supplies the actual media.

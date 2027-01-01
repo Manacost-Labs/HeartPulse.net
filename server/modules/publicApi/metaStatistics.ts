@@ -5,7 +5,7 @@ import type {
   ConstructedArchetypeFormat,
   ConstructedArchetypeHistoryPoint,
   ConstructedArchetypeItem,
-} from '../../constructedArchetypeRoutes.js';
+} from '../constructedArchetypes/public.js';
 import { createStandardMetaEnvelope } from '../../standardMetaDataset.js';
 import type {
   StandardMetaCoin,

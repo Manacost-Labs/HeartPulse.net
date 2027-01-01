@@ -305,7 +305,9 @@
       "purpose": "Owns archetype catalog and Standard meta slice snapshots, source validation and independently readable protected detail sections; composition injects source and enrichment ports.",
       "owner": "traditional-data",
       "publicEntry": "server/modules/constructedArchetypes/public.ts",
-      "dependencies": [],
+      "dependencies": [
+        "server.constructedCards"
+      ],
       "focusedTests": [
         "npm run test:archetypes-catalog-cache",
         "npm run test:standard-meta-cache",
@@ -1493,7 +1495,7 @@
   "allowlistBudgets": {
     "missingPublicEntry": 0,
     "internalImport": 0,
-    "moduleLegacyImport": 3,
+    "moduleLegacyImport": 2,
     "runtimeCrossing": 0,
     "typeCycle": 0
   },
@@ -1501,14 +1503,6 @@
     "missingPublicEntry": [],
     "internalImport": [],
     "moduleLegacyImport": [
-      {
-        "source": "server/modules/publicApi/metaStatistics.ts",
-        "target": "server/constructedArchetypeRoutes.ts",
-        "kind": "type",
-        "owner": "web-platform",
-        "reason": "Public meta statistics still consume route-owned archetype contract types.",
-        "expiresOn": "2026-12-31"
-      },
       {
         "source": "server/modules/publicApi/metaStatistics.ts",
         "target": "server/standardMetaDataset.ts",

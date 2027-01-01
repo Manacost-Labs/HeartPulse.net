@@ -680,6 +680,7 @@
         "tests/constructed-archetype-routes.test.ts"
       ],
       "allowedDependencies": [
+        "server/modules/constructedCards/public.ts",
         "server/shared",
         "shared browser-safe contracts"
       ],

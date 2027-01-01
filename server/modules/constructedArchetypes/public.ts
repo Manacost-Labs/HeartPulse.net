@@ -31,3 +31,9 @@ export type {
   ConstructedArchetypeItem,
   StandardMetaClassKey,
 } from './catalogContracts.js';
+export type {
+  ConstructedArchetypeAnalysis,
+  ConstructedArchetypeCardStat,
+  ConstructedArchetypeClassMatchup,
+  ConstructedArchetypeHistoryPoint,
+} from './analysisContracts.js';
