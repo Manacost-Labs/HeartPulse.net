@@ -166,6 +166,12 @@ try {
   // Tags are removed with the user.
   db.prepare(`DELETE FROM users WHERE id = 'payer'`).run();
   assert.equal(Number((db.prepare(`SELECT COUNT(*) AS count FROM admin_user_tags`).get() as { count: number }).count), 0);
+  const exactId = 'ю'.repeat(127) + 'x';
+  addUser(exactId, { name: 'Long ID' });
+  addUser(exactId + 'x', { name: 'Over the byte limit' });
+  assert.equal((await call('/people/' + encodeURIComponent(exactId))).status, 200);
+  assert.equal((await call('/people/' + encodeURIComponent(exactId + 'x'))).status, 404);
+  assert.equal((await call('/people/soon%20')).status, 404);
 } finally {
   await new Promise<void>(resolve => server.close(() => resolve()));
 }

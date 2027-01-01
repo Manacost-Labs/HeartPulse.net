@@ -206,6 +206,15 @@ try {
     () => mutateAdminUser(store, 'admin-1', 'missing', { role: 'user' }, '2026-07-13T02:00:00.000Z'),
     (error: unknown) => error instanceof AdminUserMutationError && error.status === 404,
   );
+  state = initialState();
+  const prefix = 'x'.repeat(160);
+  const exactId = prefix + 'y'.repeat(95);
+  for (const id of [prefix, exactId]) state.users.push({ ...state.users[2], id });
+  assert.equal((await request(exactId, { blocked: true })).status, 200);
+  assert.equal(state.audits.at(-1)?.userId, exactId);
+  assert.equal(state.users.find(user => user.id === prefix)?.blockedAt, '');
+  assert.equal((await request(exactId + 'x', { blocked: true })).status, 404);
+  assert.equal((await request('user-1%20', { blocked: true })).status, 404);
 } finally {
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 }

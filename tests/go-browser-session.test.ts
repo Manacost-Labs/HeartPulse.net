@@ -126,32 +126,55 @@ const db = new DatabaseSync(':memory:');
 try {
   db.exec(`CREATE TABLE users (id TEXT PRIMARY KEY, public_numeric_id INTEGER UNIQUE, email TEXT UNIQUE, name TEXT,
     country TEXT, newsletter_opt_in INTEGER, avatar_initials TEXT, role TEXT, password_hash TEXT, created_at TEXT, updated_at TEXT)`);
+  db.exec(`CREATE TABLE mailing_contacts (
+    id TEXT PRIMARY KEY, email TEXT UNIQUE COLLATE NOCASE, user_id TEXT, name TEXT, consent_status TEXT,
+    consent_source TEXT, consented_at TEXT, verified_at TEXT, unsubscribed_at TEXT, suppressed_reason TEXT,
+    account_state TEXT, former_at TEXT, first_seen_at TEXT, last_seen_at TEXT, updated_at TEXT)`);
+  const mailing = {
+    contactId: (email: string) => 'm-' + email, normalizeEmail: (email: unknown) => String(email).toLowerCase(),
+    normalizeOptionalText: (input: unknown) => String(input), isRealEmail: (email: string) => !email.endsWith('.local'),
+  };
   const sub = 'hp_' + 'X'.repeat(26);
   const second = 'hp_' + 'Q'.repeat(26);
   const profile = { sub, email: 'new@example.test', name: 'Читатель', country: 'RU', newsletterOptIn: true };
   for (const other of [{ sub: second }, { role: 'admin' }, { email: 'not-an-address' }]) {
-    await assert.rejects(provisionGoProfile(db, sub, async () => ({ ...profile, ...other })));
+    await assert.rejects(provisionGoProfile(db, sub, async () => ({ ...profile, ...other }), mailing));
   }
-  await Promise.all([1, 2].map(() => provisionGoProfile(db, sub, async () => profile)));
+  await Promise.all([1, 2].map(() => provisionGoProfile(db, sub, async () => profile, mailing)));
+  const subscribed = db.prepare('SELECT * FROM mailing_contacts WHERE user_id = ?').get(sub);
+  assert.equal(subscribed?.consent_status, 'subscribed');
+  assert.ok(subscribed?.verified_at && subscribed.consented_at);
+  const former = 'hp_' + 'B'.repeat(26);
+  db.exec(`INSERT INTO mailing_contacts (id,email,consent_status,verified_at,consented_at,first_seen_at,suppressed_reason)
+    VALUES ('former','existing@example.test','subscribed','then','then','2000','')`);
+  await provisionGoProfile(db, former, async () => ({ ...profile, sub: former, email: 'existing@example.test',
+    newsletterOptIn: false }), mailing);
+  assert.equal(db.prepare('SELECT newsletter_opt_in FROM users WHERE id=?').get(former)?.newsletter_opt_in, 1);
+  assert.equal(db.prepare('SELECT consented_at FROM mailing_contacts WHERE user_id=?').get(former)?.consented_at, 'then');
+  const rollback = 'hp_' + 'W'.repeat(26);
+  await assert.rejects(provisionGoProfile(db, rollback, async () => ({ ...profile, sub: rollback,
+    email: 'rollback@example.test' }), { ...mailing, contactId: () => { throw new Error('test'); } }));
+  assert.equal(db.prepare('SELECT id FROM users WHERE id=?').get(rollback), undefined);
   const row = db.prepare('SELECT * FROM users WHERE id=?').get(sub);
   assert.equal(row?.role, 'user');
   assert.equal(row?.password_hash, 'external-only');
   assert.equal(row?.public_numeric_id, 1);
   assert.equal(row?.newsletter_opt_in, 1);
   db.prepare("UPDATE users SET role='admin' WHERE id=?").run(sub);
-  await provisionGoProfile(db, sub, async () => { throw new Error('must not fetch twice'); });
+  await provisionGoProfile(db, sub, async () => { throw new Error('must not fetch twice'); }, mailing);
   assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(sub)?.role, 'admin');
-  await assert.rejects(provisionGoProfile(db, second, async () => ({ ...profile, sub: second })));
-  await provisionGoProfile(db, second, async () => ({ ...profile, sub: second, email: '', newsletterOptIn: false }));
+  await assert.rejects(provisionGoProfile(db, second, async () => ({ ...profile, sub: second }), mailing));
+  await provisionGoProfile(db, second, async () => ({ ...profile, sub: second, email: '', newsletterOptIn: false }), mailing);
+  assert.equal(db.prepare('SELECT id FROM mailing_contacts WHERE user_id=?').get(second), undefined);
   assert.equal(db.prepare('SELECT email FROM users WHERE id=?').get(second)?.email, second.toLowerCase() + '@social.local');
   db.prepare('DELETE FROM users WHERE id=?').run(sub);
-  await assert.rejects(provisionGoProfile(db, sub, async () => profile));
+  await assert.rejects(provisionGoProfile(db, sub, async () => profile, mailing));
   if (process.env.TEST_SOCKET && process.env.TEST_NATIVE_SESSION) {
     const service = goBrowserSessions({ HEARTHPULSE_GO_SESSIONS: '1', IDENTITY_APP_KEY: process.env.IDENTITY_APP_KEY }, process.env.TEST_SOCKET)!;
     const req = { path: '/api/auth/me', headers: { cookie: '__Host-login=' + process.env.TEST_NATIVE_SESSION } } as express.Request;
     for (let i = 0; i < 2; i++) {
       let continued = false;
-      await service.middleware('__Host-login', 'old', () => db)(req, {} as express.Response, () => { continued = true; });
+      await service.middleware('__Host-login', 'old', { db: () => db, mailing })(req, {} as express.Response, () => { continued = true; });
       assert.ok(continued);
       assert.equal(service.read(req)?.sub, process.env.TEST_NATIVE_ID);
       assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(process.env.TEST_NATIVE_ID!)?.role, 'user');
@@ -169,7 +192,7 @@ try {
         queue.ensureReady(account);
         assert.equal(Boolean(db.prepare('SELECT blocked_at FROM users WHERE id=?').get(account)?.blocked_at), blocked);
         let continued = false;
-        await service.middleware('__Host-login', 'old', () => db)(req, {} as express.Response, () => { continued = true; });
+        await service.middleware('__Host-login', 'old', { db: () => db, mailing })(req, {} as express.Response, () => { continued = true; });
         assert.ok(continued);
         assert.equal(service.read(req), null, 'revoked Go session never revives');
       }

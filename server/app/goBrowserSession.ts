@@ -2,6 +2,7 @@ import http from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import { startBlockDelivery } from './goAccountControl.js';
 import { patreonBridge } from './goPatreon.js';
+import type { MailingContactSyncDependencies } from '../mailingContactSync.js';
 import { provisionGoProfile } from './goProfile.js';
 import type { Request, RequestHandler } from 'express';
 
@@ -107,7 +108,7 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
     startBlockDelivery: (db: DatabaseSync) => startBlockDelivery(db,
       command => call(key, socketPath, '/internal/v1/account-control/block', command)),
     patreon: patreonBridge((path, payload) => call(key, socketPath, path, payload)),
-    middleware(primary: string, legacy: string, getDatabase?: () => DatabaseSync): RequestHandler {
+    middleware(primary: string, legacy: string, projection?: { db: () => DatabaseSync; mailing: MailingContactSyncDependencies }): RequestHandler {
       if (primary === legacy || !primary.startsWith('__Host-')) throw new Error('HTTPS required');
       return async (req, res, next) => {
         sessions.delete(req);
@@ -120,8 +121,9 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
           try {
             const match = await resolve(tokens, key, socketPath);
             if (match) {
-              if (getDatabase) {
-                await provisionGoProfile(getDatabase(), match.sub, () => lookup([match.token], key, socketPath, true));
+              if (projection) {
+                await provisionGoProfile(projection.db(), match.sub,
+                  () => lookup([match.token], key, socketPath, true), projection.mailing);
               }
               sessions.set(req, match);
             }

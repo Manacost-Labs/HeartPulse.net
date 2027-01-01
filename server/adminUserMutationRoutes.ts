@@ -1,3 +1,4 @@
+import { adminAccountId } from './adminAccountId.js';
 import { Router, type Request, type Response } from 'express';
 
 export type AdminUserMutationUser = {
@@ -200,7 +201,7 @@ export function createAdminUserMutationRouter(dependencies: AdminUserMutationRou
     if (!dependencies.csrfAllowed(request)) {
       return response.status(403).json({ error: 'Запрос отклонён: обновите страницу и повторите действие' });
     }
-    const userId = String(request.params.userId ?? '').trim().slice(0, 160);
+    const userId = adminAccountId(request.params.userId);
     if (!userId) return response.status(404).json({ error: 'Пользователь не найден' });
     try {
       const changes = parseChanges(request.body);
