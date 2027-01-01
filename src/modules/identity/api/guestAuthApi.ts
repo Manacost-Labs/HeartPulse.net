@@ -6,6 +6,7 @@ import {
 } from '../model/authFlow';
 import {
   authErrorFromPayload,
+  authSessionFromPayload,
   authUserFromSuccessPayload,
   type AuthUser,
 } from '../model/authUser';
@@ -104,8 +105,13 @@ export async function verifyEmailAuthCode(input: EmailCodeInput): Promise<AuthUs
   if (payload && typeof payload === 'object' && Object.keys(payload).length === 2
     && 'success' in payload && payload.success === true
     && 'accountId' in payload && typeof payload.accountId === 'string' && payload.accountId) {
-    const { confirmedSessionUser } = await import('./authSessionApi');
-    return confirmedSessionUser(payload.accountId);
+    // Never adopt a prefetched session or retry across a possible account change.
+    const response = await fetch('/api/auth/me', {
+      credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(8000),
+    });
+    const session = response.ok ? authSessionFromPayload(await response.json().catch(() => null)) : null;
+    if (!session?.user || session.user.id !== payload.accountId) throw new Error('Не удалось подтвердить сессию');
+    return session.user;
   }
   const user = authUserFromSuccessPayload(payload);
   if (!user) throw new Error('Неверный код');
