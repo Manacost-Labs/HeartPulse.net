@@ -1,3 +1,4 @@
+import { SubscriptionRefreshSuperseded } from './app/goSubscriptions.js';
 import { validPatreonSubject, type PatreonBridge } from './app/goPatreon.js';
 import { randomBytes } from 'node:crypto';
 import type { Express, Request, RequestHandler, Response } from 'express';
@@ -45,6 +46,17 @@ export type PatreonOAuthRouteDependencies<User extends PatreonLinkUser> = {
     redirectUri: string;
   }) => Promise<PatreonAuthorization | null>;
 };
+
+// A concurrent refresh can take over billing after the authorization has already been saved.
+async function refreshAfterAuthorization<User extends PatreonLinkUser>(
+  dependencies: PatreonOAuthRouteDependencies<User>, user: User,
+) {
+  try {
+    await dependencies.refreshSubscription(user, true);
+  } catch (error) {
+    if (!(error instanceof SubscriptionRefreshSuperseded)) throw error;
+  }
+}
 
 function callbackUrl<User extends PatreonLinkUser>(dependencies: PatreonOAuthRouteDependencies<User>): string {
   return `${dependencies.appUrl}/api/auth/patreon/callback`;
@@ -180,7 +192,7 @@ export function registerPatreonOAuthRoutes<User extends PatreonLinkUser>(
           return errorRedirect(response);
         }
         dependencies.saveAuthorization(owner, authorization);
-        await dependencies.refreshSubscription(owner, true);
+        await refreshAfterAuthorization(dependencies, owner);
         if (result.sessionToken) dependencies.setAuthCookie(request, response, result.sessionToken);
         return response.redirect('/?login&patreon=linked');
       }
@@ -188,7 +200,7 @@ export function registerPatreonOAuthRoutes<User extends PatreonLinkUser>(
       const user = state.userId ? sessionUser : login?.user;
       if (!user) return errorRedirect(response);
       dependencies.saveAuthorization(user, authorization);
-      await dependencies.refreshSubscription(user, true);
+      await refreshAfterAuthorization(dependencies, user);
       if (login) dependencies.setAuthCookie(request, response, login.token);
       return response.redirect(state.returnTo);
     } catch {

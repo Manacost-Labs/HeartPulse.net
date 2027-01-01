@@ -3588,10 +3588,9 @@ async function refreshSubscriptionForUserNow(user: AdminUser, assertCurrent: () 
     checkTelegramSubscription(user),
     patreonSubscriptionService.checkSubscription(user),
   ]);
-  if (goSessions && bindingOf(await subscriptionOwner(user)) !== bindingOf(user)) {
-    throw new Error('Subscription owner changed');
-  }
+  const current = await subscriptionOwner(user);
   assertCurrent();
+  if (bindingOf(current) !== bindingOf(user)) throw new Error('Subscription owner changed');
   const boosty = applyBoostyGracePeriod(rawBoosty, previous);
   const telegram = normalizeTelegramSubscriptionDetail(rawTelegram);
   const patreon = normalizePatreonSubscriptionDetail(resolvePatreon());
@@ -3638,7 +3637,7 @@ async function currentSubscription(id: string) {
 
 async function refreshSubscriptionForUser(user: AdminUser, force = false): Promise<SubscriptionStatus> {
   const owner = await subscriptionOwner(user);
-  const key = goSessions ? bindingOf(owner) : owner.id;
+  const key = bindingOf(owner);
   if (!force) {
     const cached = readSubscriptionStatus(owner.id, owner);
     if (cached && !cached.stale) return cached;

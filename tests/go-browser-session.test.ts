@@ -181,6 +181,16 @@ try {
   assert.equal(await owners.currentBinding('member'), binding);
   const legacy = subscriptionOwners(null, () => snapshot, () => assert.fail('disabled mode queried Patreon'));
   assert.equal(await legacy.subscriptionOwner(snapshot), snapshot);
+  let profile = { id: 'member', email: 'latest@example.test', telegramId: '23', blockedAt: '' };
+  const local = subscriptionOwners(null, () => profile, () => assert.fail('disabled mode queried Patreon'));
+  const earlier = { ...profile, email: 'previous@example.test' };
+  const resolved = await local.subscriptionOwner(earlier);
+  assert.equal(resolved.email, profile.email);
+  const oldBinding = bindingOf(resolved);
+  profile = { ...profile, email: 'updated@example.test' };
+  assert.notEqual(await local.currentBinding(profile.id), oldBinding);
+  profile = { ...profile, blockedAt: 'blocked' };
+  await assert.rejects(local.subscriptionOwner(earlier));
   const pending = owners.currentBinding('member');
   blockedAt = '2026-01-01';
   assert.equal(await pending, null, 'blocked mid-request');

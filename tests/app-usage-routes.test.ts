@@ -75,6 +75,10 @@ async function refresh(user: { id: string }) {
   return current;
 }
 async function subscription(id: string) {
+  if (!strict) {
+    const row = database.prepare('SELECT has_access FROM subscriptions WHERE user_id = ?').get(id);
+    return row ? { ...paidStatus, hasAccess: Boolean(row.has_access) } : null;
+  }
   return boundSubscription(id, owners.currentSubscriptionOwner, (_, user) => {
     const row = database.prepare('SELECT * FROM subscriptions WHERE user_id = ?').get(id);
     if (!row) return null;

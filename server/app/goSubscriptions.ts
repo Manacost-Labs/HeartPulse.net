@@ -8,7 +8,7 @@ type Sessions = Pick<NonNullable<ReturnType<typeof goBrowserSessions>>, 'withTel
 
 /** The cache belongs to one exact combination of account and provider contacts. */
 export function bindingOf(user: Owner) {
-  const values = [user.id, user.telegramId ?? '', user.boostyEmail ?? '', user[patreonSubject] ?? null];
+  const values = [user.id, user.telegramId ?? '', user.boostyEmail ?? user.email ?? '', user[patreonSubject] ?? null];
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 
@@ -22,7 +22,11 @@ export function subscriptionOwners<T extends Owner>(
   sessions: Sessions, find: (id: string) => T | null, subjectFor: (id: string) => string | null,
 ) {
   async function subscriptionOwner(user: T) {
-    if (!sessions) return user;
+    if (!sessions) {
+      const current = find(user.id);
+      if (!current || current.id !== user.id || current.blockedAt) throw new Error('Subscription owner unavailable');
+      return current;
+    }
     const [owner, email] = await Promise.all([sessions.withTelegram(user), sessions.boostyAddress(user.id)]);
     const current = find(user.id);
     if (!current || current.id !== user.id || current.blockedAt) throw new Error('Subscription owner unavailable');
@@ -56,6 +60,10 @@ export function subscriptionOwners<T extends Owner>(
   return { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner };
 }
 
+export class SubscriptionRefreshSuperseded extends Error {
+  constructor() { super('Subscription refresh superseded'); }
+}
+
 // A forced refresh supersedes every older writer for this account, even after it finishes.
 // Ordinary requests can share work only for the same provider binding.
 export function subscriptionRefreshes<S>() {
@@ -64,7 +72,7 @@ export function subscriptionRefreshes<S>() {
     const pending = active.get(id);
     if (!force && pending?.binding === binding) return pending.result;
     const assertCurrent = () => {
-      if (active.get(id)?.result !== result) throw new Error('Subscription refresh superseded');
+      if (active.get(id)?.result !== result) throw new SubscriptionRefreshSuperseded();
     };
     const result: Promise<S> = Promise.resolve().then(() => refresh(assertCurrent)).finally(() => {
       if (active.get(id)?.result === result) active.delete(id);
