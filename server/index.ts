@@ -300,6 +300,7 @@ import {
   consumeTelegramLinkTokenAndClaimIdentities,
   createTelegramAuthIntentCookieManager,
   createTelegramBotLinkService,
+  telegramLinkedMessage,
   createTelegramOidcFlow,
   ensureTelegramAuthDatabaseConstraints,
   createTelegramAuthUserResolver,
@@ -8270,24 +8271,22 @@ app.post('/api/auth/telegram/bot/webhook', telegramBotWebhookLimiter, async (req
     return;
   }
 
+  let linked: ReturnType<typeof telegramBotLinkService>;
   try {
-    const { user: targetUser, khaProfile } = telegramBotLinkService({
-      code: linkCode,
-      payload: telegramPayload,
-    });
-    applyKhaSubscriptionSnapshot(targetUser, khaProfile);
-
-    await sendTelegramAuthBotMessage(chatId, 'Telegram привязан. Проверяю подписку и обновляю доступ на сайте...');
-    const status = await refreshSubscriptionForUser(targetUser, true);
-    await sendTelegramAuthBotMessage(chatId, status.hasAccess
-      ? 'Telegram привязан. Подписка найдена, доступ на сайте обновлён.'
-      : 'Telegram привязан, но бот не нашёл вас в VIP-каналах. Проверьте подписку и нажмите "Обновить" в профиле.');
+    linked = telegramBotLinkService({ code: linkCode, payload: telegramPayload });
   } catch (err: any) {
     console.warn('[telegram auth bot] link failed:', err?.message ?? err);
     await sendTelegramAuthBotMessage(chatId, err instanceof TelegramAuthIdentityError
       ? err.message
       : 'Не удалось привязать Telegram. Создайте новый код в профиле и попробуйте ещё раз.');
+    return;
   }
+  const result = await telegramLinkedMessage(async () => {
+    applyKhaSubscriptionSnapshot(linked.user, linked.khaProfile);
+    await sendTelegramAuthBotMessage(chatId, 'Telegram привязан. Проверяю подписку и обновляю доступ на сайте...');
+    return refreshSubscriptionForUser(linked.user, true);
+  });
+  await sendTelegramAuthBotMessage(chatId, result);
 });
 
 const telegramAuthUserResolver = createTelegramAuthUserResolver<

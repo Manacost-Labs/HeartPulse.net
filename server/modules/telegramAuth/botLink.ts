@@ -45,3 +45,15 @@ export function createTelegramBotLinkService<Result extends TelegramBotLinkResol
     return resolution;
   };
 }
+
+/** The identity and one-time code have already been committed. Only subscription status is pending. */
+export async function telegramLinkedMessage(refresh: () => Promise<{ hasAccess: boolean; stale?: boolean }>) {
+  try {
+    const status = await refresh();
+    if (status.hasAccess) return 'Telegram привязан. Подписка найдена, доступ на сайте обновлён.';
+    if (!status.stale) return 'Telegram привязан, но бот не нашёл вас в VIP-каналах. Проверьте подписку и нажмите "Обновить" в профиле.';
+  } catch {
+    // A newer refresh may now own the result.
+  }
+  return 'Telegram привязан. Статус подписки пока неизвестен. Нажмите "Обновить" в профиле чуть позже.';
+}
