@@ -70,6 +70,7 @@ async function resolve(tokens: string[], key: string, socketPath: string): Promi
 // permissions and entitlements still belong to the application.
 function belongsToIdentity(path: string) {
   if (/^\/identity(?:\/|$)/i.test(path)) return !/^\/identity\/reader-(?:permissions|entitlements)\/?$/.test(path);
+  if (/^\/api\/auth\/(?:cover|mail|kolodahs|manacost)\/(?:start|authorize|callback)\/?$/.test(path)) return false;
   if (/^\/api\/auth(?:\/|$)/i.test(path)) return !/^\/api\/auth\/(?:me|profile)\/?$/.test(path);
   return /^\/api\/account\/(?:sessions|linked-providers)(?:\/|$)/i.test(path);
 }

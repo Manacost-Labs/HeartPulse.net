@@ -6894,7 +6894,7 @@ const apiLimiter = rateLimit({
 app.use('/api/', apiLimiter);
 if (goSessions) app.use(goSessions.middleware(AUTH_COOKIE_NAME, AUTH_LEGACY_COOKIE_NAME));
 const publicDataScrapeGuard = createPublicDataScrapeGuard({ config: loadScrapeGuardConfig(join(APP_ROOT_DIR, 'config', 'public-data-api-guard.json')),
-  resolveAccountKey: req => goSessions ? goSessions.read(req)?.sub ?? null : sessionAccountKey(authTokenCandidatesFromReq(req), (hash, now) => dbGet('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', hash, now)?.user_id) });
+  resolveAccountKey: req => goSessions ? userAuth(req)?.id ?? null : sessionAccountKey(authTokenCandidatesFromReq(req), (hash, now) => dbGet('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', hash, now)?.user_id) });
 app.use('/api/', publicDataScrapeGuard.middleware);
 
 const authCodeRequestLimiter = rateLimit({

@@ -70,6 +70,12 @@ try {
     const response = await fetch('http://127.0.0.1:' + address.port + path, { method: 'POST' });
     assert.equal(response.status, 503);
   }
+  for (const service of ['cover', 'mail', 'kolodahs', 'manacost']) {
+    for (const action of ['start', 'authorize', 'callback']) {
+      const response = await fetch('http://127.0.0.1:' + address.port + '/api/auth/' + service + '/' + action);
+      assert.equal(response.status, 404, 'SSO belongs to the application router');
+    }
+  }
   assert.equal(calls, 0);
   assert.deepEqual(await run(200), { id: 'member', expiresAt: valid.expiresAt });
   code = 401;
