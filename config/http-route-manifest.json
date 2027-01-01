@@ -3,7 +3,7 @@
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
     "sourceFiles": 123,
-    "routeRegistrations": 328,
+    "routeRegistrations": 329,
     "middlewareRegistrations": 169,
     "explicitGuardRouteRegistrations": 77,
     "unresolvedPaths": 0
@@ -6118,10 +6118,22 @@
       "pathKind": "string",
       "receiver": "app",
       "middleware": [],
-      "handler": "<inline-handler>",
+      "handler": "start",
       "guardSignals": [],
       "source": "server/patreonOAuthRoutes.ts",
       "sourceOrder": 0
+    },
+    {
+      "kind": "route",
+      "method": "POST",
+      "path": "/api/auth/patreon/link-start",
+      "pathKind": "string",
+      "receiver": "app",
+      "middleware": [],
+      "handler": "start",
+      "guardSignals": [],
+      "source": "server/patreonOAuthRoutes.ts",
+      "sourceOrder": 1
     },
     {
       "kind": "route",
@@ -6133,7 +6145,7 @@
       "handler": "<inline-handler>",
       "guardSignals": [],
       "source": "server/patreonOAuthRoutes.ts",
-      "sourceOrder": 1
+      "sourceOrder": 2
     },
     {
       "kind": "route",

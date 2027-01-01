@@ -550,3 +550,12 @@ test('Go providers only accept a deliberate same-site POST from the dashboard', 
   assert.match(html, /<form[^>]*method="post"/i);
   assert.doesNotMatch(html, /other\.invalid|yandex\/link-start/);
 });
+
+test('Patreon linking uses the fixed POST handler in Go mode', () => {
+  const patreonLinkUrl = '/api/auth/patreon/link-start';
+  const markup = renderToStaticMarkup(<AccountLinks user={user} telegram={telegram}
+    subscription={subscription({ patreon: { configured: true } })} patreonLinkUrl={patreonLinkUrl} />);
+  assert.match(markup, /<form[^>]*action="\/api\/auth\/patreon\/link-start"/);
+  assert.match(markup, /method="post"/);
+  assert.doesNotMatch(markup, /href="\/api\/auth\/patreon/);
+});

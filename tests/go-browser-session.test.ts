@@ -90,6 +90,8 @@ try {
     await run(503);
   }
   assert.equal(calls, 8);
+  data = 'null';
+  await run(503);
   backend.close();
   await once(backend, 'close');
   await run(503);
@@ -103,6 +105,13 @@ try {
 // session data crosses this process boundary.
 if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
   const service = goBrowserSessions({ HEARTHPULSE_GO_SESSIONS: '1', IDENTITY_APP_KEY: process.env.IDENTITY_APP_KEY }, process.env.TEST_SOCKET)!;
+  const state = await service.patreon.begin(process.env.TEST_SESSION);
+  const linked = await service.patreon.finish(state, process.env.TEST_SESSION, 'fixture-23');
+  assert.deepEqual(linked, { accountId: 'owner', sessionToken: '' });
+  await assert.rejects(service.patreon.finish(state, process.env.TEST_SESSION, 'fixture-23'));
+  const login = await service.patreon.finish(await service.patreon.begin(''), '', 'fixture-23');
+  assert.equal(login.accountId, 'owner');
+  assert.ok(login.sessionToken && login.sessionToken !== process.env.TEST_SESSION);
   const req = { path: '/api/auth/me', headers: { cookie: 'old=expired; old=' + process.env.TEST_SESSION } } as express.Request;
   let continued = false;
   await service.middleware('__Host-login', 'old')(req, {} as express.Response, () => { continued = true; });
@@ -135,6 +144,17 @@ try {
   assert.equal(db.prepare('SELECT email FROM users WHERE id=?').get(second)?.email, second.toLowerCase() + '@social.local');
   db.prepare('DELETE FROM users WHERE id=?').run(sub);
   await assert.rejects(provisionGoProfile(db, sub, async () => profile));
+  if (process.env.TEST_SOCKET && process.env.TEST_NATIVE_SESSION) {
+    const service = goBrowserSessions({ HEARTHPULSE_GO_SESSIONS: '1', IDENTITY_APP_KEY: process.env.IDENTITY_APP_KEY }, process.env.TEST_SOCKET)!;
+    const req = { path: '/api/auth/me', headers: { cookie: '__Host-login=' + process.env.TEST_NATIVE_SESSION } } as express.Request;
+    for (let i = 0; i < 2; i++) {
+      let continued = false;
+      await service.middleware('__Host-login', 'old', () => db)(req, {} as express.Response, () => { continued = true; });
+      assert.ok(continued);
+      assert.equal(service.read(req)?.sub, process.env.TEST_NATIVE_ID);
+      assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(process.env.TEST_NATIVE_ID!)?.role, 'user');
+    }
+  }
 } finally {
   db.close();
 }

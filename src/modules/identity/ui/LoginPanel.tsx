@@ -1,3 +1,4 @@
+import { patreonLinkAction } from './PatreonLink';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -499,7 +500,9 @@ export function LoginPanel({
   };
 
   const telegramLoginUrl = authUrlWithReturnTo(telegramMode === 'legacy-widget' ? telegramCallbackUrl : telegramAuthUrl, coverSsoReturnTo() || (typeof window === 'undefined' ? '' : pageReturnTo(window.location.search)) || '/?login&telegram=ok');
-  const patreonLinkUrl = authUrlWithReturnTo('/api/auth/patreon/start', '/?login&patreon=linked');
+  const patreonLinkUrl = parseSocialLoginProviders(socialLoginProviders)
+    .some(item => item.provider === 'patreon' && item.linkMethod === 'POST')
+    ? patreonLinkAction : authUrlWithReturnTo('/api/auth/patreon/start', '/?login&patreon=linked');
   const socialSignInProviders = signInProviders(socialLoginProviders, signInFor);
 
   // While the session is checked or the card's lazy stylesheet loads, the

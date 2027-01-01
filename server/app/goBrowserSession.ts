@@ -1,5 +1,6 @@
 import http from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
+import { patreonBridge } from './goPatreon.js';
 import { provisionGoProfile } from './goProfile.js';
 import type { Request, RequestHandler } from 'express';
 
@@ -28,10 +29,10 @@ function candidates(header: string, primary: string, legacy: string) {
   return [...new Set(tokens.filter(token => /^[A-Za-z0-9_-]{1,512}$/.test(token)))];
 }
 
-async function lookup(tokens: string[], key: string, socketPath: string, profile = false) {
+async function call(key: string, socketPath: string, path: string, payload: object) {
   const response = await new Promise<http.IncomingMessage>((accept, reject) => {
     const req = http.request({
-      socketPath, path: profile ? '/internal/v1/browser-session/profile' : '/internal/v1/browser-session', method: 'POST', agent: false,
+      socketPath, path, method: 'POST', agent: false,
       signal: AbortSignal.timeout(1500),
       headers: {
         Host: 'hearthpulse.net', 'X-Identity-Client-IP': '127.0.0.1',
@@ -40,7 +41,7 @@ async function lookup(tokens: string[], key: string, socketPath: string, profile
     }, accept);
     req.once('error', reject);
     req.once('close', reject);
-    req.end(JSON.stringify({ tokens }));
+    req.end(JSON.stringify(payload));
   });
   if (response.statusCode === 401) {
     response.destroy();
@@ -57,7 +58,13 @@ async function lookup(tokens: string[], key: string, socketPath: string, profile
     if (size > 2048) throw new Error('Unexpected session response');
     chunks.push(part);
   }
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+  const result = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+  if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid identity response');
+  return result;
+}
+
+function lookup(tokens: string[], key: string, socketPath: string, profile = false) {
+  return call(key, socketPath, profile ? '/internal/v1/browser-session/profile' : '/internal/v1/browser-session', { tokens });
 }
 
 async function resolve(tokens: string[], key: string, socketPath: string): Promise<Match | null> {
@@ -78,6 +85,7 @@ async function resolve(tokens: string[], key: string, socketPath: string): Promi
 function belongsToIdentity(path: string) {
   if (/^\/identity(?:\/|$)/i.test(path)) return !/^\/identity\/reader-(?:permissions|entitlements)\/?$/.test(path);
   if (/^\/api\/auth\/(?:cover|mail|kolodahs|manacost)\/(?:start|authorize|callback)\/?$/.test(path)) return false;
+  if (/^\/api\/auth\/patreon\/(?:start|link-start|callback)$/.test(path)) return false;
   if (/^\/api\/auth(?:\/|$)/i.test(path)) return !/^\/api\/auth\/(?:me|profile)\/?$/.test(path);
   return /^\/api\/account\/(?:sessions|linked-providers)(?:\/|$)/i.test(path);
 }
@@ -93,6 +101,7 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
   }
   const sessions = new WeakMap<Request, Match>();
   return {
+    patreon: patreonBridge((path, payload) => call(key, socketPath, path, payload)),
     middleware(primary: string, legacy: string, getDatabase?: () => DatabaseSync): RequestHandler {
       if (primary === legacy || !primary.startsWith('__Host-')) throw new Error('HTTPS required');
       return async (req, res, next) => {

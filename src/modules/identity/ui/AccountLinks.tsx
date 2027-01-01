@@ -1,3 +1,4 @@
+import { PatreonLink } from './PatreonLink';
 import React from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import type { SubscriptionStatus } from '../../subscriptions/public';
@@ -53,7 +54,7 @@ export default function AccountLinks({ user, subscription, telegram, patreonLink
               <a className="account-button account-button--secondary account-button--small" href="#account-access">Подтвердить</a>
             )}
             {!row.linked && row.id === 'patreon' && (
-              <a className="account-button account-button--secondary account-button--small" href={patreonLinkUrl}>Подключить</a>
+              <PatreonLink url={patreonLinkUrl} label="Подключить" small />
             )}
             {!row.linked && row.id === 'telegram' && hasTelegramLinkActions(telegram.mode, telegram.botUsername) && (
               <div className="account-links__telegram">
