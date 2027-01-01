@@ -1,3 +1,4 @@
+import { adminAccountId } from '../adminAccountId.js';
 import { boostyEvidence } from './goBoosty.js';
 import http from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
@@ -73,7 +74,11 @@ async function call(key: string, socketPath: string, path: string, payload: obje
     req.once('close', reject);
     req.end(JSON.stringify(payload));
   });
-  if (response.statusCode === 401) {
+  if (response.statusCode === 404 && path === '/internal/v1/account-control/telegram-owner') {
+    response.destroy();
+    return null;
+  }
+  if (response.statusCode === 401 && path !== '/internal/v1/account-control/telegram-owner') {
     response.destroy();
     return null;
   }
@@ -138,6 +143,16 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
       return boostyEvidence(raw, accountId, address);
     },
     boostyAddress: (id: string) => boostyAddress(key, socketPath, id),
+    async telegramAccount(telegramId: string): Promise<string | null> {
+      if (!/^[1-9][0-9]{0,19}$/.test(telegramId)) return null;
+      const owner = await call(key, socketPath, '/internal/v1/account-control/telegram-owner', { telegramId });
+      if (!owner) return null;
+      if (Object.keys(owner).length !== 3 || owner.telegramId !== telegramId ||
+          !adminAccountId(owner.accountId) || typeof owner.oidcLinked !== 'boolean') {
+        throw new Error('Invalid Telegram account');
+      }
+      return owner.accountId;
+    },
     async withTelegram<T extends { id: string }>(user: T) {
       return attachTelegram(user, await telegramOwner(key, socketPath, user.id));
     },

@@ -17,10 +17,8 @@ import {
   requestPasswordReset,
   verifyEmailAuthCode,
 } from '../api/guestAuthApi';
-import {
-  authUserFromSuccessPayload,
-  type AuthUser,
-} from '../model/authUser';
+import type { AuthUser } from '../model/authUser';
+import { requestBoostyContact, confirmBoostyContact } from '../api/boostyContact';
 import { canAccessAdminWorkspace } from '../model/authAccess';
 import { readerLoginStart, useReaderEntry } from '../hooks/useReaderEntry';
 import { useTelegramAuthConfig } from '../hooks/useTelegramAuthConfig';
@@ -417,15 +415,9 @@ export function LoginPanel({
     setSubscriptionLoading(true);
     setMsg(null);
     try {
-      const res = await fetch('/api/subscription/email/request', {
-        method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ email: boostyEmail }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Не удалось отправить код');
+      const message = await requestBoostyContact(boostyEmail);
       setBoostyStep('code');
-      setMsg({ type: 'ok', text: data.message || 'Код отправлен на почту Boosty.' });
+      setMsg({ type: 'ok', text: message });
     } catch (err) {
       setMsg({ type: 'err', text: err.message });
     } finally {
@@ -438,30 +430,20 @@ export function LoginPanel({
     setSubscriptionLoading(true);
     setMsg(null);
     try {
-      const res = await fetch('/api/subscription/email/confirm', {
-        method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ email: boostyEmail, code: boostyCode }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Не удалось подтвердить почту');
-      if (data?.success === true && accountId && data.accountId === accountId) {
-        setBoostyCode('');
-        setBoostyStep('email');
+      const result = await confirmBoostyContact(boostyEmail, boostyCode, accountId);
+      setBoostyCode('');
+      setBoostyStep('email');
+      if (result) {
+        applyAuthenticatedUser(result.user);
+        setSubscription(result.subscription);
+        setSubscriptionChecked(true);
+      } else {
         setSubscription(null);
         if (!await fetchSubscription(true)) {
           setMsg({ type: 'err', text: 'Почта привязана. Не удалось обновить подписку, повторите проверку.' });
           return;
         }
-      } else {
-        const user = authUserFromSuccessPayload(data);
-        if (!user || user.id !== accountId) throw new Error('Не удалось подтвердить почту');
-        applyAuthenticatedUser(user);
-        setSubscription(data.subscription);
-        setSubscriptionChecked(true);
       }
-      setBoostyCode('');
-      setBoostyStep('email');
       setMsg({ type: 'ok', text: 'Почта привязана, подписка обновлена.' });
     } catch (err) {
       setMsg({ type: 'err', text: err.message });

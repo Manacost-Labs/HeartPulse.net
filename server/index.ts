@@ -3627,7 +3627,7 @@ async function refreshSubscriptionForUserNow(user: AdminUser): Promise<Subscript
   return applyManualSubscriptionGrant(user.id, status) ?? status;
 }
 
-const { subscriptionOwner, currentSubscriptionOwner, currentBinding } = subscriptionOwners(goSessions, findAuthUserById);
+const { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner } = subscriptionOwners(goSessions, findAuthUserById);
 
 async function currentSubscription(id: string) {
   if (!goSessions) return readSubscriptionStatus(id);
@@ -3925,7 +3925,9 @@ function manualScrapeGuard(req: import('express').Request, res: import('express'
   return next();
 }
 
-function resolveUserFromRequest(req: import('express').Request): AdminUser | null {
+async function resolveUserFromRequest(req: import('express').Request): Promise<AdminUser | null> {
+  if (goSessions) return ecosystemOwner(req.query.userId ?? req.body?.userId ?? '', normalizeEmail(req.query.email ?? req.body?.email),
+    req.query.telegramId ?? req.body?.telegramId ?? '', address => dbGet<{ id: string }>('SELECT id FROM users WHERE email = ?', address)?.id ?? null);
   const userId = String(req.query.userId ?? req.body?.userId ?? '').trim();
   const email = normalizeEmail(req.query.email ?? req.body?.email);
   const telegramId = String(req.query.telegramId ?? req.body?.telegramId ?? '').replace(/\D/g, '');

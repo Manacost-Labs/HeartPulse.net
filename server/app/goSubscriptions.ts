@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { goBrowserSessions } from './goBrowserSession.js';
 
-type Owner = { id: string; telegramId?: string; boostyEmail?: string; blockedAt?: string };
+type Owner = { id: string; email?: string; telegramId?: string; boostyEmail?: string; blockedAt?: string };
 type Sessions = ReturnType<typeof goBrowserSessions>;
 
 /** The cache belongs to one exact combination of account and provider contacts. */
@@ -14,6 +14,8 @@ export function subscriptionOwners<T extends Owner>(sessions: Sessions, find: (i
   async function subscriptionOwner(user: T) {
     if (!sessions) return user;
     const [owner, email] = await Promise.all([sessions.withTelegram(user), sessions.boostyAddress(user.id)]);
+    const current = find(user.id);
+    if (!current || current.id !== user.id || current.blockedAt) throw new Error('Subscription owner unavailable');
     return { ...owner, boostyEmail: email };
   }
 
@@ -21,9 +23,7 @@ export function subscriptionOwners<T extends Owner>(sessions: Sessions, find: (i
     const user = find(id);
     if (!user || user.id !== id || user.blockedAt) return null;
     try {
-      const owner = await subscriptionOwner(user);
-      const current = find(id);
-      return current && current.id === id && !current.blockedAt ? owner : null;
+      return await subscriptionOwner(user);
     } catch {
       return null;
     }
@@ -34,5 +34,14 @@ export function subscriptionOwners<T extends Owner>(sessions: Sessions, find: (i
     return owner ? bindingOf(owner) : null;
   }
 
-  return { subscriptionOwner, currentSubscriptionOwner, currentBinding };
+  async function ecosystemOwner(id: unknown, email: string, telegram: unknown, byEmail: (address: string) => string | null) {
+    if (!sessions || typeof id !== 'string' || typeof telegram !== 'string') return null;
+    const accountId = id || (telegram ? await sessions.telegramAccount(telegram) : email && byEmail(email));
+    if (!accountId) return null;
+    const owner = await currentSubscriptionOwner(accountId);
+    if (!owner || (email && email !== owner.email) || (telegram && telegram !== owner.telegramId)) return null;
+    return owner;
+  }
+
+  return { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner };
 }

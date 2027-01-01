@@ -11,7 +11,7 @@ export type EcosystemInternalRouterDependencies<
   Subscription,
 > = {
   internalGuard: RequestHandler;
-  resolveUser: (request: Request) => User | null;
+  resolveUser: (request: Request) => User | null | Promise<User | null>;
   serializeUser: (user: User) => unknown;
   readSubscription: (userId: string) => Subscription | null | Promise<Subscription | null>;
   emptySubscription: () => Subscription;
@@ -35,7 +35,7 @@ export function createEcosystemInternalRouter<
 
   router.get('/ecosystem/internal/user', dependencies.internalGuard, asyncHandler(async (request, response) => {
     dependencies.setPrivateNoStore(response);
-    const user = dependencies.resolveUser(request);
+    const user = await dependencies.resolveUser(request);
     if (!user) return response.status(404).json({ error: 'User not found' });
     return response.json({
       user: dependencies.serializeUser(user),
@@ -45,7 +45,7 @@ export function createEcosystemInternalRouter<
 
   router.get('/ecosystem/internal/subscription', dependencies.internalGuard, asyncHandler(async (request, response) => {
     dependencies.setPrivateNoStore(response);
-    const user = dependencies.resolveUser(request);
+    const user = await dependencies.resolveUser(request);
     if (!user) return response.status(404).json({ error: 'User not found' });
     const force = String(request.query.force ?? '') === '1';
     const subscription = await dependencies.refreshSubscription(user, force);
@@ -57,7 +57,7 @@ export function createEcosystemInternalRouter<
 
   router.post('/ecosystem/internal/subscription', dependencies.internalGuard, asyncHandler(async (request, response) => {
     dependencies.setPrivateNoStore(response);
-    const user = dependencies.resolveUser(request);
+    const user = await dependencies.resolveUser(request);
     if (!user) return response.status(404).json({ error: 'User not found' });
     const subscription = await dependencies.refreshSubscription(user, true);
     return response.json({

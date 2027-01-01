@@ -25,10 +25,11 @@ const evidence = { found: true, active: true, stale: false, levelName: 'Алма
 const paid = { accountId: 'member', boostyEmail: 'sub@example.test', subscription: evidence };
 let accessReply: unknown = paid;
 const backend = http.createServer(async (req, res) => {
+  const reverse = req.url === '/internal/v1/account-control/telegram-owner';
   const access = req.url === '/internal/v1/boosty/check';
   const telegram = req.url === '/internal/v1/account-control/telegram';
   const boosty = req.url === '/internal/v1/account-control/boosty';
-  if (!telegram && !boosty && !access) {
+  if (!reverse && !telegram && !boosty && !access) {
     calls++;
     assert.equal(req.url, '/internal/v1/browser-session');
   }
@@ -51,8 +52,8 @@ const backend = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ accountId: 'member', boostyEmail: 'sub@example.test' }));
     return;
   }
-  if (telegram) {
-    assert.deepEqual(JSON.parse(body), { accountId: 'member' });
+  if (telegram || reverse) {
+    assert.deepEqual(JSON.parse(body), reverse ? { telegramId: '12345678901234567890' } : { accountId: 'member' });
     res.writeHead(code, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(ownership));
     return;
@@ -132,14 +133,32 @@ try {
     ownership = saved;
   }
   ownership = { accountId: 'member', telegramId: '12345678901234567890', oidcLinked: false };
+  const numeric = ownership.telegramId;
+  assert.equal(await go.telegramAccount(numeric), 'member');
+  for (const invalid of ['', '0', '01', ' 12', '12a']) assert.equal(await go.telegramAccount(invalid), null);
+  ownership.telegramId = '777';
+  await assert.rejects(go.telegramAccount(numeric));
+  ownership.telegramId = numeric;
+  code = 404;
+  assert.equal(await go.telegramAccount(numeric), null);
+  code = 503;
+  await assert.rejects(go.telegramAccount(numeric));
+  code = 200;
   let blockedAt: string | undefined;
   const owners = subscriptionOwners(go, id => ({ id, blockedAt, telegramId: 'stale' }));
+  const exact = await owners.ecosystemOwner('', '', numeric, () => null);
+  assert.equal(exact?.id, 'member');
+  assert.equal(exact?.telegramId, numeric);
+  assert.equal(await owners.ecosystemOwner('member', '', '123', () => null), null);
+  assert.equal(await owners.ecosystemOwner('', '', 'xyz', () => null), null);
   const binding = await owners.currentBinding('member');
   assert.equal(binding, bindingOf({ id: 'member', telegramId: ownership.telegramId, boostyEmail: 'sub@example.test' }));
   for (const change of [{ id: 'other' }, { telegramId: '11111111' }, { boostyEmail: 'other@example.test' }]) {
     assert.notEqual(binding, bindingOf({ id: 'member', telegramId: ownership.telegramId, boostyEmail: 'sub@example.test', ...change }));
   }
+  const pending = owners.currentBinding('member');
   blockedAt = '2026-01-01';
+  assert.equal(await pending, null, 'blocked mid-request');
   assert.equal(await owners.currentBinding('member'), null);
   blockedAt = undefined;
   assert.equal(await go.boostyAddress('member'), 'sub@example.test');
@@ -183,6 +202,10 @@ if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
     assert.equal(checked.willRenew, false);
     assert.equal(checked.levelName, 'Алмаз');
     assert.equal(checked.dates?.nextPaymentAt, null);
+  }
+  if (process.env.TEST_TELEGRAM_OWNER === '1') {
+    assert.equal(await service.telegramAccount('12345678901234567890'), 'boosty-owner');
+    assert.equal(await service.telegramAccount('404'), null);
   }
   const fresh = await service.withTelegram({ id: 'owner', telegramId: 'stale' });
   assert.equal(fresh.telegramId, undefined);
