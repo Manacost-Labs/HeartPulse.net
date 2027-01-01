@@ -3581,22 +3581,19 @@ function savePatreonAuthorization(user: AdminUser, authorization: PatreonAuthori
 function provisionPatreonLogin(authorization: PatreonAuthorization): { user: AdminUser; token: string } | null {
   return provisionPatreonAccount({ authorization, database: db, loadStore: loadAuthStore, saveStore: saveAuthStore, createSession: createAuthSession, identityOwner, sha256, hashSecret }) as { user: AdminUser; token: string } | null;
 }
-async function checkPatreonSubscription(user: AdminUser): Promise<Record<string, unknown>> {
-  return patreonSubscriptionService.checkSubscription(user);
-}
 async function refreshSubscriptionForUserNow(user: AdminUser): Promise<SubscriptionStatus> {
   const previous = readSubscriptionStatus(user.id, user);
-  const [rawBoosty, rawTelegram, rawPatreon] = await Promise.all([
+  const [rawBoosty, rawTelegram, resolvePatreon] = await Promise.all([
     checkBoostySubscription(goSessions ? { ...user, email: user.boostyEmail ?? '' } : user),
     checkTelegramSubscription(user),
-    checkPatreonSubscription(user),
+    patreonSubscriptionService.checkSubscription(user),
   ]);
   if (goSessions && bindingOf(await subscriptionOwner(user)) !== bindingOf(user)) {
     throw new Error('Subscription owner changed');
   }
   const boosty = applyBoostyGracePeriod(rawBoosty, previous);
   const telegram = normalizeTelegramSubscriptionDetail(rawTelegram);
-  const patreon = normalizePatreonSubscriptionDetail(rawPatreon);
+  const patreon = normalizePatreonSubscriptionDetail(resolvePatreon());
   writeSubscriptionCheck(user, 'boosty', Boolean(boosty.hasAccess), boosty);
   writeSubscriptionCheck(user, 'telegram', Boolean(telegram.hasAccess), telegram);
   writeSubscriptionCheck(user, 'patreon', Boolean(patreon.hasAccess), patreon);

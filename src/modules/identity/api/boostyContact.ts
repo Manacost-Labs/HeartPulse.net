@@ -2,6 +2,10 @@ import { fetchWithDeadline } from '../../../shared/http/fetchWithDeadline';
 import { authErrorFromPayload, authUserFromSuccessPayload } from '../model/authUser';
 import type { SubscriptionStatus } from '../../subscriptions/public';
 
+export function boostyContactChecked(detail: SubscriptionStatus['boosty'] | undefined) {
+  return detail?.checked === true && !detail.stale && !detail.providerUnavailable && !detail.grace;
+}
+
 async function postContact(action: 'request' | 'confirm', email: string, code?: string) {
   const response = await fetchWithDeadline('/api/subscription/email/' + action, {
     method: 'POST', credentials: 'same-origin',

@@ -18,7 +18,7 @@ import {
   verifyEmailAuthCode,
 } from '../api/guestAuthApi';
 import type { AuthUser } from '../model/authUser';
-import { requestBoostyContact, confirmBoostyContact } from '../api/boostyContact';
+import { boostyContactChecked, requestBoostyContact, confirmBoostyContact } from '../api/boostyContact';
 import { canAccessAdminWorkspace } from '../model/authAccess';
 import { readerLoginStart, useReaderEntry } from '../hooks/useReaderEntry';
 import { useTelegramAuthConfig } from '../hooks/useTelegramAuthConfig';
@@ -433,18 +433,18 @@ export function LoginPanel({
       const result = await confirmBoostyContact(boostyEmail, boostyCode, accountId);
       setBoostyCode('');
       setBoostyStep('email');
+      let status = result?.subscription;
       if (result) {
         applyAuthenticatedUser(result.user);
         setSubscription(result.subscription);
         setSubscriptionChecked(true);
       } else {
         setSubscription(null);
-        if (!await fetchSubscription(true)) {
-          setMsg({ type: 'err', text: 'Почта привязана. Не удалось обновить подписку, повторите проверку.' });
-          return;
-        }
+        status = await fetchSubscription(true) ?? undefined;
       }
-      setMsg({ type: 'ok', text: 'Почта привязана, подписка обновлена.' });
+      setMsg(boostyContactChecked(status?.boosty)
+        ? { type: 'ok', text: 'Почта привязана, подписка обновлена.' }
+        : { type: 'err', text: 'Почта привязана. Сейчас не удалось проверить подписку Boosty. Повторите проверку позже.' });
     } catch (err) {
       setMsg({ type: 'err', text: err.message });
     } finally {

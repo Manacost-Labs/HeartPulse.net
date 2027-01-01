@@ -30,13 +30,18 @@ export function createPatreonSubscriptionService(input: {
   };
   const saveTokens = (connection: Connection, token: PatreonAuthorization['token']) => {
     if (!input.cipher) return false;
+    const access = input.cipher.encrypt(token.accessToken);
+    const refresh = input.cipher.encrypt(token.refreshToken);
     const result = input.database().prepare(`UPDATE patreon_connections SET access_token_ciphertext = ?,
       refresh_token_ciphertext = ?, token_expires_at = ?, updated_at = ?
       WHERE user_id = ? AND patreon_user_id = ? AND refresh_token_ciphertext = ?`).run(
-      input.cipher.encrypt(token.accessToken), input.cipher.encrypt(token.refreshToken), token.expiresAt,
-      new Date().toISOString(), connection.user_id, connection.patreon_user_id, connection.refresh_token_ciphertext,
+      access, refresh, token.expiresAt, new Date().toISOString(),
+      connection.user_id, connection.patreon_user_id, connection.refresh_token_ciphertext,
     );
-    return result.changes === 1;
+    if (result.changes !== 1) return false;
+    connection.access_token_ciphertext = access;
+    connection.refresh_token_ciphertext = refresh;
+    return true;
   };
   const unavailable = () => ({ configured: true, connected: true, checked: false, stale: true, providerUnavailable: true,
     hasAccess: false, entitlements: input.emptyEntitlements(), message: 'Patreon временно недоступен. Доступ будет проверен при следующем обновлении.' });
@@ -52,37 +57,50 @@ export function createPatreonSubscriptionService(input: {
       const now = new Date().toISOString();
       database.prepare(`INSERT INTO patreon_connections (user_id, patreon_user_id, access_token_ciphertext, refresh_token_ciphertext, token_expires_at, connected_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET patreon_user_id = excluded.patreon_user_id, access_token_ciphertext = excluded.access_token_ciphertext, refresh_token_ciphertext = excluded.refresh_token_ciphertext, token_expires_at = excluded.token_expires_at, updated_at = excluded.updated_at`).run(user.id, patreonUserId, input.cipher.encrypt(authorization.token.accessToken), input.cipher.encrypt(authorization.token.refreshToken), authorization.token.expiresAt, now, now);
     },
-    async checkSubscription(user: User): Promise<Record<string, unknown>> {
-      if (!input.client || !input.cipher) {
-        const connected = Boolean(input.database().prepare('SELECT 1 FROM patreon_connections WHERE user_id = ?').get(user.id));
-        return {
-          configured: false, connected, checked: false, hasAccess: false, stale: connected,
-          entitlements: input.emptyEntitlements(),
-          message: connected ? 'Проверка привязанной подписки Patreon временно недоступна.' : 'Patreon пока не настроен.',
-        };
-      }
-      const connection = connectionFor(user.id);
-      if (!connection) return { configured: true, connected: false, checked: false, hasAccess: false, entitlements: input.emptyEntitlements(), message: 'Привяжите Patreon, чтобы проверить уровень подписки.' };
-      try {
-        let accessToken = input.cipher.decrypt(connection.access_token_ciphertext);
-        const refreshToken = input.cipher.decrypt(connection.refresh_token_ciphertext);
-        if (!accessToken || !refreshToken) throw new Error('saved token cannot be decrypted');
-        if (connection.token_expires_at <= Date.now()) {
-          const refreshed = await refreshPatreonAuthorization({ client: input.client, refreshToken });
-          if (!refreshed) throw new Error('token refresh failed');
-          if (!saveTokens(connection, refreshed)) return unavailable();
-          accessToken = refreshed.accessToken;
+    /** Resolve at the write boundary, after other providers and ownership checks finish. */
+    async checkSubscription(user: User) {
+      const expected = connectionFor(user.id);
+      const detail = await check(user, expected);
+      return () => {
+        const current = connectionFor(user.id);
+        if (current?.patreon_user_id !== expected?.patreon_user_id ||
+            current?.access_token_ciphertext !== expected?.access_token_ciphertext ||
+            current?.refresh_token_ciphertext !== expected?.refresh_token_ciphertext) {
+          throw new Error('Patreon authorization changed');
         }
-        const identity = await fetchPatreonIdentity(accessToken);
-        if (subjectFor(user.id) !== connection.patreon_user_id) return unavailable();
-        if (!identity || patreonIdentityUserId(identity) !== connection.patreon_user_id) throw new Error('Patreon identity request failed');
-        const membership = parsePatreonMembership(identity, { campaignId: input.campaignId, fullAccessTierIds: input.fullAccessTierIds });
-        const hasAccess = Boolean(membership?.eligible);
-        return { configured: true, connected: true, checked: true, hasAccess, tierTitles: membership?.tierTitles ?? [], highestTierAmountCents: membership?.highestTierAmountCents ?? 0, entitlements: hasAccess ? input.allEntitlements() : input.emptyEntitlements(), message: hasAccess ? 'Patreon-подписка уровня «Алмаз» или выше подтверждена.' : 'Активный уровень Patreon «Алмаз» или выше не найден.' };
-      } catch (error: unknown) {
-        console.warn(`[subscription] Patreon check failed user=${user.id}:`, error instanceof Error ? error.message : error);
-        return unavailable();
-      }
+        return detail;
+      };
     },
   };
+
+  async function check(user: User, connection: Connection | undefined): Promise<Record<string, unknown>> {
+    if (!input.client || !input.cipher) {
+      const connected = Boolean(connection);
+      return {
+        configured: false, connected, checked: false, hasAccess: false, stale: connected,
+        entitlements: input.emptyEntitlements(),
+        message: connected ? 'Проверка привязанной подписки Patreon временно недоступна.' : 'Patreon пока не настроен.',
+      };
+    }
+    if (!connection) return { configured: true, connected: false, checked: false, hasAccess: false, entitlements: input.emptyEntitlements(), message: 'Привяжите Patreon, чтобы проверить уровень подписки.' };
+    try {
+      let accessToken = input.cipher.decrypt(connection.access_token_ciphertext);
+      const refreshToken = input.cipher.decrypt(connection.refresh_token_ciphertext);
+      if (!accessToken || !refreshToken) throw new Error('saved token cannot be decrypted');
+      if (connection.token_expires_at <= Date.now()) {
+        const refreshed = await refreshPatreonAuthorization({ client: input.client, refreshToken });
+        if (!refreshed) throw new Error('token refresh failed');
+        if (!saveTokens(connection, refreshed)) return unavailable();
+        accessToken = refreshed.accessToken;
+      }
+      const identity = await fetchPatreonIdentity(accessToken);
+      if (!identity || patreonIdentityUserId(identity) !== connection.patreon_user_id) throw new Error('Patreon identity request failed');
+      const membership = parsePatreonMembership(identity, { campaignId: input.campaignId, fullAccessTierIds: input.fullAccessTierIds });
+      const hasAccess = Boolean(membership?.eligible);
+      return { configured: true, connected: true, checked: true, hasAccess, tierTitles: membership?.tierTitles ?? [], highestTierAmountCents: membership?.highestTierAmountCents ?? 0, entitlements: hasAccess ? input.allEntitlements() : input.emptyEntitlements(), message: hasAccess ? 'Patreon-подписка уровня «Алмаз» или выше подтверждена.' : 'Активный уровень Patreon «Алмаз» или выше не найден.' };
+    } catch (error: unknown) {
+      console.warn(`[subscription] Patreon check failed user=${user.id}:`, error instanceof Error ? error.message : error);
+      return unavailable();
+    }
+  }
 }

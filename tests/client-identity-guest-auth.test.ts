@@ -1,4 +1,4 @@
-import { confirmBoostyContact, requestBoostyContact } from '../src/modules/identity/api/boostyContact.js';
+import { boostyContactChecked, confirmBoostyContact, requestBoostyContact } from '../src/modules/identity/api/boostyContact.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -341,6 +341,13 @@ assert.doesNotMatch(
 );
 
 console.log('client identity guest-auth contracts passed');
+
+assert.equal(boostyContactChecked({ checked: true, stale: true }), false);
+assert.equal(boostyContactChecked({ checked: true, providerUnavailable: true }), false);
+assert.equal(boostyContactChecked({ checked: true, grace: true }), false);
+assert.equal(boostyContactChecked({ checked: false }), false);
+assert.equal(boostyContactChecked(undefined), false);
+assert.equal(boostyContactChecked({ checked: true, hasAccess: false }), true);
 
 const originalBoostyFetch = globalThis.fetch;
 try {

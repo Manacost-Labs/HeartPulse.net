@@ -84,6 +84,57 @@ async function subscription(id: string) {
       telegram, boosty: JSON.parse(String(row.boosty_json)), patreon: JSON.parse(String(row.patreon_json)) };
   }, refresh);
 }
+let strict = true;
+async function checkReauthorization() {
+  const service = createPatreonSubscriptionService({
+    database: () => database, client: { clientId: 'fixture', clientSecret: 'fixture' },
+    cipher: { encrypt: value => value, decrypt: value => value }, campaignId: 'campaign', fullAccessTierIds: ['paid'],
+    allEntitlements: () => ({ battlegrounds: true }), emptyEntitlements: () => ({ battlegrounds: false }),
+  });
+  const link = (token: string, expiresAt: number) => service.saveAuthorization(owner, {
+    identity: { data: { id: 'same' } }, token: { accessToken: token, refreshToken: token, expiresAt },
+  });
+  const original = globalThis.fetch;
+  try {
+    for (strict of [false, true]) {
+      let release!: (response: Response) => void;
+      const delayed = new Promise<Response>(resolve => { release = resolve; });
+      globalThis.fetch = async (url, init) => {
+        if (String(url).startsWith(base + '/')) return original(url, init);
+        assert.equal(new URL(String(url)).origin, 'https://www.patreon.com');
+        if (init?.method === 'POST') return delayed;
+        return Response.json({ data: { id: 'same' }, included: [{
+          id: 'm', type: 'member', attributes: { patron_status: 'active_patron' },
+          relationships: { campaign: { data: { id: 'campaign' } }, currently_entitled_tiers: { data: [{ id: 'paid' }] } },
+        }] });
+      };
+      link('expired', 1);
+      const key = await owners.currentBinding(owner.id);
+      assert.ok(key);
+      const update = async () => {
+        const detail = (await service.checkSubscription(owner))();
+        cache(key, { ...paidStatus, hasAccess: detail.hasAccess === true, patreon: detail });
+      };
+      const older = update();
+      link('new', Date.now() + 60_000);
+      const beforeRelink = await service.checkSubscription(owner);
+      link('newer', Date.now() + 60_000);
+      await update();
+      assert.throws(beforeRelink, /Patreon authorization changed/);
+      assert.equal(database.prepare('SELECT has_access FROM subscriptions').get()?.has_access, 1);
+      release(Response.json({ access_token: 'late', refresh_token: 'late', expires_in: 3600 }));
+      await assert.rejects(older, /Patreon authorization changed/);
+      const answer = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+      assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+      assert.equal((await answer.json()).unlimited, true);
+      assert.equal(database.prepare('SELECT has_access FROM subscriptions').get()?.has_access, 1);
+      assert.equal(database.prepare('SELECT refresh_token_ciphertext FROM patreon_connections').get()?.refresh_token_ciphertext, 'newer');
+    }
+  } finally {
+    globalThis.fetch = original;
+    strict = true;
+  }
+}
 let clock = Date.UTC(2026, 10, 2, 12);
 
 async function serve(config: AppUsageConfig) {
@@ -91,7 +142,7 @@ async function serve(config: AppUsageConfig) {
   app.use(express.json());
   app.use('/api', createAppUsageRouter({
     accessTokens, repository, config, setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
-    hasSection: async (userId, section) => userId === 'paid' && await usageSection(subscription(userId), section, true), now: () => clock,
+    hasSection: async (userId, section) => userId === 'paid' && await usageSection(subscription(userId), section, strict), now: () => clock,
   }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
@@ -178,10 +229,10 @@ try {
     assert.throws(() => patreon.saveAuthorization({ id: 'other' }, authorization(subject)), /already linked/);
   }
   failRefresh = false;
-  const unlinked = await patreon.checkSubscription({ id: 'free' });
+  const unlinked = (await patreon.checkSubscription({ id: 'free' }))();
   assert.equal(unlinked.connected, false);
   assert.ok(!unlinked.stale);
-  const linked = await patreon.checkSubscription({ id: 'paid' });
+  const linked = (await patreon.checkSubscription({ id: 'paid' }))();
   assert.equal(linked.connected, true);
   assert.equal(linked.stale, true);
   assert.equal(linked.hasAccess, false);
@@ -202,6 +253,8 @@ try {
   current = paidStatus;
   database.exec('DELETE FROM subscriptions');
   assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
+
+  await checkReauthorization();
 
   // The next UTC day starts again; old claims are pruned after a week.
   clock += 86_400_000;

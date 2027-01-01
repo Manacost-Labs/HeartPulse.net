@@ -273,11 +273,10 @@ try {
     link('second');
     const result = await checking;
     assert.equal(connections.prepare('SELECT token_expires_at FROM patreon_connections').get()?.token_expires_at, 1);
-    assert.equal(result.stale, true);
-    assert.equal(result.checked, false);
+    assert.throws(result, /Patreon authorization changed/);
   }
   link('first');
-  assert.equal((await service.checkSubscription(account)).checked, true);
+  assert.equal((await service.checkSubscription(account))().checked, true);
   assert.ok(Number(connections.prepare('SELECT token_expires_at FROM patreon_connections').get()?.token_expires_at) > Date.now());
 } finally {
   globalThis.fetch = originalFetch;
