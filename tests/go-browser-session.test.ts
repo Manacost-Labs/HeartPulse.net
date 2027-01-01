@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { mkdtemp, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import express from 'express';
+import { goBrowserSessions } from '../server/app/goBrowserSession.js';
+
+const key = randomBytes(32).toString('base64url');
+const folder = await mkdtemp(join(tmpdir(), 'hp-sessions-'));
+const socket = join(folder, 's');
+const valid = { sub: 'member', authenticatedAt: Date.now() - 300, expiresAt: Date.now() + 90_000, index: 1 };
+let calls = 0;
+let code = 200;
+let data = JSON.stringify(valid);
+const backend = http.createServer(async (req, res) => {
+  calls++;
+  assert.equal(req.url, '/internal/v1/browser-session');
+  assert.equal(req.method, 'POST');
+  assert.equal(req.headers.host, 'hearthpulse.net');
+  assert.equal(req.headers.cookie, undefined);
+  assert.equal(req.headers.authorization, 'Bearer ' + key);
+  assert.equal(req.headers['x-identity-client-ip'], '127.0.0.1');
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  assert.deepEqual(JSON.parse(body), { tokens: ['expired', 'here'] });
+  res.writeHead(code, { 'Content-Type': 'application/json' });
+  res.end(data);
+});
+backend.listen(socket);
+await once(backend, 'listening');
+const config = { HEARTHPULSE_GO_SESSIONS: '1', IDENTITY_APP_KEY: key };
+assert.equal(goBrowserSessions({}), null);
+assert.throws(() => goBrowserSessions({ HEARTHPULSE_GO_SESSIONS: 'yes' }));
+assert.throws(() => goBrowserSessions({ HEARTHPULSE_GO_SESSIONS: '1' }));
+const go = goBrowserSessions(config, socket)!;
+const site = express();
+site.use(go.middleware('__Host-login', 'old'));
+site.get('/', (req, res) => {
+  const match = go.read(req);
+  if (!match) return res.json({ guest: true });
+  assert.equal(match.token, 'here');
+  assert.equal(go.project(req, () => null, () => null), null);
+  assert.equal(go.project(req, () => ({ id: 'foreign' }), () => null), null);
+  assert.equal(go.project(req, id => ({ id, blockedAt: 'then' }), () => null), null);
+  const projected = go.project(req, id => ({ id, role: 'member' }), (_request, token) => token === 'here' ? 'viewer' : null);
+  assert.equal(projected?.user.id, 'member');
+  assert.equal(projected?.viewerSession, 'viewer');
+  assert.equal(projected?.expiresAt(), valid.expiresAt);
+  res.json({ id: match.sub, expiresAt: match.expiresAt });
+});
+const client = site.listen(0, '127.0.0.1');
+await once(client, 'listening');
+const address = client.address();
+assert.ok(address && typeof address !== 'string');
+const run = async (want: number, cookie = 'old=expired; old=here') => {
+  const response = await fetch('http://127.0.0.1:' + address.port, { headers: { cookie, 'X-Identity-Client-IP': '192.0.2.1' } });
+  assert.equal(response.status, want);
+  if (want === 503) assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+  const text = await response.text();
+  assert.ok(!text.includes(key) && !text.includes('here'));
+  return JSON.parse(text);
+};
+try {
+  assert.deepEqual(await run(200, '__Host-login=%; old=here'), { guest: true });
+  assert.deepEqual(await run(200, '__Host-login=expired; __Host-login=here'), { guest: true });
+  for (const path of ['/api/auth/login', '/api/Auth/Logout/', '/identity/token', '/api/account/sessions/revoke-others']) {
+    const response = await fetch('http://127.0.0.1:' + address.port + path, { method: 'POST' });
+    assert.equal(response.status, 503);
+  }
+  assert.equal(calls, 0);
+  assert.deepEqual(await run(200), { id: 'member', expiresAt: valid.expiresAt });
+  code = 401;
+  assert.deepEqual(await run(200), { guest: true });
+  code = 503;
+  await run(503);
+  code = 200;
+  for (const bad of [{ index: 2 }, { sub: '' }, { expiresAt: 1 }, { admin: true }, { sub: 'x'.repeat(4096) }]) {
+    data = JSON.stringify({ ...valid, ...bad });
+    await run(503);
+  }
+  assert.equal(calls, 8);
+  backend.close();
+  await once(backend, 'close');
+  await run(503);
+} finally {
+  client.close();
+  if (backend.listening) backend.close();
+  await rmdir(folder);
+}
+
+// Optional end-to-end fixture from the private Go socket test. Only disposable
+// session data crosses this process boundary.
+if (process.env.TEST_SOCKET && process.env.TEST_SESSION) {
+  const service = goBrowserSessions({ HEARTHPULSE_GO_SESSIONS: '1', IDENTITY_APP_KEY: process.env.IDENTITY_APP_KEY }, process.env.TEST_SOCKET)!;
+  const req = { path: '/api/auth/me', headers: { cookie: 'old=expired; old=' + process.env.TEST_SESSION } } as express.Request;
+  let continued = false;
+  await service.middleware('__Host-login', 'old')(req, {} as express.Response, () => { continued = true; });
+  assert.ok(continued);
+  assert.equal(service.read(req)?.sub, 'owner');
+  assert.ok(service.read(req)?.token === process.env.TEST_SESSION);
+}

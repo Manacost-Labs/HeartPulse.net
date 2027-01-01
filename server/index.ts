@@ -1,3 +1,4 @@
+import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
 import {
   captureServerWebVital,
@@ -3097,6 +3098,8 @@ function resumeNewsletterCampaigns() {
   for (const row of rows) void runNewsletterCampaign(String(row.id));
 }
 
+const goSessions = goBrowserSessions(process.env);
+
 function authTokenCandidatesFromReq(req: import('express').Request): string[] {
   return authTokenCandidates({
     authorization: String(req.headers.authorization ?? ''),
@@ -3113,11 +3116,12 @@ function adminTokenFromReq(req: import('express').Request): string {
 }
 
 function userAuth(req: import('express').Request): AdminUser | null {
+  if (goSessions) return goSessions.project(req, findAuthUserById, requestViewerSession)?.user ?? null;
   return authenticatedSessionFromRequest(req)?.user ?? null;
 }
 
 function authenticatedSessionFromToken(token: string): { store: AdminAuthStore; session: AdminSession; user: AdminUser } | null {
-  if (!token) return null;
+  if (goSessions || !token) return null;
   const store = loadAuthStore();
   const tokenHash = sha256(token);
   const session = store.sessions.find(item => item.tokenHash === tokenHash && item.expiresAt > Date.now());
@@ -6888,8 +6892,9 @@ const apiLimiter = rateLimit({
   ),
 });
 app.use('/api/', apiLimiter);
+if (goSessions) app.use(goSessions.middleware(AUTH_COOKIE_NAME, AUTH_LEGACY_COOKIE_NAME));
 const publicDataScrapeGuard = createPublicDataScrapeGuard({ config: loadScrapeGuardConfig(join(APP_ROOT_DIR, 'config', 'public-data-api-guard.json')),
-  resolveAccountKey: req => sessionAccountKey(authTokenCandidatesFromReq(req), (hash, now) => dbGet('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', hash, now)?.user_id) });
+  resolveAccountKey: req => goSessions ? goSessions.read(req)?.sub ?? null : sessionAccountKey(authTokenCandidatesFromReq(req), (hash, now) => dbGet('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?', hash, now)?.user_id) });
 app.use('/api/', publicDataScrapeGuard.middleware);
 
 const authCodeRequestLimiter = rateLimit({
@@ -8581,6 +8586,7 @@ app.use('/api', createAuthVerificationRouter({
 
 app.use('/api', createAuthProfileRouter({
   getSession: req => {
+    if (goSessions) return goSessions.project(req, findAuthUserById, requestViewerSession);
     const activeSession = authenticatedSessionFromRequest(req);
     if (!activeSession) return null;
     const { token } = activeSession;

@@ -114,6 +114,7 @@
         "tests/home-number-format.test.tsx",
         "tests/contests-access-card.test.tsx",
         "tests/auth-sessions.test.ts",
+        "tests/go-browser-session.test.ts",
         "tests/background-jobs.test.ts",
         "tests/battleground-minion-pool.test.mjs",
         "tests/card-patch-changes.test.ts",
