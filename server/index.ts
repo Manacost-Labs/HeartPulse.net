@@ -3305,7 +3305,7 @@ function readSubscriptionStatus(userId: string, owner?: AdminUser): Subscription
   const shouldRetryStaleProvider = providerMarkedStale && age > SUBSCRIPTION_STALE_RETRY_MS;
   const boosty = normalizeBoostySubscriptionDetail(safeJsonObject(row.boosty_json));
   const detail = safeJsonObject(row.telegram_json);
-  if (goSessions && (!detail.ownerBinding || (owner && detail.ownerBinding !== bindingOf(owner)))) {
+  if (goSessions && (!owner || owner.id !== userId || detail.ownerBinding !== bindingOf(owner))) {
     return applyManualSubscriptionGrant(userId, null);
   }
   const telegram = normalizeTelegramSubscriptionDetail(detail);
@@ -3630,6 +3630,28 @@ async function subscriptionOwner(user: AdminUser) {
   if (!goSessions) return user;
   const [owner, email] = await Promise.all([goSessions.withTelegram(user), goSessions.boostyAddress(user.id)]);
   return { ...owner, boostyEmail: email };
+}
+
+async function currentSubscriptionOwner(id: string) {
+  const user = findAuthUserById(id);
+  if (!user || user.blockedAt) return null;
+  try {
+    return await subscriptionOwner(user);
+  } catch {
+    // No local provider evidence can be reused without current ownership.
+    return null;
+  }
+}
+
+async function currentSubscription(id: string) {
+  if (!goSessions) return readSubscriptionStatus(id);
+  const owner = await currentSubscriptionOwner(id);
+  return owner ? readSubscriptionStatus(id, owner) : null;
+}
+
+async function currentBinding(id: string) {
+  const owner = await currentSubscriptionOwner(id);
+  return owner ? bindingOf(owner) : null;
 }
 
 function bindingOf(user: AdminUser) {
@@ -7090,7 +7112,7 @@ const startReaderSocial: StartReaderSocial = async (req, res, method, returnTo) 
   if (!telegramOidcEnabled()) throw new Error('Provider unavailable');
   return telegramOidcFlow.begin(req, res, { purpose: 'sign-in', returnTo });
 };
-const browserIdentity = registerBrowserIdentity({ startReaderSocial, app, getDatabase: db, authCookieName: AUTH_COOKIE_NAME, legacyAuthCookieName: AUTH_LEGACY_COOKIE_NAME });
+const browserIdentity = registerBrowserIdentity({ currentBinding, startReaderSocial, app, getDatabase: db, authCookieName: AUTH_COOKIE_NAME, legacyAuthCookieName: AUTH_LEGACY_COOKIE_NAME });
 registerTrackerIngestionRateLimit(app);
 registerReplaySharesRateLimit(app);
 registerAppUsageRateLimit(app);
@@ -7123,8 +7145,8 @@ const applicationAuth = registerApplicationAuth({
     return user && !user.blockedAt ? user : null;
   },
   serializeUser: user => serializeApplicationProfileUser(user, APP_URL),
-  readSubscription: userId => serializeApplicationSubscription(
-    readSubscriptionStatus(userId) ?? emptySubscriptionStatus(),
+  readSubscription: async userId => serializeApplicationSubscription(
+    await currentSubscription(userId) ?? emptySubscriptionStatus(),
   ),
   emptySubscription: () => serializeApplicationSubscription(emptySubscriptionStatus()),
   setPrivateNoStore,
@@ -7150,8 +7172,8 @@ const replayShares = registerReplayShares({ app, getDatabase: db, accessTokens: 
 registerCrashReports({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 registerFeedback({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 const appUsage = registerAppUsage({ app, getDatabase: db, accessTokens: applicationAuth, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED,
-  hasSection: (userId, section) => {
-    const status = readSubscriptionStatus(userId);
+  hasSection: async (userId, section) => {
+    const status = await currentSubscription(userId);
     return Boolean(status?.hasAccess && status.entitlements[section]);
   } });
 registerPublicApi({ app, getDatabase: db, adminAuth, adminId: admin => admin.id, setPrivateNoStore, recordAudit: recordAdminAudit, cardImageDependencies: cardImageRouterDependencies, accessTokens: applicationAuth, publicOrigin: APP_URL, ...createPublicApiCardSources(() => constructedCardDataService), metaStatistics: { loadMeta: loadStandardMeta, loadCatalog: loadConstructedArchetypeCatalog, loadHistory: loadConstructedArchetypeHistory, loadAnalysis: loadConstructedArchetypeAnalysis }, deckStatistics: { loadCatalog: loadConstructedArchetypeCatalog }, arenaStatistics: { loadClasses: source => source === 'firestone' ? fetchFirestoneClassWinratesData() : fetchFreshestClassWinratesData(), loadCards: source => getTierlistApiData(source, Date.now()).then(result => result.data), loadLegendaries: source => getLegendariesApiData(source, Date.now()).then(result => result.data), loadMatchups: source => source === 'firestone' ? fetchFirestoneClassWinratesData().then(firestoneArenaMatchupsDataset) : fetchClassMatchupsData() } });
@@ -8978,7 +9000,7 @@ app.use('/api', createAdminUserMutationRouter({
       },
       manualAccess: outcome.manualAccess,
       lifetimeAccess: outcome.lifetimeAccess,
-      subscription: readSubscriptionStatus(user.id) ?? emptySubscriptionStatus(),
+      subscription: await currentSubscription(user.id) ?? emptySubscriptionStatus(),
     };
   },
 }));
@@ -9191,7 +9213,7 @@ app.use('/api', createEcosystemInternalRouter({
   internalGuard: internalApiGuard,
   resolveUser: resolveUserFromRequest,
   serializeUser: publicUser,
-  readSubscription: readSubscriptionStatus,
+  readSubscription: currentSubscription,
   emptySubscription: emptySubscriptionStatus,
   refreshSubscription: refreshSubscriptionForUser,
   setPrivateNoStore,

@@ -45,7 +45,7 @@ async function serve(config: AppUsageConfig) {
   app.use(express.json());
   app.use('/api', createAppUsageRouter({
     accessTokens, repository, config, setPrivateNoStore: response => response.set('Cache-Control', 'private, no-store'),
-    hasSection: (userId, section) => userId === 'paid' && section === 'battlegrounds', now: () => clock,
+    hasSection: async (userId, section) => userId === 'paid' && section === 'battlegrounds', now: () => clock,
   }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });

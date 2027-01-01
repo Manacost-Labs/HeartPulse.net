@@ -6,13 +6,14 @@ import { isExactReaderClient } from '../browserIdentity/public.js';
 
 type PaidSource = 'boosty' | 'patreon';
 type StaticClient = { id: string; secret: string; redirectUri: string };
-type SubscriptionRow = { subject: string; blocked_at: string | null; checked_at: string | null; boosty_json: string; patreon_json: string };
+type SubscriptionRow = { subject: string; blocked_at: string | null; checked_at: string | null; telegram_json: string; boosty_json: string; patreon_json: string };
 
 export interface ReaderEntitlementsOptions {
   database: DatabaseSync;
   clients: StaticClient[];
   allowedSources?: PaidSource[];
   now?: () => number;
+  currentBinding?: (subject: string) => Promise<string | null>;
 }
 
 const MAX_EVIDENCE_AGE_MS = 30 * 60_000;
@@ -114,7 +115,7 @@ export function createReaderEntitlementsRouter(options: ReaderEntitlementsOption
   router.post('/reader-entitlements', privateHeaders, preAuthLimiter, authorize,
     rateLimit({ windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false,
       keyGenerator: request => basicCredentials(request)?.id ?? 'unauthenticated' }),
-    json({ limit: '4kb', strict: true }), (request, response) => {
+    json({ limit: '4kb', strict: true }), async (request, response) => {
     const subjects = request.body?.subjects;
     if (!Array.isArray(subjects) || subjects.length < 1 || subjects.length > 20
       || subjects.some(value => typeof value !== 'string' || !SUBJECT.test(value))
@@ -123,8 +124,18 @@ export function createReaderEntitlementsRouter(options: ReaderEntitlementsOption
     }
     try {
       const placeholders = subjects.map(() => '?').join(',');
-      const rows = options.database.prepare(`SELECT u.id AS subject, u.blocked_at, s.checked_at, s.boosty_json, s.patreon_json
-        FROM users u LEFT JOIN subscriptions s ON s.user_id = u.id WHERE u.id IN (${placeholders})`).all(...subjects) as SubscriptionRow[];
+      const query = options.database.prepare(`SELECT u.id AS subject, u.blocked_at, s.checked_at, s.telegram_json, s.boosty_json, s.patreon_json
+        FROM users u LEFT JOIN subscriptions s ON s.user_id = u.id WHERE u.id IN (${placeholders})`);
+      const current = new Map<string, string | null>();
+      const resolve = options.currentBinding;
+      if (resolve) {
+        const rows = query.all(...subjects) as SubscriptionRow[];
+        await Promise.all(rows.filter(row => row.checked_at && !row.blocked_at).map(async row => {
+          current.set(row.subject, await resolve(row.subject));
+        }));
+      }
+      // A local block or a cache replacement during the owner lookup takes effect immediately.
+      const rows = query.all(...subjects) as SubscriptionRow[];
       const bySubject = new Map(rows.map(row => [row.subject, row]));
       const now = clock();
       const entitlements = subjects.map(subject => {
@@ -133,7 +144,8 @@ export function createReaderEntitlementsRouter(options: ReaderEntitlementsOption
         const fresh = Boolean(row && !row.blocked_at && Number.isFinite(checkedAt)
           && now - checkedAt >= 0 && now - checkedAt <= MAX_EVIDENCE_AGE_MS);
         let validUntil: number | null = null;
-        if (fresh && row) {
+        const binding = current.get(subject);
+        if (fresh && row && (!resolve || (binding && binding === object(row.telegram_json).ownerBinding))) {
           const providerValidities = ([['boosty', row.boosty_json], ['patreon', row.patreon_json]] as const)
             .filter(([source]) => sources.has(source)).map(([source, value]) => [source, object(value)] as const)
             .map(([source, detail]) => providerValidity(source, detail, checkedAt + MAX_EVIDENCE_AGE_MS, now))

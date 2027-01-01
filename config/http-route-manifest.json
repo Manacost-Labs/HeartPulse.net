@@ -4489,7 +4489,7 @@
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
-      "handler": "<inline-handler>",
+      "handler": "asyncHandler(<inline-handler>)",
       "guardSignals": [],
       "source": "server/modules/applicationAuth/routes.ts",
       "sourceOrder": 5
@@ -4513,7 +4513,7 @@
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
-      "handler": "<inline-handler>",
+      "handler": "asyncHandler(<inline-handler>)",
       "guardSignals": [],
       "source": "server/modules/appUsage/routes.ts",
       "sourceOrder": 1
@@ -4525,7 +4525,7 @@
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
-      "handler": "<inline-handler>",
+      "handler": "asyncHandler(<inline-handler>)",
       "guardSignals": [],
       "source": "server/modules/appUsage/routes.ts",
       "sourceOrder": 2
@@ -4904,7 +4904,7 @@
       "middleware": [
         "dependencies.internalGuard"
       ],
-      "handler": "<inline-handler>",
+      "handler": "asyncHandler(<inline-handler>)",
       "guardSignals": [
         "dependencies.internalGuard"
       ],

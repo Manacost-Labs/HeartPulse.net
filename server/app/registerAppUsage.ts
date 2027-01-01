@@ -15,7 +15,7 @@ type RegisterAppUsageDependencies = {
   app: Application;
   getDatabase: () => DatabaseSync;
   accessTokens: ApplicationAuthManager;
-  hasSection: (userId: string, section: AppUsageFeature['section']) => boolean;
+  hasSection: (userId: string, section: AppUsageFeature['section']) => boolean | Promise<boolean>;
   setPrivateNoStore: (response: Response) => void;
   /** Runs the daily prune of old claims (off where background jobs are off). */
   backgroundJobs: boolean;

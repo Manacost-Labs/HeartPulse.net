@@ -97,7 +97,7 @@ app.use('/api/v1', createApplicationAuthRouter({
   userId: user => user.id,
   resolveUser: userId => userId === 'user-1' ? { id: userId, name: 'Игрок' } : null,
   serializeUser: user => ({ id: user.id, name: user.name }),
-  readSubscription: () => ({
+  readSubscription: async () => ({
     hasAccess: true,
     source: 'boosty',
     entitlements: { standard: true },

@@ -16,7 +16,7 @@ type RegisterApplicationAuthDependencies<User extends { id: string }, Subscripti
   userAuth: (request: Request) => User | null;
   resolveUser: (userId: string) => User | null;
   serializeUser: (user: User) => unknown;
-  readSubscription: (userId: string) => Subscription | null;
+  readSubscription: (userId: string) => Subscription | null | Promise<Subscription | null>;
   emptySubscription: () => Subscription;
   setPrivateNoStore: (response: Response) => void;
 };

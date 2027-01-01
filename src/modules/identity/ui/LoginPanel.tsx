@@ -425,7 +425,7 @@ export function LoginPanel({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Не удалось отправить код');
       setBoostyStep('code');
-      setMsg({ type: 'ok', text: 'Код отправлен на почту Boosty.' });
+      setMsg({ type: 'ok', text: data.message || 'Код отправлен на почту Boosty.' });
     } catch (err) {
       setMsg({ type: 'err', text: err.message });
     } finally {
@@ -446,7 +446,13 @@ export function LoginPanel({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Не удалось подтвердить почту');
       if (data?.success === true && accountId && data.accountId === accountId) {
-        if (!await fetchSubscription(true)) return;
+        setBoostyCode('');
+        setBoostyStep('email');
+        setSubscription(null);
+        if (!await fetchSubscription(true)) {
+          setMsg({ type: 'err', text: 'Почта привязана. Не удалось обновить подписку, повторите проверку.' });
+          return;
+        }
       } else {
         const user = authUserFromSuccessPayload(data);
         if (!user || user.id !== accountId) throw new Error('Не удалось подтвердить почту');
