@@ -1,3 +1,4 @@
+import { goTelegramBot } from '../server/app/goTelegramBot.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -279,6 +280,14 @@ assert.match(
   /app\.post\('\/api\/auth\/telegram\/bot\/webhook', telegramBotWebhookLimiter,/,
   'an authenticated webhook must then be rate-limited by Telegram sender',
 );
+const webhook = serverSource.slice(
+  serverSource.indexOf("app.post('/api/auth/telegram/bot/webhook'"),
+  serverSource.indexOf('const telegramAuthUserResolver ='),
+);
+const goBranch = webhook.indexOf('return goTelegramBot(message,');
+assert.ok(goBranch > 0 && goBranch < webhook.indexOf('telegramBotLinkService('),
+  'the webhook must return before using the SQLite link service in Go mode');
+assert.ok(webhook.includes('linkTelegram: goSessions.linkTelegram') && webhook.includes('currentSubscriptionOwner, refreshSubscriptionForUser'));
 const preAuthLimiterOffset = serverSource.indexOf(
   "app.use('/api/auth/telegram/bot/webhook', telegramBotWebhookPreAuthLimiter, telegramBotWebhookGuard)",
 );
@@ -312,5 +321,66 @@ assert.match(
   /idx_identities_user_provider[\s\S]{0,80}identities\(user_id, provider\)/,
   'the public Telegram-linked flag must use an indexed identity lookup',
 );
+
+{
+  const owner = { id: 'member', telegramId: '23' };
+  const chat = { type: 'private', id: 23 };
+  const from = { id: '23', is_bot: false };
+  const message = { from, chat, text: '/start ' + strongLinkCode, accountId: 'other' };
+  const sent: string[] = [];
+  let refreshes = 0;
+  let links = 0;
+  const deps = {
+    linkTelegram: async (id: string, code: string) => {
+      links++;
+      assert.equal(id, '23');
+      assert.equal(code, strongLinkCode);
+      return owner.id;
+    },
+    send: async (id: string, text: string) => { assert.equal(id, '23'); sent.push(text); },
+    currentSubscriptionOwner: async (accountId: string) => {
+      assert.equal(accountId, owner.id);
+      return owner;
+    },
+    refreshSubscriptionForUser: async (user: typeof owner, force: boolean) => {
+      refreshes++;
+      assert.equal(user, owner);
+      assert.equal(force, true);
+      return { hasAccess: true };
+    },
+  };
+  await goTelegramBot(null, deps);
+  for (const invalid of [
+    { from: { id: 23 } }, { from: { ...from, is_bot: true } },
+    { chat: { ...chat, id: 24 } }, { chat: { id: 23 } }, { chat: { ...chat, type: 'group' } },
+  ]) await goTelegramBot({ ...message, ...invalid }, deps);
+  for (const id of [0, -1, '01', ' 23', Number.MAX_SAFE_INTEGER + 1]) {
+    await goTelegramBot({ ...message, chat: { ...chat, id }, from: { ...from, id } }, deps);
+  }
+  assert.deepEqual(sent, []);
+  for (const text of ['TG-123456', [strongLinkCode], 'x' + strongLinkCode, '/link /start ' + strongLinkCode]) {
+    await goTelegramBot({ ...message, text }, deps);
+  }
+  assert.equal(links, 0);
+  assert.match(sent.at(-1)!, /профил/);
+  await goTelegramBot(message, { ...deps, linkTelegram: async () => null });
+  assert.match(sent.at(-1)!, /новый код/);
+  await goTelegramBot(message, { ...deps, linkTelegram: async () => { throw new Error(strongLinkCode); } });
+  assert.match(sent.at(-1)!, /Проверьте/);
+  assert.equal(refreshes, 0);
+  for (const current of [null, { ...owner, telegramId: '24' }]) {
+    await goTelegramBot(message, { ...deps, currentSubscriptionOwner: async () => current });
+    assert.match(sent.at(-1)!, /Telegram привязан.*неизвестен/);
+  }
+  assert.equal(refreshes, 0);
+  await goTelegramBot(message, { ...deps, refreshSubscriptionForUser: async () => { throw new Error(); } });
+  assert.match(sent.at(-1)!, /Telegram привязан.*неизвестен/);
+  await goTelegramBot(message, deps);
+  assert.match(sent.at(-2)!, /Проверяю подписку/);
+  assert.match(sent.at(-1)!, /доступ на сайте обновлён/);
+  assert.equal(refreshes, 1);
+  assert.equal(links, 4);
+  assert.ok(sent.every(text => !text.includes(strongLinkCode)));
+}
 
 console.log('Telegram auth intent tests passed');

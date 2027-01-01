@@ -37,13 +37,19 @@ const evidence = { found: true, active: true, stale: false, levelName: 'Алма
   willRenew: false, dates: { nextPaymentAt: null } };
 const paid = { accountId: 'member', boostyEmail: 'sub@example.test', subscription: evidence };
 let accessReply: unknown = paid;
+const telegramId = '12345678901234567890';
+const linkCode = 'TG-' + 'Ab_-'.repeat(6);
+const botLinkReply = { telegramId, accountId: 'member' };
+let linkReply: unknown = botLinkReply;
+let links = 0;
 const backend = http.createServer(async (req, res) => {
+  const link = req.url === '/internal/v1/account-control/telegram-link';
   const reverse = req.url === '/internal/v1/account-control/telegram-owner';
   const access = req.url === '/internal/v1/boosty/check';
   const telegram = req.url === '/internal/v1/account-control/telegram';
   const boosty = req.url === '/internal/v1/account-control/boosty';
   const activity = req.url === '/internal/v1/browser-session/touch';
-  if (!reverse && !telegram && !boosty && !access && !activity) {
+  if (!link && !reverse && !telegram && !boosty && !access && !activity) {
     calls++;
     assert.equal(req.url, '/internal/v1/browser-session');
   }
@@ -54,6 +60,13 @@ const backend = http.createServer(async (req, res) => {
   assert.equal(req.headers['x-identity-client-ip'], '127.0.0.1');
   let body = '';
   for await (const chunk of req) body += chunk;
+  if (link) {
+    links++;
+    assert.deepEqual(JSON.parse(body), { telegramId, code: linkCode });
+    if (code !== 200) res.writeHead(code).end();
+    else res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(linkReply));
+    return;
+  }
   if (activity) {
     touches++;
     assert.deepEqual(JSON.parse(body), { sub: 'member', tokens: ['here'] });
@@ -135,7 +148,23 @@ try {
       assert.equal(response.status, 404, 'SSO belongs to the application router');
     }
   }
-  assert.equal(calls, 0);
+  const webhook = '/api/auth/telegram/bot/webhook';
+  const delivery = await fetch('http://127.0.0.1:' + address.port + webhook, {
+    method: 'POST', headers: { cookie: 'old=expired; old=here' },
+  });
+  assert.equal(delivery.status, 404, 'webhook passes through the session middleware to the router');
+  assert.equal(calls, 0, 'the webhook never resolves browser cookies');
+  const link = () => go.linkTelegram(telegramId, linkCode);
+  assert.equal(await link(), 'member');
+  code = 409;
+  assert.equal(await link(), null);
+  for (code of [401, 404, 503]) await assert.rejects(link());
+  code = 200;
+  for (const bad of [{ accountId: '' }, { accountId: ' member' }, { telegramId: '1' }, { role: 'admin' }]) {
+    linkReply = { ...botLinkReply, ...bad };
+    await assert.rejects(link());
+  }
+  assert.equal(links, 9, 'one request per link, no retries');
   assert.deepEqual(await run(200), { id: 'member', expiresAt: valid.expiresAt });
   assert.equal(touches, 0);
   async function activity(expected: number, block = false) {
@@ -428,6 +457,12 @@ try {
       assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(process.env.TEST_NATIVE_ID!)?.role, 'user');
     }
     const account = process.env.TEST_NATIVE_ID!;
+    if (process.env.TEST_TELEGRAM_LINK_CODE) {
+      const link = () => service.linkTelegram('876543210', process.env.TEST_TELEGRAM_LINK_CODE!);
+      assert.equal(await link(), account);
+      assert.equal(await link(), null);
+      assert.equal(await service.telegramAccount('876543210'), account);
+    }
     const queue = service.startBlockDelivery(db);
     try {
       for (const blocked of [true, false]) {

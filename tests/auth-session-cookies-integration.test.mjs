@@ -433,3 +433,30 @@ test('Reader requires a top-level form and a fresh Google profile even with an e
   assert.equal(profile.user?.name, 'Google Reader');
   assert.equal((await callback()).headers.get('location'), reader + '/account/?login=failed');
 });
+
+test('Go routes only the exact Telegram webhook POST through the app secret and sender limits', async () => {
+  const secret = randomBytes(32).toString('base64url');
+  const app = await startCredentialBackend({ externalOrigin: 'http://127.0.0.1:1', env: {
+    APP_URL, HEARTHPULSE_GO_SESSIONS: '1', IDENTITY_APP_KEY: randomBytes(32).toString('base64url'),
+    TELEGRAM_AUTH_BOT_TOKEN: '123456:integration-bot-token', TELEGRAM_AUTH_BOT_USERNAME: '@fixture_bot',
+    TELEGRAM_AUTH_BOT_WEBHOOK_SECRET: secret,
+  } });
+  try {
+    const path = '/api/auth/telegram/bot/webhook';
+    const headers = { 'X-Telegram-Bot-Api-Secret-Token': secret, Origin: APP_URL };
+    for (const other of [path + '/', path + '?x=1', path.toUpperCase(), '/api/auth/telegram/link-code']) {
+      assert.equal((await app.request(other, {}, headers)).status, 503, other);
+    }
+    assert.equal((await app.request(path, undefined, headers)).status, 503);
+    assert.equal((await app.request(path, {})).status, 403);
+    const invalid = await app.request(path, {}, { ...headers, 'X-Telegram-Bot-Api-Secret-Token': 'invalid' });
+    assert.equal(invalid.status, 403);
+    assert.match(invalid.headers.get('cache-control'), /no-store/);
+    const update = id => app.request(path, { message: { from: { id, is_bot: false } } }, headers);
+    for (let i = 0; i < 30; i++) assert.equal((await update(42)).status, 200);
+    assert.equal((await update(42)).status, 429);
+    assert.deepEqual(await (await update(43)).json(), { ok: true });
+  } finally {
+    await app.close();
+  }
+});

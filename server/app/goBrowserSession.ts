@@ -60,6 +60,10 @@ function candidates(header: string, primary: string, legacy: string) {
   return [...new Set(tokens.filter(token => /^[A-Za-z0-9_-]{1,512}$/.test(token)))];
 }
 
+const telegramLink = '/internal/v1/account-control/telegram-link';
+const telegramLookup = '/internal/v1/account-control/telegram-owner';
+const deniedStatus: Record<string, number> = { [telegramLink]: 409, [telegramLookup]: 404 };
+
 async function call(key: string, socketPath: string, path: string, payload: object, timeout = 1500) {
   const response = await new Promise<http.IncomingMessage>((accept, reject) => {
     const req = http.request({
@@ -74,11 +78,7 @@ async function call(key: string, socketPath: string, path: string, payload: obje
     req.once('close', reject);
     req.end(JSON.stringify(payload));
   });
-  if (response.statusCode === 404 && path === '/internal/v1/account-control/telegram-owner') {
-    response.destroy();
-    return null;
-  }
-  if (response.statusCode === 401 && path !== '/internal/v1/account-control/telegram-owner') {
+  if (response.statusCode === (deniedStatus[path] ?? 401)) {
     response.destroy();
     return null;
   }
@@ -146,9 +146,17 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
       return boostyEvidence(raw, accountId, address);
     },
     boostyAddress: (id: string) => boostyAddress(key, socketPath, id),
+    async linkTelegram(telegramId: string, code: string): Promise<string | null> {
+      const result = await call(key, socketPath, telegramLink, { telegramId, code });
+      if (result === null) return null;
+      if (Object.keys(result).length !== 2 || result.telegramId !== telegramId || !adminAccountId(result.accountId)) {
+        throw new Error('Invalid Telegram link result');
+      }
+      return result.accountId;
+    },
     async telegramAccount(telegramId: string): Promise<string | null> {
       if (!/^[1-9][0-9]{0,19}$/.test(telegramId)) return null;
-      const owner = await call(key, socketPath, '/internal/v1/account-control/telegram-owner', { telegramId });
+      const owner = await call(key, socketPath, telegramLookup, { telegramId });
       if (!owner) return null;
       if (Object.keys(owner).length !== 3 || owner.telegramId !== telegramId ||
           !adminAccountId(owner.accountId) || typeof owner.oidcLinked !== 'boolean') {
@@ -166,6 +174,10 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
       if (primary === legacy || !primary.startsWith('__Host-')) throw new Error('HTTPS required');
       return async (req, res, next) => {
         sessions.delete(req);
+        // The bot authenticates before JSON parsing. Never attach a browser session to this update.
+        if (req.method === 'POST' && req.path === '/api/auth/telegram/bot/webhook' && req.originalUrl === req.path) {
+          return next();
+        }
         if (belongsToIdentity(req.path)) {
           res.set('Cache-Control', 'private, no-store').status(503).json({ error: 'Сервис входа недоступен' });
           return;

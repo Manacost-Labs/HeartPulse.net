@@ -1,5 +1,6 @@
 import { subscriptionRefreshes, subscriptionOwners, bindingOf, validBoostyAccess, boundSubscription, usageSection } from './app/goSubscriptions.js';
 import { updateGoProfile } from './app/goProfile.js';
+import { goTelegramBot } from './app/goTelegramBot.js';
 import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
 import {
@@ -6971,7 +6972,7 @@ function telegramBotWebhookGuard(
   next: import('express').NextFunction,
 ) {
   setPrivateNoStore(res);
-  if (!TELEGRAM_AUTH_BOT_TOKEN || !TELEGRAM_AUTH_BOT_USERNAME) {
+  if (!TELEGRAM_AUTH_BOT_TOKEN || !TELEGRAM_AUTH_BOT_USERNAME || (goSessions && !TELEGRAM_AUTH_BOT_WEBHOOK_SECRET)) {
     return res.status(503).json({ ok: false, error: 'Telegram auth bot disabled' });
   }
   if (TELEGRAM_AUTH_BOT_WEBHOOK_SECRET) {
@@ -8252,6 +8253,13 @@ app.post('/api/auth/telegram/link-code', (req, res) => {
 
 app.post('/api/auth/telegram/bot/webhook', telegramBotWebhookLimiter, async (req, res) => {
   const message = req.body?.message;
+  if (goSessions) {
+    res.json({ ok: true });
+    return goTelegramBot(message, {
+      linkTelegram: goSessions.linkTelegram, send: sendTelegramAuthBotMessage,
+      currentSubscriptionOwner, refreshSubscriptionForUser,
+    }).catch(() => console.warn('[telegram auth bot] update processing failed'));
+  }
   const chatId = message?.chat?.id;
   const chatType = String(message?.chat?.type || '');
   const telegramUser = message?.from;
