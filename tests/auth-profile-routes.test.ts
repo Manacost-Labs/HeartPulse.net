@@ -114,7 +114,8 @@ app.use('/api', createAuthProfileRouter({
         user: storedUser,
         viewerSession: 'tag-of-valid-token',
         expiresAt: () => 1_800_000_000_000,
-        touch: response => {
+        touch: async response => {
+          await new Promise<void>(resolve => setImmediate(resolve));
           if (touchFailure) throw new Error('session refresh internals and secret details');
           touchedSessions += 1;
           response.append('Set-Cookie', 'auth=refreshed; Path=/; HttpOnly');

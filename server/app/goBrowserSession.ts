@@ -103,7 +103,10 @@ function lookup(tokens: string[], key: string, socketPath: string, profile = fal
 }
 
 async function resolve(tokens: string[], key: string, socketPath: string): Promise<Match | null> {
-  const body = await lookup(tokens, key, socketPath);
+  return parseSession(tokens, await lookup(tokens, key, socketPath));
+}
+
+function parseSession(tokens: string[], body: Awaited<ReturnType<typeof lookup>>): Match | null {
   if (body === null) return null;
   const { sub, index, expiresAt, authenticatedAt } = body;
   if (Object.keys(body).length !== 4 || typeof sub !== 'string' || !sub || Buffer.byteLength(sub) > 255
@@ -194,8 +197,25 @@ export function goBrowserSessions(env: NodeJS.ProcessEnv, socketPath = '/run/hp-
       if (!session || session.expiresAt <= Date.now()) return null;
       const user = lookup(session.sub);
       if (!user || user.id !== session.sub || user.blockedAt) return null;
-      const profile = attachTelegram(user, session);
-      return { user: profile, viewerSession: viewer(req, session.token), expiresAt: () => session.expiresAt, touch: () => {} };
+      const projected = {
+        user: attachTelegram(user, session),
+        viewerSession: viewer(req, session.token),
+        expiresAt: () => session.expiresAt,
+        async touch() {
+          const tokens = [session.token];
+          const response = await call(key, socketPath, '/internal/v1/browser-session/touch', { tokens, sub: session.sub });
+          const next = parseSession(tokens, response);
+          const current = lookup(session.sub);
+          if (!next || next.sub !== session.sub || next.authenticatedAt !== session.authenticatedAt
+              || next.expiresAt < session.expiresAt || sessions.get(req) !== session
+              || !current || current.id !== session.sub || current.blockedAt) {
+            throw new Error('Session no longer available');
+          }
+          projected.user = attachTelegram(current, session);
+          session.expiresAt = next.expiresAt;
+        },
+      };
+      return projected;
     },
     read(req: Request) {
       const match = sessions.get(req);
