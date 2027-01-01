@@ -106,7 +106,34 @@ type TelegramExchange = Omit<SocialExchange, 'provider'> & { nonce: string };
 const telegramFields = ['sub', 'id', 'name', 'preferred_username', 'picture'] as const;
 type TelegramClaims = Record<typeof telegramFields[number], string>;
 
-export async function fetchTelegramProfileWithGo({
+type TelegramDirect = {
+  discovery(): Promise<{ token_endpoint: string }>;
+  post(url: string, init: RequestInit): Promise<{ id_token?: unknown }>;
+  verify(token: string, nonce: string): Promise<Record<string, unknown>>;
+};
+
+export async function fetchTelegramProfile(input: TelegramExchange, direct: TelegramDirect): Promise<Record<string, unknown> | null> {
+  if (process.env.HEARTHPULSE_GO_SOCIAL === '1') return fetchTelegramProfileWithGo(input);
+  const { token_endpoint } = await direct.discovery();
+  const basicAuth = Buffer.from(`${input.clientId}:${input.clientSecret}`).toString('base64');
+  const data = await direct.post(token_endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: `Basic ${basicAuth}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: input.code,
+      redirect_uri: input.redirectUri,
+      client_id: input.clientId,
+      code_verifier: input.codeVerifier,
+    }),
+  });
+  return direct.verify(String(data.id_token || ''), input.nonce);
+}
+
+async function fetchTelegramProfileWithGo({
   code, codeVerifier, clientId, clientSecret, redirectUri, nonce,
 }: TelegramExchange): Promise<TelegramClaims | null> {
   if (redirectUri !== 'https://hearthpulse.net/api/auth/telegram/callback' || !/^[a-zA-Z0-9_-]{32}$/.test(nonce)) return null;
