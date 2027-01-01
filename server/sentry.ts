@@ -4,7 +4,7 @@ import {
   boundedSampleRate,
   redactSentryEvent,
   redactSentryMetric,
-} from '../src/telemetry/sentryPrivacy.js';
+} from '../shared/sentryPrivacy.js';
 import {
   type ServerWebVitalContext,
   type ServerWebVitalMetric,

@@ -643,3 +643,8 @@ keyword list is enforced in `tests/minion-board-model.test.ts`).
 `/og/replay/<id>/` consume the same shared model and vector geometry via
 `apps/public-web/lib/embedMinionBoard.ts` and
 `apps/public-web/lib/ogMinionBoard.tsx`.
+
+## Shared contracts and dependency ownership
+
+`shared/sentryPrivacy.ts` supplies the same redaction and sampling rules to
+server telemetry and browser Web Vitals. SDK initialization stays in each runtime.

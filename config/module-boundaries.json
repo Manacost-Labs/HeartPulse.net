@@ -1492,7 +1492,7 @@
     "missingPublicEntry": 0,
     "internalImport": 0,
     "moduleLegacyImport": 5,
-    "runtimeCrossing": 2,
+    "runtimeCrossing": 1,
     "typeCycle": 1
   },
   "exceptions": {
@@ -1547,14 +1547,6 @@
         "kind": "runtime",
         "owner": "web-platform",
         "reason": "The legacy SEO route temporarily reuses related-card presentation data from the client feature tree.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/sentry.ts",
-        "target": "src/telemetry/sentryPrivacy.ts",
-        "kind": "runtime",
-        "owner": "observability",
-        "reason": "Server telemetry temporarily reuses privacy scrubbing that has not yet moved to a runtime-neutral shared contract.",
         "expiresOn": "2026-12-31"
       }
     ],
