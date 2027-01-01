@@ -1,59 +1,30 @@
 import { createHash } from 'node:crypto';
-import type {
-  ConstructedArchetypeAnalysis,
-  ConstructedArchetypeCatalog,
-  ConstructedArchetypeFormat,
-  ConstructedArchetypeHistoryPoint,
-  ConstructedArchetypeItem,
-} from '../constructedArchetypes/public.js';
-import { createStandardMetaEnvelope } from '../../standardMetaDataset.js';
+import type { ConstructedArchetypeItem } from '../constructedArchetypes/public.js';
+import {
+  MIN_GAMES,
+  PERIOD_MAP,
+  RANK_MAP,
+  type PublicMetaSlice,
+  type PublicMetaStatisticsFormat,
+  type PublicMetaStatisticsPeriod,
+  type PublicMetaStatisticsRank,
+  type PublicMetaStatisticsSource,
+  type SourcePeriod,
+} from './metaSource.js';
 import {
   createPublicResourceLinks,
   type PublicArchetypeLinks,
   type PublicResourceLinkOptions,
 } from './resourceLinks.js';
 
-export type PublicMetaStatisticsFormat = 'standard' | 'wild';
-export type PublicMetaStatisticsRank =
-  | 'all'
-  | 'diamond'
-  | 'diamond_4_1'
-  | 'diamond_to_legend'
-  | 'legend'
-  | 'top_5000'
-  | 'top_1000'
-  | 'top_500'
-  | 'top_100';
-export type PublicMetaStatisticsPeriod = '1d' | '3d' | '7d' | '14d' | 'patch';
+export type {
+  PublicMetaStatisticsFormat,
+  PublicMetaStatisticsPeriod,
+  PublicMetaStatisticsRank,
+  PublicMetaStatisticsSource,
+} from './metaSource.js';
 
 type JsonRecord = Record<string, unknown>;
-
-export type PublicMetaStatisticsSource = {
-  loadMeta: (
-    format: PublicMetaStatisticsFormat,
-    rank: SourceRank,
-    period: SourcePeriod,
-    coin: 'any_player',
-    minGames: MinimumGames,
-  ) => Promise<unknown>;
-  loadCatalog: (format: ConstructedArchetypeFormat) => Promise<ConstructedArchetypeCatalog>;
-  loadHistory: (
-    format: ConstructedArchetypeFormat,
-    archetype: string,
-  ) => Promise<ConstructedArchetypeHistoryPoint[]>;
-  loadAnalysis: (
-    format: ConstructedArchetypeFormat,
-    archetype: string,
-  ) => Promise<ConstructedArchetypeAnalysis | null>;
-};
-
-type PublicMetaSlice = {
-  format: PublicMetaStatisticsFormat;
-  rank: PublicMetaStatisticsRank;
-  sourceRank: SourceRank;
-  period: PublicMetaStatisticsPeriod;
-  minGames: MinimumGames;
-};
 
 type PublicMetaArchetype = {
   archetypeId: string;
@@ -106,29 +77,6 @@ const RANKS = new Set<PublicMetaStatisticsRank>([
   'top_1000',
 ]);
 const PERIODS = new Set<PublicMetaStatisticsPeriod>(['1d', '3d', '7d', '14d', 'patch']);
-const MIN_GAMES = [100, 250, 500, 1000, 2500, 5000] as const;
-const RANK_MAP = {
-  all: 'all',
-  diamond: 'diamond_all',
-  diamond_4_1: 'diamond',
-  diamond_to_legend: 'diamond_legend',
-  legend: 'legend',
-  top_5000: 'top_5k',
-  top_1000: 'top_legend',
-  top_500: 'top_500',
-  top_100: 'top_100',
-} as const satisfies Record<PublicMetaStatisticsRank, string>;
-const PERIOD_MAP = {
-  '1d': 'past_day',
-  '3d': 'past_3_days',
-  '7d': 'past_week',
-  '14d': 'past_2_weeks',
-} as const satisfies Record<Exclude<PublicMetaStatisticsPeriod, 'patch'>, string>;
-
-type SourceRank = (typeof RANK_MAP)[keyof typeof RANK_MAP];
-type SourcePeriod = (typeof PERIOD_MAP)[keyof typeof PERIOD_MAP] | `patch_${string}`;
-type MinimumGames = (typeof MIN_GAMES)[number];
-
 const ARCHETYPE_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,89}$/;
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;
@@ -373,13 +321,13 @@ export function createPublicMetaStatistics(
         ? cachedPatch.period
         : 'past_day';
       if (sourcePeriod === 'past_day') {
-        const discovery = createStandardMetaEnvelope(await source.loadMeta(
+        const discovery = await source.loadMeta(
           slice.format,
           slice.sourceRank,
           'past_day',
           'any_player',
           slice.minGames,
-        ));
+        );
         const patch = discovery.data.currentPatchPeriod;
         if (!isPatchPeriod(patch)) throw new Error('Current patch meta is unavailable');
         sourcePeriod = patch;
@@ -391,13 +339,13 @@ export function createPublicMetaStatistics(
     } else {
       sourcePeriod = PERIOD_MAP[slice.period];
     }
-    return createStandardMetaEnvelope(await source.loadMeta(
+    return source.loadMeta(
       slice.format,
       slice.sourceRank,
       sourcePeriod,
       'any_player',
       slice.minGames,
-    ));
+    );
   };
 
   const findArchetype = async (format: PublicMetaStatisticsFormat, slug: string) => {
