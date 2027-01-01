@@ -12,6 +12,12 @@ type User = { id: string };
 type Cipher = { encrypt(value: string): string; decrypt(value: string): string | null };
 type Connection = { user_id: string; patreon_user_id: string; access_token_ciphertext: string; refresh_token_ciphertext: string; token_expires_at: number };
 
+function sameAuthorization(a: Connection | undefined, b: Connection | undefined) {
+  return a?.patreon_user_id === b?.patreon_user_id &&
+    a?.access_token_ciphertext === b?.access_token_ciphertext &&
+    a?.refresh_token_ciphertext === b?.refresh_token_ciphertext;
+}
+
 export function createPatreonSubscriptionService(input: {
   database: () => DatabaseSync;
   client: PatreonClient | null;
@@ -21,6 +27,8 @@ export function createPatreonSubscriptionService(input: {
   allEntitlements: () => Record<string, boolean>;
   emptyEntitlements: () => Record<string, boolean>;
 }) {
+  // Overlapping checks must share the same rotating credential and the resulting snapshot.
+  const rotations = new Map<string, { expected: Connection; pending: Promise<Record<string, unknown>> }>();
   const connectionFor = (userId: string) => input.database().prepare(`SELECT user_id, patreon_user_id, access_token_ciphertext, refresh_token_ciphertext, token_expires_at FROM patreon_connections WHERE user_id = ? LIMIT 1`).get(userId) as Connection | undefined;
   const subjectFor = (userId: string): string | null => {
     const row = input.database().prepare('SELECT patreon_user_id FROM patreon_connections WHERE user_id = ?').get(userId);
@@ -34,9 +42,9 @@ export function createPatreonSubscriptionService(input: {
     const refresh = input.cipher.encrypt(token.refreshToken);
     const result = input.database().prepare(`UPDATE patreon_connections SET access_token_ciphertext = ?,
       refresh_token_ciphertext = ?, token_expires_at = ?, updated_at = ?
-      WHERE user_id = ? AND patreon_user_id = ? AND refresh_token_ciphertext = ?`).run(
+      WHERE user_id = ? AND patreon_user_id = ? AND refresh_token_ciphertext = ? AND access_token_ciphertext = ?`).run(
       access, refresh, token.expiresAt, new Date().toISOString(),
-      connection.user_id, connection.patreon_user_id, connection.refresh_token_ciphertext,
+      connection.user_id, connection.patreon_user_id, connection.refresh_token_ciphertext, connection.access_token_ciphertext,
     );
     if (result.changes !== 1) return false;
     connection.access_token_ciphertext = access;
@@ -59,19 +67,31 @@ export function createPatreonSubscriptionService(input: {
     },
     /** Resolve at the write boundary, after other providers and ownership checks finish. */
     async checkSubscription(user: User) {
-      const expected = connectionFor(user.id);
-      const detail = await check(user, expected);
+      const { expected, pending } = startCheck(user);
+      const detail = await pending;
       return () => {
-        const current = connectionFor(user.id);
-        if (current?.patreon_user_id !== expected?.patreon_user_id ||
-            current?.access_token_ciphertext !== expected?.access_token_ciphertext ||
-            current?.refresh_token_ciphertext !== expected?.refresh_token_ciphertext) {
+        if (!sameAuthorization(connectionFor(user.id), expected)) {
           throw new Error('Patreon authorization changed');
         }
         return detail;
       };
     },
   };
+
+  function startCheck(user: User) {
+    const expected = connectionFor(user.id);
+    const existing = rotations.get(user.id);
+    if (existing && sameAuthorization(expected, existing.expected)) return existing;
+    const pending = check(user, expected);
+    if (!expected || expected.token_expires_at > Date.now()) return { expected, pending };
+    const rotation = { expected, pending };
+    rotations.set(user.id, rotation);
+    const clear = () => {
+      if (rotations.get(user.id) === rotation) rotations.delete(user.id);
+    };
+    void pending.then(clear, clear);
+    return rotation;
+  }
 
   async function check(user: User, connection: Connection | undefined): Promise<Record<string, unknown>> {
     if (!input.client || !input.cipher) {

@@ -136,11 +136,18 @@ async function checkReauthorization() {
   try {
     for (strict of [false, true]) {
       let release!: (response: Response) => void;
-      const delayed = new Promise<Response>(resolve => { release = resolve; });
+      let exchanges = 0;
+      let delayed = new Promise<Response>(resolve => { release = resolve; });
       globalThis.fetch = async (url, init) => {
         if (String(url).startsWith(base + '/')) return original(url, init);
         assert.equal(new URL(String(url)).origin, 'https://www.patreon.com');
-        if (init?.method === 'POST') return delayed;
+        if (init?.method === 'POST') {
+          exchanges++;
+          return (await delayed).clone();
+        }
+        if (exchanges === 1 && String(new Headers(init?.headers).get('authorization')) === 'Bearer active') {
+          return Response.json({ data: { id: 'same' }, included: [] });
+        }
         return Response.json({ data: { id: 'same' }, included: [{
           id: 'm', type: 'member', attributes: { patron_status: 'active_patron' },
           relationships: { campaign: { data: { id: 'campaign' } }, currently_entitled_tiers: { data: [{ id: 'paid' }] } },
@@ -149,6 +156,32 @@ async function checkReauthorization() {
       link('expired', 1);
       const key = await owners.currentBinding(owner.id);
       assert.ok(key);
+      const run = subscriptionRefreshes<void>();
+      cache(key, { ...paidStatus, hasAccess: false });
+      const forced = () => run(owner.id, key, true, async assertCurrent => {
+        const resolvePatreon = await service.checkSubscription(owner);
+        assertCurrent();
+        const patreon = resolvePatreon();
+        assert.equal(patreon.hasAccess, false);
+        const boosty = { hasAccess: true };
+        cache(key, { ...paidStatus, hasAccess: boosty.hasAccess, boosty, patreon });
+      });
+      const both = Promise.allSettled([forced(), forced()]);
+      await new Promise(resolve => setImmediate(resolve));
+      release(Response.json({ access_token: 'active', refresh_token: 'rotated', expires_in: 3600 }));
+      const results = await both;
+      assert.deepEqual(results.map(r => r.status), ['rejected', 'fulfilled']);
+      assert.equal(exchanges, 1);
+      const stored = database.prepare('SELECT boosty_json, has_access FROM subscriptions WHERE user_id = ?').get(owner.id);
+      assert.equal(stored?.has_access, 1);
+      assert.equal(JSON.parse(String(stored?.boosty_json)).hasAccess, true);
+      assert.equal(database.prepare('SELECT refresh_token_ciphertext FROM patreon_connections').get()?.refresh_token_ciphertext, 'rotated');
+      const game = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+      assert.equal((await game.json()).unlimited, true);
+      assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+
+      delayed = new Promise<Response>(resolve => { release = resolve; });
+      link('expired-again', 1);
       const update = async () => {
         const detail = (await service.checkSubscription(owner))();
         cache(key, { ...paidStatus, hasAccess: detail.hasAccess === true, patreon: detail });
