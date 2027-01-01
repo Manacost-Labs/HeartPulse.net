@@ -56,6 +56,24 @@ export function subscriptionOwners<T extends Owner>(
   return { subscriptionOwner, currentSubscriptionOwner, currentBinding, ecosystemOwner };
 }
 
+// A forced refresh supersedes every older writer for this account, even after it finishes.
+// Ordinary requests can share work only for the same provider binding.
+export function subscriptionRefreshes<S>() {
+  const active = new Map<string, { binding: string; result: Promise<S> }>();
+  return (id: string, binding: string, force: boolean, refresh: (assertCurrent: () => void) => Promise<S>) => {
+    const pending = active.get(id);
+    if (!force && pending?.binding === binding) return pending.result;
+    const assertCurrent = () => {
+      if (active.get(id)?.result !== result) throw new Error('Subscription refresh superseded');
+    };
+    const result: Promise<S> = Promise.resolve().then(() => refresh(assertCurrent)).finally(() => {
+      if (active.get(id)?.result === result) active.delete(id);
+    });
+    active.set(id, { binding, result });
+    return result;
+  };
+}
+
 /** Only a current, owner-matched cache can answer a subscription query. */
 export async function boundSubscription<T extends Owner, S extends { stale: boolean }>(
   id: string, resolve: (id: string) => Promise<T | null>,

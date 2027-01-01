@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import { createPatreonSubscriptionService } from '../server/patreonSubscription.js';
-import { boundSubscription, usageSection, bindingOf, subscriptionOwners } from '../server/app/goSubscriptions.js';
+import { subscriptionRefreshes, boundSubscription, usageSection, bindingOf, subscriptionOwners } from '../server/app/goSubscriptions.js';
 import { writeSubscriptionCacheRow } from '../server/modules/subscription/public.js';
 import type { ApplicationAuthManager, ApplicationToken } from '../server/modules/applicationAuth/public.js';
 import {
@@ -85,6 +85,40 @@ async function subscription(id: string) {
   }, refresh);
 }
 let strict = true;
+async function checkLateRefresh() {
+  const run = subscriptionRefreshes<typeof paidStatus>();
+  const binding = await owners.currentBinding(owner.id);
+  assert.ok(binding);
+  for (strict of [false, true]) {
+    const key = strict ? binding : owner.id;
+    let release!: () => void;
+    const stalled = new Promise<void>(resolve => { release = resolve; });
+    const first = run(owner.id, key, true, async assertCurrent => {
+      await stalled;
+      assertCurrent();
+      const failed = { ...paidStatus, hasAccess: false, boosty: { stale: true } };
+      cache(binding, failed);
+      return failed;
+    });
+    const paid = async (assertCurrent: () => void) => {
+      assertCurrent();
+      cache(binding, paidStatus);
+      return paidStatus;
+    };
+    // A forced retry finishes after the confirmation response but before the first provider returns.
+    await run(owner.id, key, true, paid);
+    release();
+    await assert.rejects(first, /superseded/);
+    const response = await claim('paid', { feature: BG_POOL_STATS, gameId: randomUUID() });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).unlimited, true);
+    assert.equal(repository.used('paid', '2026-11-02', BG_POOL_STATS), 0);
+    assert.equal(database.prepare('SELECT has_access FROM subscriptions').get()?.has_access, 1);
+    const ordinary = run(owner.id, key, false, paid);
+    assert.equal(run(owner.id, key, false, async () => assert.fail('duplicate')), ordinary);
+    await ordinary;
+  }
+}
 async function checkReauthorization() {
   const service = createPatreonSubscriptionService({
     database: () => database, client: { clientId: 'fixture', clientSecret: 'fixture' },
@@ -255,6 +289,7 @@ try {
   assert.equal(((await (await claim('paid', replay)).json()) as Claim).unlimited, true);
 
   await checkReauthorization();
+  await checkLateRefresh();
 
   // The next UTC day starts again; old claims are pruned after a week.
   clock += 86_400_000;

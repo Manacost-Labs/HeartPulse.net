@@ -1,4 +1,4 @@
-import { subscriptionOwners, bindingOf, validBoostyAccess, boundSubscription, usageSection } from './app/goSubscriptions.js';
+import { subscriptionRefreshes, subscriptionOwners, bindingOf, validBoostyAccess, boundSubscription, usageSection } from './app/goSubscriptions.js';
 import { updateGoProfile } from './app/goProfile.js';
 import { goBrowserSessions } from './app/goBrowserSession.js';
 import { ensureAccountColumns } from './app/accountColumns.js';
@@ -3262,7 +3262,7 @@ function deriveStoredEntitlements(
   return emptyEntitlements();
 }
 
-const subscriptionRefreshInFlight = new Map<string, Promise<SubscriptionStatus>>();
+const runSubscriptionRefresh = subscriptionRefreshes<SubscriptionStatus>();
 
 function activeManualSubscriptionGrant(userId: string): { grantedBy: string; grantedAt: string; expiresAt: string | null } | null {
   const row = dbGet<any>(`
@@ -3581,7 +3581,7 @@ function savePatreonAuthorization(user: AdminUser, authorization: PatreonAuthori
 function provisionPatreonLogin(authorization: PatreonAuthorization): { user: AdminUser; token: string } | null {
   return provisionPatreonAccount({ authorization, database: db, loadStore: loadAuthStore, saveStore: saveAuthStore, createSession: createAuthSession, identityOwner, sha256, hashSecret }) as { user: AdminUser; token: string } | null;
 }
-async function refreshSubscriptionForUserNow(user: AdminUser): Promise<SubscriptionStatus> {
+async function refreshSubscriptionForUserNow(user: AdminUser, assertCurrent: () => void): Promise<SubscriptionStatus> {
   const previous = readSubscriptionStatus(user.id, user);
   const [rawBoosty, rawTelegram, resolvePatreon] = await Promise.all([
     checkBoostySubscription(goSessions ? { ...user, email: user.boostyEmail ?? '' } : user),
@@ -3591,6 +3591,7 @@ async function refreshSubscriptionForUserNow(user: AdminUser): Promise<Subscript
   if (goSessions && bindingOf(await subscriptionOwner(user)) !== bindingOf(user)) {
     throw new Error('Subscription owner changed');
   }
+  assertCurrent();
   const boosty = applyBoostyGracePeriod(rawBoosty, previous);
   const telegram = normalizeTelegramSubscriptionDetail(rawTelegram);
   const patreon = normalizePatreonSubscriptionDetail(resolvePatreon());
@@ -3638,15 +3639,11 @@ async function currentSubscription(id: string) {
 async function refreshSubscriptionForUser(user: AdminUser, force = false): Promise<SubscriptionStatus> {
   const owner = await subscriptionOwner(user);
   const key = goSessions ? bindingOf(owner) : owner.id;
-  if (force) return refreshSubscriptionForUserNow(owner);
-  const cached = readSubscriptionStatus(owner.id, owner);
-  if (cached && !cached.stale) return cached;
-  const pending = subscriptionRefreshInFlight.get(key);
-  if (pending) return pending;
-  const promise = refreshSubscriptionForUserNow(owner)
-    .finally(() => subscriptionRefreshInFlight.delete(key));
-  subscriptionRefreshInFlight.set(key, promise);
-  return promise;
+  if (!force) {
+    const cached = readSubscriptionStatus(owner.id, owner);
+    if (cached && !cached.stale) return cached;
+  }
+  return runSubscriptionRefresh(owner.id, key, force, assertCurrent => refreshSubscriptionForUserNow(owner, assertCurrent));
 }
 
 async function refreshSubscriptionAfterTelegramAuth(user: AdminUser): Promise<void> {
