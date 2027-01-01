@@ -1493,7 +1493,7 @@
     "internalImport": 0,
     "moduleLegacyImport": 5,
     "runtimeCrossing": 0,
-    "typeCycle": 1
+    "typeCycle": 0
   },
   "exceptions": {
     "missingPublicEntry": [],
@@ -1541,42 +1541,6 @@
       }
     ],
     "runtimeCrossing": [],
-    "typeCycle": [
-      {
-        "source": "src/features/HsReplayDeckList.tsx",
-        "target": "src/features/hsReplayDeckPreviewInteractions.ts",
-        "kind": "type-cycle",
-        "nodes": [
-          "src/features/HsReplayDeckList.tsx",
-          "src/features/HsReplayDeckPreviewController.tsx",
-          "src/features/hsReplayDeckPreviewInteractions.ts"
-        ],
-        "edges": [
-          {
-            "source": "src/features/HsReplayDeckList.tsx",
-            "target": "src/features/HsReplayDeckPreviewController.tsx",
-            "kind": "runtime"
-          },
-          {
-            "source": "src/features/HsReplayDeckPreviewController.tsx",
-            "target": "src/features/HsReplayDeckList.tsx",
-            "kind": "type"
-          },
-          {
-            "source": "src/features/HsReplayDeckPreviewController.tsx",
-            "target": "src/features/hsReplayDeckPreviewInteractions.ts",
-            "kind": "runtime"
-          },
-          {
-            "source": "src/features/hsReplayDeckPreviewInteractions.ts",
-            "target": "src/features/HsReplayDeckList.tsx",
-            "kind": "type"
-          }
-        ],
-        "owner": "web-platform",
-        "reason": "Preview orchestration and interactions import list-owned types while the list imports the controller at runtime.",
-        "expiresOn": "2026-12-31"
-      }
-    ]
+    "typeCycle": []
   }
 }

@@ -1,5 +1,5 @@
 import type { StandardMetaClass } from '../../../shared/standardMetaContract';
-import type { HsReplayDeckCard } from '../HsReplayDeckList';
+import type { HsReplayDeckCard } from '../hsReplayDeckCard';
 import {
   STANDARD_META_CLASS_COLORS, STANDARD_META_NEUTRAL_COLOR, STANDARD_META_TIER_FLOORS, type StandardMetaTier,
 } from '../standardMetaClassModel';

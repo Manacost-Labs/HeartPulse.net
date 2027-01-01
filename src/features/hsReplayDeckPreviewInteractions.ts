@@ -1,6 +1,6 @@
 import type { CardPreviewTarget } from './CardPreviewTooltip';
 import type { CardPreviewSheetCard } from './CardPreviewSheet';
-import type { HsReplayDeckCard } from './HsReplayDeckList';
+import type { HsReplayDeckCard } from './hsReplayDeckCard';
 
 export type DeckPreviewInteractionOptions = {
   container: HTMLElement;

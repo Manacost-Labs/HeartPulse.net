@@ -651,3 +651,7 @@ server telemetry and browser Web Vitals. SDK initialization stays in each runtim
 
 `shared/constructedRelatedCards.ts` normalizes related cards for both the SEO
 route and the card view. It accepts localized groups and legacy wiki rows.
+
+The list, preview controller and interaction handlers import their card type
+from `src/features/hsReplayDeckCard.ts`. The list still loads the preview
+controller on demand.

@@ -1,5 +1,6 @@
 import { StrictMode, useState } from 'react';
-import HsReplayDeckList, { type HsReplayDeckCard } from '../../src/features/HsReplayDeckList';
+import type { HsReplayDeckCard } from '../../src/features/hsReplayDeckCard';
+import HsReplayDeckList from '../../src/features/HsReplayDeckList';
 
 const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 

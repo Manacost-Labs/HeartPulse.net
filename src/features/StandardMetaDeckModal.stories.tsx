@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { DeckModal } from './StandardMetaDeckModal';
-import type { HsReplayDeckCard } from './HsReplayDeckList';
+import type { HsReplayDeckCard } from './hsReplayDeckCard';
 
 const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 const deckCards: HsReplayDeckCard[] = Array.from({ length: 15 }, (_, index) => ({
