@@ -1109,6 +1109,11 @@ function verifySecret(secret: string, stored: string): boolean {
 const goSessions = goBrowserSessions(process.env);
 let ecosystemDb: DatabaseSync | null = null;
 
+function initializeLegacyAccounts(database: DatabaseSync) {
+  migrateLegacyAuthStore(database);
+  syncKhaVipProfiles(database);
+}
+
 function db(): DatabaseSync {
   if (ecosystemDb) return ecosystemDb;
   mkdirSync(ECOSYSTEM_DIR, { recursive: true });
@@ -1374,10 +1379,7 @@ function db(): DatabaseSync {
   ensurePublicProfileSchema(ecosystemDb, { preferredUserIds: [...ADMIN_USER_IDS] });
   const manualGrantColumns = new Set((ecosystemDb.prepare('PRAGMA table_info(manual_subscription_grants)').all() as any[]).map(row => String(row.name)));
   if (!manualGrantColumns.has('expires_at')) ecosystemDb.exec('ALTER TABLE manual_subscription_grants ADD COLUMN expires_at TEXT');
-  if (!goSessions) {
-    migrateLegacyAuthStore(ecosystemDb);
-    syncKhaVipProfiles(ecosystemDb);
-  }
+  if (!goSessions) initializeLegacyAccounts(ecosystemDb);
   syncExistingMailingContacts(ecosystemDb);
   return ecosystemDb;
 }

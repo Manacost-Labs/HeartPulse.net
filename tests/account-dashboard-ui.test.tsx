@@ -548,6 +548,7 @@ test('Go providers only accept a deliberate same-site POST from the dashboard', 
     patreonLinkUrl="" social={{ providers, linked: new Set(['yandex']) }} />);
   assert.match(html, /<form[^>]*action="\/api\/auth\/google\/link-start\?dashboard=1"/);
   assert.match(html, /<form[^>]*method="post"/i);
+  assert.match(html, /aria-label="Привязать Google"/);
   assert.doesNotMatch(html, /other\.invalid|yandex\/link-start/);
 });
 
@@ -557,5 +558,6 @@ test('Patreon linking uses the fixed POST handler in Go mode', () => {
     subscription={subscription({ patreon: { configured: true } })} patreonLinkUrl={patreonLinkUrl} />);
   assert.match(markup, /<form[^>]*action="\/api\/auth\/patreon\/link-start"/);
   assert.match(markup, /method="post"/);
+  assert.match(markup, /aria-label="Подключить Patreon"/);
   assert.doesNotMatch(markup, /href="\/api\/auth\/patreon/);
 });
