@@ -69,7 +69,8 @@ const run = async (want: number, cookie = 'old=expired; old=here') => {
 try {
   assert.deepEqual(await run(200, '__Host-login=%; old=here'), { guest: true });
   assert.deepEqual(await run(200, '__Host-login=expired; __Host-login=here'), { guest: true });
-  for (const path of ['/api/auth/login', '/api/Auth/Logout/', '/identity/token', '/api/account/sessions/revoke-others']) {
+  for (const path of ['/api/auth/login', '/api/Auth/Logout/', '/identity/token', '/api/account/sessions/revoke-others',
+    '/api/subscription/email/request', '/api/subscription/email/confirm/']) {
     const response = await fetch('http://127.0.0.1:' + address.port + path, { method: 'POST' });
     assert.equal(response.status, 503);
   }

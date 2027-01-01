@@ -91,6 +91,15 @@ function secureUrl(value: string): URL {
 }
 
 export function validateIdentityOptions(options: BrowserIdentityOptions): void {
+  validateIdentityClients(options);
+  if (!options.cookieKeys.length || options.cookieKeys.some((key) => key.length < 43)
+    || !options.signingKeys.keys.length || options.encryptionKey.byteLength !== 32) {
+    throw new Error('Explicit persistent identity keys required');
+  }
+}
+
+export function validateIdentityClients(options: Pick<BrowserIdentityOptions,
+  'issuer' | 'deployment' | 'allowStagingClient' | 'clients'>): void {
   const issuer = secureUrl(options.issuer);
   const production = options.deployment === 'production';
   if (options.allowStagingClient && !production) throw new Error('Staging bridge requires production identity');
@@ -99,10 +108,6 @@ export function validateIdentityOptions(options: BrowserIdentityOptions): void {
     || (!production && issuer.hostname === 'hearthpulse.net')
     || production !== (options.issuer === 'https://hearthpulse.net/identity')) {
     throw new Error('Identity issuer does not match deployment');
-  }
-  if (!options.cookieKeys.length || options.cookieKeys.some((key) => key.length < 43)
-    || !options.signingKeys.keys.length || options.encryptionKey.byteLength !== 32) {
-    throw new Error('Explicit persistent identity keys required');
   }
   const ids = new Set<string>();
   if (!options.clients.length) throw new Error('At least one static identity client required');
@@ -114,7 +119,7 @@ export function validateIdentityOptions(options: BrowserIdentityOptions): void {
     const productionReader = production
       && client.id === READER_PRODUCTION_CLIENT_ID && client.redirectUri === READER_PRODUCTION_CALLBACK;
     const studio = production && isExactStudioClient(client);
-    if (!client.id || ids.has(client.id) || client.secret.length < 43
+    if (!client.id || ids.has(client.id) || typeof client.secret !== 'string' || client.secret.length < 43
       || (url.pathname !== '/reader-auth/callback' && !studio) || url.port
       || (!production && productionHost)
       || (production && !productionReader && !stagingBridge && !studio)) {

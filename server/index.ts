@@ -1106,6 +1106,7 @@ function verifySecret(secret: string, stored: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
+const goSessions = goBrowserSessions(process.env);
 let ecosystemDb: DatabaseSync | null = null;
 
 function db(): DatabaseSync {
@@ -1373,8 +1374,10 @@ function db(): DatabaseSync {
   ensurePublicProfileSchema(ecosystemDb, { preferredUserIds: [...ADMIN_USER_IDS] });
   const manualGrantColumns = new Set((ecosystemDb.prepare('PRAGMA table_info(manual_subscription_grants)').all() as any[]).map(row => String(row.name)));
   if (!manualGrantColumns.has('expires_at')) ecosystemDb.exec('ALTER TABLE manual_subscription_grants ADD COLUMN expires_at TEXT');
-  migrateLegacyAuthStore(ecosystemDb);
-  syncKhaVipProfiles(ecosystemDb);
+  if (!goSessions) {
+    migrateLegacyAuthStore(ecosystemDb);
+    syncKhaVipProfiles(ecosystemDb);
+  }
   syncExistingMailingContacts(ecosystemDb);
   return ecosystemDb;
 }
@@ -3099,7 +3102,6 @@ function resumeNewsletterCampaigns() {
   for (const row of rows) void runNewsletterCampaign(String(row.id));
 }
 
-const goSessions = goBrowserSessions(process.env);
 
 function authTokenCandidatesFromReq(req: import('express').Request): string[] {
   return authTokenCandidates({
@@ -3848,7 +3850,7 @@ async function resolveArticlePublishedDate(rawUrl: unknown, title?: unknown): Pr
 }
 
 async function refreshAllSubscriptions() {
-  syncKhaVipProfiles(db());
+  if (!goSessions) syncKhaVipProfiles(db());
   const store = loadAuthStore();
   for (const user of store.users) {
     try {
@@ -8602,6 +8604,20 @@ app.use('/api', createAuthProfileRouter({
   },
   authenticate: userAuth,
   updateProfile: (userId: string, patch: AuthProfilePatch) => {
+    if (goSessions) {
+      const updated = db().prepare(`
+        UPDATE users SET country=coalesce(?,country), newsletter_opt_in=coalesce(?,newsletter_opt_in),
+          contact_vk_url=coalesce(?,contact_vk_url), contact_telegram=coalesce(?,contact_telegram),
+          contact_email=coalesce(?,contact_email), updated_at=? WHERE id=? AND coalesce(blocked_at,'')=''
+      `).run(patch.country ?? null, patch.newsletterOptIn === undefined ? null : Number(patch.newsletterOptIn),
+        patch.contactVkUrl ?? null, patch.contactTelegram ?? null, patch.contactEmail ?? null,
+        new Date().toISOString(), userId);
+      const current = updated.changes ? findAuthUserById(userId) : null;
+      if (current && patch.newsletterOptIn !== undefined) {
+        updateMailingConsent(current, patch.newsletterOptIn, 'profile-preference');
+      }
+      return current;
+    }
     const store = loadAuthStore();
     const user = store.users.find(item => item.id === userId);
     if (!user) return null;

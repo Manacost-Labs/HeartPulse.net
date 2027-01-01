@@ -84,6 +84,8 @@ async function resolve(tokens: string[], key: string, socketPath: string): Promi
 // Reject accidental delivery to the legacy issuer during the switch. Reader
 // permissions and entitlements still belong to the application.
 function belongsToIdentity(path: string) {
+  // Legacy Boosty confirmation rewrites the primary email and all SQLite sessions.
+  if (/^\/api\/subscription\/email\/(?:request|confirm)\/?$/i.test(path)) return true;
   if (/^\/identity(?:\/|$)/i.test(path)) return !/^\/identity\/reader-(?:permissions|entitlements)\/?$/.test(path);
   if (/^\/api\/auth\/(?:cover|mail|kolodahs|manacost)\/(?:start|authorize|callback)\/?$/.test(path)) return false;
   if (/^\/api\/auth\/patreon\/(?:start|link-start|callback)$/.test(path)) return false;
