@@ -643,3 +643,37 @@ keyword list is enforced in `tests/minion-board-model.test.ts`).
 `/og/replay/<id>/` consume the same shared model and vector geometry via
 `apps/public-web/lib/embedMinionBoard.ts` and
 `apps/public-web/lib/ogMinionBoard.tsx`.
+
+## Shared contracts and dependency ownership
+
+`shared/sentryPrivacy.ts` supplies the same redaction and sampling rules to
+server telemetry and browser Web Vitals. SDK initialization stays in each runtime.
+
+`shared/constructedRelatedCards.ts` normalizes related cards for both the SEO
+route and the card view. It accepts localized groups and legacy wiki rows.
+
+The list, preview controller and interaction handlers import their card type
+from `src/features/hsReplayDeckCard.ts`. The list still loads the preview
+controller on demand.
+
+`server.publicApi` and the unversioned card image route use the ID validator
+and responder contract from `server.constructedCards` via its public entry.
+Composition supplies the stream responder. Each route keeps its own allowed
+variants, authorization and cache policy.
+
+`server.constructedArchetypes` owns the catalog and build contracts. Deck
+statistics consume these types through the public entry and retain the original
+catalog object for caching. Legacy routes re-export the same definitions.
+
+Meta statistics read history and analysis contracts from the same archetype
+entry. The analysis model references only the public `CatalogCardMedia` type
+from `server.constructedCards`. The route still supplies the actual media.
+
+The public meta adapter derives its source request types from the rank,
+period and minimum-games mappings. Patch discovery must return a patch period
+before the adapter can request that slice.
+
+`server/app/registerPublicApi.ts` validates every raw meta response with
+`createStandardMetaEnvelope` before handing it to the public API. The module
+receives only a typed view of the validated dataset. All module import,
+runtime crossing and type cycle exception budgets are zero.

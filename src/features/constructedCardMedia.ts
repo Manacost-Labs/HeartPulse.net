@@ -10,7 +10,7 @@ import { CONSTRUCTED_CARD_IMAGE_VERSION } from './constructedCardImageVersion';
 import type {
   ConstructedRelatedCard,
   ConstructedRelatedCardGroup,
-} from './constructedRelatedCards';
+} from '../../shared/constructedRelatedCards.js';
 
 export type ConstructedCardSound = {
   id: string;

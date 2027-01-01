@@ -6,7 +6,7 @@ import {
   webVitalLcpTarget,
   webVitalRouteTemplate,
 } from '../../shared/webVitalsDimensions';
-import { boundedSampleRate } from './sentryPrivacy';
+import { boundedSampleRate } from '../../shared/sentryPrivacy.js';
 
 let started = false;
 let flushTimer: number | null = null;

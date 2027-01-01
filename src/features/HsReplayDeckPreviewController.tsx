@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import type { CardPreviewSheetCard } from './CardPreviewSheet';
 import CardPreviewTooltip, { type CardPreviewTarget } from './CardPreviewTooltip';
-import type { HsReplayDeckCard } from './HsReplayDeckList';
+import type { HsReplayDeckCard } from './hsReplayDeckCard';
 import { bindDeckPreviewInteractions } from './hsReplayDeckPreviewInteractions';
 import './HsReplayDeckPreviewController.css';
 

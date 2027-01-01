@@ -24,3 +24,16 @@ export type {
 export { createArchetypeHsguruStatsHandler } from './hsguruStatsHandler.js';
 export type { ArchetypeTranslationRow } from './archetypeLabel.js';
 export { autoArchetypeLabel, autoLabelFields } from './autoArchetypeLabel.js';
+export type {
+  ConstructedArchetypeBuild,
+  ConstructedArchetypeCatalog,
+  ConstructedArchetypeFormat,
+  ConstructedArchetypeItem,
+  StandardMetaClassKey,
+} from './catalogContracts.js';
+export type {
+  ConstructedArchetypeAnalysis,
+  ConstructedArchetypeCardStat,
+  ConstructedArchetypeClassMatchup,
+  ConstructedArchetypeHistoryPoint,
+} from './analysisContracts.js';

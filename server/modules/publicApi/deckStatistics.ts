@@ -3,7 +3,7 @@ import type {
   ConstructedArchetypeCatalog,
   ConstructedArchetypeFormat,
   ConstructedArchetypeItem,
-} from '../../constructedArchetypeRoutes.js';
+} from '../constructedArchetypes/public.js';
 import {
   createPublicResourceLinks,
   type PublicDeckLinks,

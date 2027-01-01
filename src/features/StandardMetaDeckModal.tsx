@@ -10,7 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import ModalSurface from '../components/ModalSurface/ModalSurface';
-import HsReplayDeckList, { type HsReplayDeckCard } from './HsReplayDeckList';
+import type { HsReplayDeckCard } from './hsReplayDeckCard';
+import HsReplayDeckList from './HsReplayDeckList';
 import { LoadingBlock, LoadingSurface } from '../shared/ui/LoadingSurface';
 import '../shared/ui/LoadingSurface.css';
 import './StandardMetaModal.css';

@@ -40,7 +40,7 @@
     "server/snapshots.ts",
     "server/guides/**/*.ts",
     "server/modules/gameDataAudit/**/*.ts",
-    "src/telemetry/sentryPrivacy.ts",
+    "shared/sentryPrivacy.ts",
     "shared/arenaSynergyContract.ts",
     "shared/cardImageRepairs.ts"
   ]

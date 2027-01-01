@@ -4,7 +4,7 @@ import {
   normalizeCardImageId,
   type CardImageResponder,
   type CardImageVariant,
-} from '../../cardImageRoutes.js';
+} from '../constructedCards/public.js';
 import {
   createPublicCardCatalog,
   PublicCardQueryError,

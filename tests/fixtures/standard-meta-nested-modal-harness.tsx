@@ -1,6 +1,6 @@
 import { StrictMode, useState } from 'react';
 import { DeckModal } from '../../src/features/StandardMeta';
-import type { HsReplayDeckCard } from '../../src/features/HsReplayDeckList';
+import type { HsReplayDeckCard } from '../../src/features/hsReplayDeckCard';
 
 const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 const fullCard = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`

@@ -1,3 +1,4 @@
+import type { HsReplayDeckCard } from './hsReplayDeckCard';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import type { AppErrorKind } from '../components/appErrorRecovery';
 import { classifyAppError } from '../components/appErrorRecovery';
@@ -11,18 +12,6 @@ import { AsyncSurfaceState } from './recovery/RecoverableSurface';
 import './recovery/RecoverableSurface.css';
 import '../shared/ui/LoadingSurface.css';
 import './HsReplayDeckList.css';
-
-export type HsReplayDeckCard = {
-  id: string;
-  dbfId: number;
-  name: string;
-  cost: number;
-  rarity: string;
-  elite: boolean;
-  count: number;
-  image: string;
-  cardImage?: string;
-};
 
 type HsReplayDeckListProps = {
   cards: HsReplayDeckCard[];

@@ -1,105 +1,29 @@
-import { createArchetypeDetailHandler, type ArchetypeRankMatrix } from './modules/constructedArchetypes/public.js';
+import {
+  createArchetypeDetailHandler,
+  type ArchetypeRankMatrix,
+  type ConstructedArchetypeAnalysis,
+  type ConstructedArchetypeCatalog,
+  type ConstructedArchetypeFormat,
+  type ConstructedArchetypeHistoryPoint,
+  type ConstructedArchetypeItem,
+} from './modules/constructedArchetypes/public.js';
 import { createHash } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
-import type { StandardMetaClassKey } from './standardMetaClasses.js';
 import { resolveStandardMetaRequestPeriod } from '../shared/standardMetaPeriods.js';
-import { withCatalogCardMedia, loadCatalogCardMedia, type CatalogCardMedia } from './modules/constructedCards/public.js';
+import { withCatalogCardMedia, loadCatalogCardMedia } from './modules/constructedCards/public.js';
 export { createArchetypeCardDictionaries } from './archetypeCardDictionaries.js';
 import { DEGRADED_OPEN_ARCHETYPE_CACHE, PUBLIC_CARD_CATALOG_DEADLINE_MS, publicArchetypeDetail, readBuildsOffset, readPublicCardCatalog, withDeadline } from './publicArchetypeDetail.js';
 
-export type ConstructedArchetypeFormat = 'standard' | 'wild';
-
-export type ConstructedArchetypeBuild = {
-  deckCode: string;
-  games: number | null;
-  winrate: number | null;
-  sourceUrl: string;
-  updatedAt: string | null;
-  classKey: StandardMetaClassKey | null;
-  sampleRank: string;
-  samplePeriod: string;
-  /** `replays`: built from replays, not HSGuru deck stats. */ sampleSource?: 'stats' | 'replays';
-};
-
-export type ConstructedArchetypeItem = {
-  slug: string;
-  archetype: string;
-  archetypeLabel: string;
-  translated: boolean;
-  classKey: StandardMetaClassKey | null;
-  format: ConstructedArchetypeFormat;
-  games: number;
-  winrate: number | null;
-  popularity: number | null;
-  turns: number | null;
-  durationMinutes: number | null;
-  climbingSpeed: number | null;
-  deckCount: number;
-  builds: ConstructedArchetypeBuild[];
-  sourceUrl: string;
-};
-
-export type ConstructedArchetypeHistoryPoint = {
-  recordedAt: string;
-  games: number;
-  winrate: number | null;
-  popularity: number | null;
-  turns: number | null;
-  durationMinutes: number | null;
-  climbingSpeed: number | null;
-  /** HSGuru period of the slice (`black_empire`, `patch_36.6.3`); games accumulate within it. */
-  patch?: string | null;
-};
-
-export type ConstructedArchetypeClassMatchup = {
-  classKey: StandardMetaClassKey;
-  classLabel: string;
-  winrate: number;
-  games: number;
-  share: number | null;
-};
-
-export type ConstructedArchetypeCardStat = {
-  cardId: string | null;
-  dbfId: number | null;
-  cardName: string;
-  cost: number | null;
-  mulliganImpact: number | null;
-  mulliganCount: number;
-  drawnImpact: number | null;
-  drawnCount: number | null;
-  keptImpact: number | null;
-  keptCount: number | null;
-} & CatalogCardMedia;
-
-export type ConstructedArchetypeAnalysis = {
-  rank: 'legend';
-  period: 'past_week';
-  state: 'ok' | 'partial' | 'error';
-  updatedAt: string | null;
-  matchupsUpdatedAt: string | null;
-  cardStatsUpdatedAt: string | null;
-  sourceUrls: {
-    matchups: string;
-    cards: string;
-  };
-  classMatchups: ConstructedArchetypeClassMatchup[];
-  cardStats: ConstructedArchetypeCardStat[];
-};
-
-export type ConstructedArchetypeCatalog = {
-  format: ConstructedArchetypeFormat;
-  formatLabel: string;
-  patch: string;
-  /** HSGuru period of the catalog (`black_empire_ban`, `black_empire`, `patch_36.6.3`), null when the source omits it. */
-  period: string | null;
-  /** Periods the source can build the catalog for; the Bans window among them opens the pages. */
-  availablePeriods: string[];
-  minimumGames: number;
-  updatedAt: string | null;
-  coverage: Record<string, unknown>;
-  items: ConstructedArchetypeItem[];
-};
+export type {
+  ConstructedArchetypeAnalysis,
+  ConstructedArchetypeBuild,
+  ConstructedArchetypeCardStat,
+  ConstructedArchetypeCatalog,
+  ConstructedArchetypeClassMatchup,
+  ConstructedArchetypeFormat,
+  ConstructedArchetypeHistoryPoint,
+  ConstructedArchetypeItem,
+} from './modules/constructedArchetypes/public.js';
 
 export type ConstructedArchetypeRouterDependencies = {
   accessGuard: RequestHandler;

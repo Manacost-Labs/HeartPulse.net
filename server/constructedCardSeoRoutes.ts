@@ -12,7 +12,7 @@ import {
   normalizeConstructedRelatedCardGroups,
   type ConstructedRelatedCard,
   type ConstructedRelatedCardGroup,
-} from '../src/features/constructedRelatedCards.js';
+} from '../shared/constructedRelatedCards.js';
 import { buildEntityStructuredData } from '../shared/entitySeoStructuredData.js';
 import { constructedCardDescription, constructedCardTitle } from '../shared/entityPageTitles.js';
 

@@ -9,10 +9,25 @@ import {
   createApiKeyManager,
   createLocalBattlegroundStatisticsSource,
   createPublicApiRouter,
+  type PublicMetaStatisticsSource,
   createSqliteApiKeyRepository,
   initializePublicApiKeyRepository,
 } from '../modules/publicApi/public.js';
 import type { ConstructedCardDataService } from '../modules/constructedCards/public.js';
+import { createStandardMetaEnvelope } from '../standardMetaDataset.js';
+
+type RawMetaSource = Omit<PublicMetaStatisticsSource, 'loadMeta'> & {
+  loadMeta: (...args: Parameters<PublicMetaStatisticsSource['loadMeta']>) => Promise<unknown>;
+};
+
+export function createPublicApiMetaSource(source: RawMetaSource): PublicMetaStatisticsSource {
+  return {
+    loadMeta: async (...args) => createStandardMetaEnvelope(await source.loadMeta(...args)),
+    loadCatalog: format => source.loadCatalog(format),
+    loadHistory: (format, archetype) => source.loadHistory(format, archetype),
+    loadAnalysis: (format, archetype) => source.loadAnalysis(format, archetype),
+  };
+}
 
 type RegisterPublicApiDependencies<TAdmin> = {
   app: Application;
@@ -31,7 +46,7 @@ type RegisterPublicApiDependencies<TAdmin> = {
   accessTokens?: Parameters<typeof createPublicApiRouter>[0]['accessTokens'];
   cardCatalog?: Parameters<typeof createPublicApiRouter>[0]['cardCatalog'];
   cardStatistics?: Parameters<typeof createPublicApiRouter>[0]['cardStatistics'];
-  metaStatistics?: Parameters<typeof createPublicApiRouter>[0]['metaStatistics'];
+  metaStatistics?: RawMetaSource;
   deckStatistics?: Parameters<typeof createPublicApiRouter>[0]['deckStatistics'];
   arenaStatistics?: Parameters<typeof createPublicApiRouter>[0]['arenaStatistics'];
   battlegroundStatistics?: Parameters<typeof createPublicApiRouter>[0]['battlegroundStatistics'];
@@ -70,7 +85,7 @@ export function registerPublicApi<TAdmin>(dependencies: RegisterPublicApiDepende
     accessTokens: dependencies.accessTokens,
     cardCatalog: dependencies.cardCatalog,
     cardStatistics: dependencies.cardStatistics,
-    metaStatistics: dependencies.metaStatistics,
+    metaStatistics: dependencies.metaStatistics ? createPublicApiMetaSource(dependencies.metaStatistics) : undefined,
     deckStatistics: dependencies.deckStatistics,
     arenaStatistics: dependencies.arenaStatistics,
     battlegroundStatistics: dependencies.battlegroundStatistics

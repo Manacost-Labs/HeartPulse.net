@@ -5,7 +5,7 @@ import {
   redactSentryMetric,
   redactSentryText,
   sentryPathOnly,
-} from '../src/telemetry/sentryPrivacy.js';
+} from '../shared/sentryPrivacy.js';
 
 assert.equal(boundedSampleRate(undefined), 0);
 assert.equal(boundedSampleRate('0.05'), 0.05);

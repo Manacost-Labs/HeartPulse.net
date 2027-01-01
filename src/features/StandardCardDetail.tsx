@@ -68,7 +68,7 @@ import {
   flattenConstructedCardSounds,
   constructedRelatedCardImage,
 } from './constructedCardMedia';
-import { normalizeConstructedRelatedCardGroups, type ConstructedRelatedCardGroup } from './constructedRelatedCards';
+import { normalizeConstructedRelatedCardGroups, type ConstructedRelatedCardGroup } from '../../shared/constructedRelatedCards.js';
 import {
   constructedSpellSchoolLabel,
   constructedTribeLabel,

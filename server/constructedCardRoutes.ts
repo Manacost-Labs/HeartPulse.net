@@ -529,7 +529,7 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
       const totalFromPayload = (payload: JsonRecord): number => {
         const rawTotal = payload?.meta?.count ?? payload?.total;
         const total = Number(rawTotal);
-        if (!Number.isSafeInteger(total) || total < 0 || total > 20_000) {
+        if (!Number.isSafeInteger(total) || total < 0 || total > 30_000) {
           throw new ConstructedCardUpstreamError('Constructed deck total is invalid');
         }
         return total;

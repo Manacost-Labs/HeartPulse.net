@@ -305,7 +305,9 @@
       "purpose": "Owns archetype catalog and Standard meta slice snapshots, source validation and independently readable protected detail sections; composition injects source and enrichment ports.",
       "owner": "traditional-data",
       "publicEntry": "server/modules/constructedArchetypes/public.ts",
-      "dependencies": [],
+      "dependencies": [
+        "server.constructedCards"
+      ],
       "focusedTests": [
         "npm run test:archetypes-catalog-cache",
         "npm run test:standard-meta-cache",
@@ -460,6 +462,8 @@
       "owner": "web-platform",
       "publicEntry": "server/modules/publicApi/public.ts",
       "dependencies": [
+        "server.constructedArchetypes",
+        "server.constructedCards",
         "server.trackerIngestion",
         "server.twitchExtension"
       ],
@@ -1491,109 +1495,15 @@
   "allowlistBudgets": {
     "missingPublicEntry": 0,
     "internalImport": 0,
-    "moduleLegacyImport": 5,
-    "runtimeCrossing": 2,
-    "typeCycle": 1
+    "moduleLegacyImport": 0,
+    "runtimeCrossing": 0,
+    "typeCycle": 0
   },
   "exceptions": {
     "missingPublicEntry": [],
     "internalImport": [],
-    "moduleLegacyImport": [
-      {
-        "source": "server/modules/publicApi/deckStatistics.ts",
-        "target": "server/constructedArchetypeRoutes.ts",
-        "kind": "type",
-        "owner": "web-platform",
-        "reason": "Public deck statistics still consume route-owned archetype contract types.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/modules/publicApi/metaStatistics.ts",
-        "target": "server/constructedArchetypeRoutes.ts",
-        "kind": "type",
-        "owner": "web-platform",
-        "reason": "Public meta statistics still consume route-owned archetype contract types.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/modules/publicApi/metaStatistics.ts",
-        "target": "server/standardMetaDataset.ts",
-        "kind": "runtime",
-        "owner": "web-platform",
-        "reason": "Standard-meta envelope construction has not yet moved behind a module or shared contract.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/modules/publicApi/metaStatistics.ts",
-        "target": "shared/standardMetaContract.ts",
-        "kind": "type",
-        "owner": "web-platform",
-        "reason": "The repository-level shared directory is a temporary cross-runtime contract location not defined as platform shared by ADR 002.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/modules/publicApi/routes.ts",
-        "target": "server/cardImageRoutes.ts",
-        "kind": "runtime",
-        "owner": "web-platform",
-        "reason": "Public API image routing still delegates to the legacy card-image route implementation.",
-        "expiresOn": "2026-12-31"
-      }
-    ],
-    "runtimeCrossing": [
-      {
-        "source": "server/constructedCardSeoRoutes.ts",
-        "target": "src/features/constructedRelatedCards.ts",
-        "kind": "runtime",
-        "owner": "web-platform",
-        "reason": "The legacy SEO route temporarily reuses related-card presentation data from the client feature tree.",
-        "expiresOn": "2026-12-31"
-      },
-      {
-        "source": "server/sentry.ts",
-        "target": "src/telemetry/sentryPrivacy.ts",
-        "kind": "runtime",
-        "owner": "observability",
-        "reason": "Server telemetry temporarily reuses privacy scrubbing that has not yet moved to a runtime-neutral shared contract.",
-        "expiresOn": "2026-12-31"
-      }
-    ],
-    "typeCycle": [
-      {
-        "source": "src/features/HsReplayDeckList.tsx",
-        "target": "src/features/hsReplayDeckPreviewInteractions.ts",
-        "kind": "type-cycle",
-        "nodes": [
-          "src/features/HsReplayDeckList.tsx",
-          "src/features/HsReplayDeckPreviewController.tsx",
-          "src/features/hsReplayDeckPreviewInteractions.ts"
-        ],
-        "edges": [
-          {
-            "source": "src/features/HsReplayDeckList.tsx",
-            "target": "src/features/HsReplayDeckPreviewController.tsx",
-            "kind": "runtime"
-          },
-          {
-            "source": "src/features/HsReplayDeckPreviewController.tsx",
-            "target": "src/features/HsReplayDeckList.tsx",
-            "kind": "type"
-          },
-          {
-            "source": "src/features/HsReplayDeckPreviewController.tsx",
-            "target": "src/features/hsReplayDeckPreviewInteractions.ts",
-            "kind": "runtime"
-          },
-          {
-            "source": "src/features/hsReplayDeckPreviewInteractions.ts",
-            "target": "src/features/HsReplayDeckList.tsx",
-            "kind": "type"
-          }
-        ],
-        "owner": "web-platform",
-        "reason": "Preview orchestration and interactions import list-owned types while the list imports the controller at runtime.",
-        "expiresOn": "2026-12-31"
-      }
-    ]
+    "moduleLegacyImport": [],
+    "runtimeCrossing": [],
+    "typeCycle": []
   }
 }

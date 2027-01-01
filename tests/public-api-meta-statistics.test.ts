@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import express from 'express';
+import { createPublicApiMetaSource } from '../server/app/registerPublicApi.js';
 import {
   createPublicApiRouter,
   type ApiKeyManager,
-  type PublicMetaStatisticsSource,
 } from '../server/modules/publicApi/public.js';
 
 const calls: string[] = [];
 let failLoads = false;
+let invalidPeriod = '';
 
-const metaStatistics: PublicMetaStatisticsSource = {
+const metaStatistics = createPublicApiMetaSource({
   loadMeta: async (
     format: string,
     rank: string,
@@ -20,7 +21,7 @@ const metaStatistics: PublicMetaStatisticsSource = {
     calls.push(`meta:${format}:${rank}:${period}:${coin}:${minGames}`);
     if (failLoads) throw new Error('PRIVATE_META_PROVIDER_FAILURE');
     return {
-      publicationMode: 'stable',
+      publicationMode: period === invalidPeriod ? 'invalid' : 'stable',
       publishedAt: '2026-07-30T10:00:00.000Z',
       format,
       formatLabel: format === 'wild' ? 'Вольный' : 'Стандарт',
@@ -166,7 +167,7 @@ const metaStatistics: PublicMetaStatisticsSource = {
       }],
     };
   },
-};
+});
 
 const apiKeys: ApiKeyManager = {
   create: () => { throw new Error('not used'); },
@@ -314,6 +315,22 @@ try {
   );
   assert.equal(missing.status, 404);
 
+  for (const [invalid, expectedCalls] of [
+    ['past_day', ['past_day']],
+    ['patch_36.0.3', ['past_day', 'patch_36.0.3']],
+  ] as const) {
+    calls.length = 0;
+    invalidPeriod = invalid;
+    const rejected = await fetch(`${origin}/meta-statistics?period=patch`, { headers });
+    assert.equal(rejected.status, 503);
+    assert.equal(rejected.headers.get('cache-control'), 'no-store');
+    assert.equal(rejected.headers.get('retry-after'), '60');
+    assert.deepEqual(await rejected.json(), {
+      error: { code: 'META_STATISTICS_UNAVAILABLE', message: 'Meta statistics are temporarily unavailable' },
+    });
+    assert.deepEqual(calls, expectedCalls.map(period => `meta:standard:legend:${period}:any_player:100`));
+  }
+  invalidPeriod = '';
   failLoads = true;
   const unavailable = await fetch(`${origin}/meta-statistics`, { headers });
   assert.equal(unavailable.status, 503);
