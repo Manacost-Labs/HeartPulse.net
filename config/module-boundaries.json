@@ -1492,7 +1492,7 @@
     "missingPublicEntry": 0,
     "internalImport": 0,
     "moduleLegacyImport": 5,
-    "runtimeCrossing": 1,
+    "runtimeCrossing": 0,
     "typeCycle": 1
   },
   "exceptions": {
@@ -1540,16 +1540,7 @@
         "expiresOn": "2026-12-31"
       }
     ],
-    "runtimeCrossing": [
-      {
-        "source": "server/constructedCardSeoRoutes.ts",
-        "target": "src/features/constructedRelatedCards.ts",
-        "kind": "runtime",
-        "owner": "web-platform",
-        "reason": "The legacy SEO route temporarily reuses related-card presentation data from the client feature tree.",
-        "expiresOn": "2026-12-31"
-      }
-    ],
+    "runtimeCrossing": [],
     "typeCycle": [
       {
         "source": "src/features/HsReplayDeckList.tsx",

@@ -648,3 +648,6 @@ keyword list is enforced in `tests/minion-board-model.test.ts`).
 
 `shared/sentryPrivacy.ts` supplies the same redaction and sampling rules to
 server telemetry and browser Web Vitals. SDK initialization stays in each runtime.
+
+`shared/constructedRelatedCards.ts` normalizes related cards for both the SEO
+route and the card view. It accepts localized groups and legacy wiki rows.

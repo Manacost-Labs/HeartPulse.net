@@ -16,7 +16,7 @@ import {
 import {
   normalizeConstructedRelatedCardText,
   normalizeConstructedRelatedCardGroups,
-} from '../src/features/constructedRelatedCards.js';
+} from '../shared/constructedRelatedCards.js';
 import { constructedSoundGroupLabel } from '../src/features/constructedCardLabels.js';
 
 assert.equal(

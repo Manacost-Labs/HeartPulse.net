@@ -50,8 +50,7 @@
       "src/features/StandardMatchups.tsx": 1,
       "src/features/constructedCardDetailPrefetch.ts": 1,
       "src/features/constructedCardMedia.ts": 1,
-      "src/features/constructedCardRecord.ts": 1,
-      "src/features/constructedRelatedCards.ts": 1
+      "src/features/constructedCardRecord.ts": 1
     },
     "typeScriptSuppressions": {
       "server/adminArchetypeTranslationRoutes.ts": 1,

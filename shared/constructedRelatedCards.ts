@@ -1,6 +1,6 @@
-import { cardCollectionText } from '../../shared/hearthstoneCardText.js';
+import { cardCollectionText } from './hearthstoneCardText.js';
 
-type JsonRecord = Record<string, any>;
+type JsonRecord = Record<string, unknown>;
 
 export type ConstructedRelatedArtMetadata = {
   source: string | null;
@@ -170,7 +170,8 @@ export function normalizeConstructedRelatedCardGroups(card: JsonRecord): Constru
   });
   if (groups.length > 0) return groups;
 
-  const legacy = uniqueCards(Array.isArray(card?.wiki?.related_cards) ? card.wiki.related_cards : []);
+  const wiki = record(card?.wiki);
+  const legacy = uniqueCards(Array.isArray(wiki.related_cards) ? wiki.related_cards : []);
   return legacy.length > 0
     ? [{ id: 'legacy-related', headingRu: 'Связанные карты', headingEn: 'Related cards', cards: legacy }]
     : [];
